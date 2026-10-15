@@ -1,0 +1,6 @@
+target/
+.idea/
+*.iml
+.env
+.env.*
+API_TEST.http

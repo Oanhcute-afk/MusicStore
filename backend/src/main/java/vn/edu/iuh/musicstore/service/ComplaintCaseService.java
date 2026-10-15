@@ -1,0 +1,328 @@
+package vn.edu.iuh.musicstore.service;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.iuh.musicstore.repository.*;
+import vn.edu.iuh.musicstore.model.*;
+import java.util.*;
+import java.time.LocalDateTime;
+import java.math.BigDecimal;
+
+@Service
+public class ComplaintCaseService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private AuditLog audit;
+    private final JdbcTemplate db;
+    private final CurrentUser current;
+    private final OrderRepository orders;
+    private final OrderItemRepository lines;
+    private final OrderService orderService;
+    private final CustomerNotificationService notifications;
+    public ComplaintCaseService(JdbcTemplate db, CurrentUser current, OrderRepository orders, OrderItemRepository lines,
+        OrderService orderService, CustomerNotificationService notifications) {
+        this.db = db;
+        this.current = current;
+        this.orders = orders;
+        this.lines = lines;
+        this.orderService = orderService;
+        this.notifications = notifications;
+    }
+
+    private static final String FIELDS = "c.id,c.order_id,c.order_item_id,c.serial_id,(SELECT s.serial_code FROM instrument_serials s WHERE s.id=c.serial_id) AS serial_code,c.requested_quantity,c.refund_amount,c.kind,c.status,c.reason,c.inspection,c.decision,c.decision_note,c.completion_note,c.created_at,c.updated_at,c.closed_at,(c.image_bytes IS NOT NULL) AS has_image,o.order_code,oi.product_name,oi.quantity AS purchased_quantity,oi.warranty_months";
+    private static final String FROM = " FROM order_cases c JOIN orders o ON o.id=c.order_id LEFT JOIN order_items oi ON oi.id=c.order_item_id ";
+    private User staff(boolean leader) {
+        User u = current.get();
+        if (!(leader ? Set.of("ADMIN", "STAFF_LEADER") : Set.of("ADMIN", "STAFF_LEADER", "STAFF")).contains(u.getRole()))
+            throw ErrorUtil.forbidden();
+        return u;
+    }
+
+    private String valid(String s) {
+        if (s == null || s.trim().length() < 5 || s.trim().length() > 480)
+            throw ErrorUtil.bad("Nội dung từ 5 đến 480 ký tự");
+        return s.trim();
+    }
+
+    private Order lock(Long id) {
+        return orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
+    }
+
+    private Map<String, Object> row(Long id, boolean locked) {
+        var result = db.queryForList("SELECT " + FIELDS + FROM + "WHERE c.id=?" + (locked ? " FOR UPDATE" : ""),
+            id);
+        if (result.isEmpty())
+            throw ErrorUtil.notFound("Không thấy hồ sơ");
+        return result.get(0);
+    }
+
+    private Map<String, Object> row(Long id) {
+        return row(id, false);
+    }
+
+    private long number(Object n) {
+        return ((Number) n).longValue();
+    }
+
+    private void event(Long id, User actor, String status, String note) {
+        db.update("INSERT INTO order_case_events(case_id,actor_id,status,note) VALUES(?,?,?,?)", id, actor.getId(),
+            status, note);
+    }
+
+    private void notify(Order o, String title, String text) {
+        notifications.send(o.getCustomerId(), o.getId(), title, text);
+    }
+
+    private OrderItem item(Order order, Long itemId) {
+        return lines.lockByOrderId(order.getId()).stream().filter(x -> itemId.equals(x.getId())).findFirst().orElseThrow(() -> ErrorUtil.bad("Sản phẩm không thuộc đơn"));
+    }
+
+    private void checkQty(OrderItem line, int qty) {
+        if (qty < 1 || qty > line.getQuantity() - line.getRefundedQuantity())
+            throw ErrorUtil.bad("Số lượng vượt số lượng chưa hoàn tiền");
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object create(Long orderId, String kind, String reason, Long itemId, int qty, List<byte[]> images) {
+        return create(orderId, kind, reason, itemId, qty, images, null);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object create(Long orderId, String kind, String reason, Long itemId, int qty, List<byte[]> images,
+        Long serialId) {
+        User u = current.get();
+        Order o = lock(orderId);
+        if (!"CUSTOMER".equals(u.getRole()) || !u.getId().equals(o.getCustomerId()))
+            throw ErrorUtil.forbidden();
+        if (kind == null || !Set.of("COMPLAINT", "WARRANTY").contains(kind) || itemId == null)
+            throw ErrorUtil.bad("Chọn loại yêu cầu và sản phẩm");
+        reason = valid(reason);
+        OrderItem line = item(o, itemId);
+        checkQty(line, qty);
+        var serials = db.queryForList("SELECT id FROM instrument_serials WHERE order_item_id=? AND retired_at IS NULL FOR UPDATE",
+            Long.class, itemId);
+        if (serialId != null && (!serials.contains(serialId) || qty != 1))
+            throw ErrorUtil.bad("Serial không thuộc sản phẩm hoặc số lượng phải là 1");
+        if (!serials.isEmpty() && serialId == null)
+            throw ErrorUtil.bad("Chọn serial nhạc cụ cần xử lý");
+        if (!db.queryForList("SELECT id FROM order_cases WHERE order_id=? AND (order_item_id=? OR order_item_id IS NULL) AND status<>'CLOSED' FOR UPDATE",
+            Long.class, orderId, itemId).isEmpty())
+            throw ErrorUtil.bad("Sản phẩm đã có yêu cầu đang xử lý");
+        if (!"DELIVERED".equals(o.getStatus()) || o.getCompletedAt() == null)
+            throw ErrorUtil.bad("Đơn chưa giao thành công");
+        if ("COMPLAINT".equals(kind)) {
+            if (o.getFinalizedAt() != null || !LocalDateTime.now().isBefore(o.getCompletedAt().plusDays(7)))
+                throw ErrorUtil.bad("Đã hết thời hạn khiếu nại");
+            if (o.getComplaintAt() == null || o.getComplaintResolvedAt() != null)
+                orderService.complain(orderId, reason);
+        } else if (o.getFinalizedAt() == null || (line.getWarrantyMonths() > 0 && !LocalDateTime.now().isBefore(o.getCompletedAt()
+            .plusMonths(line.getWarrantyMonths()))))
+            throw ErrorUtil.bad("Sản phẩm chưa hoàn tất đơn hoặc đã hết hạn bảo hành");
+        if (images == null || images.size() > 3)
+            throw ErrorUtil.bad("Tối đa 3 ảnh minh chứng");
+        db.update("INSERT INTO order_cases(order_id,order_item_id,requested_quantity,kind,status,reason,serial_id) VALUES(?,?,?,?,'SUBMITTED',?,?)",
+            orderId, itemId, qty, kind, reason, serialId);
+        Long id = db.queryForObject("SELECT MAX(id) FROM order_cases WHERE order_id=?", Long.class, orderId);
+        for (byte[] photo : images)
+            db.update("INSERT INTO order_case_images(case_id,image_bytes) VALUES(?,?)", id, photo);
+        event(id, u, "SUBMITTED", reason);
+        return detail(id);
+    }
+
+    public Object mine(Long orderId) {
+        var u = current.get();
+        if (!"CUSTOMER".equals(u.getRole()))
+            throw ErrorUtil.forbidden();
+        var o = orders.findByIdAndCustomerId(orderId, u.getId()).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
+        return db.queryForList("SELECT " + FIELDS + FROM + "WHERE c.order_id=? ORDER BY c.id DESC", o.getId());
+    }
+
+    public Object page(String q, String status, int page, int size) {
+        staff(false);
+        size = Math.max(1, Math.min(100, size));
+        String where = " WHERE 1=1";
+        List<Object> params = new ArrayList<>();
+        if ("OPEN".equals(status))
+            where += " AND c.status<>'CLOSED'";
+        else if (!"ALL".equals(status) && !status.isBlank()) {
+            where += " AND c.status=?";
+            params.add(status);
+        }
+        if (!q.isBlank()) {
+            where += " AND CONCAT_WS(' ',o.order_code,c.id,oi.product_name,c.reason) LIKE ? ESCAPE '!'";
+            params.add("%" + q.trim().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+        }
+        long total = db.queryForObject("SELECT COUNT(*)" + FROM + where, Long.class, params.toArray());
+        long pages = (total + size - 1) / size;
+        page = (int) Math.max(0, Math.min(page, Math.max(0, pages - 1)));
+        params.add(size);
+        params.add((long) page * size);
+        return Map.of("items", db.queryForList("SELECT " + FIELDS + FROM + where + " ORDER BY (c.status='CLOSED'),c.id DESC LIMIT ? OFFSET ?",
+            params.toArray()), "total", total, "pages", pages, "page", page, "size", size);
+    }
+
+    public Object all() {
+        staff(false);
+        return db.queryForList("SELECT " + FIELDS + FROM + "ORDER BY (c.status='CLOSED'),c.id DESC LIMIT 500");
+    }
+
+    private Map<String, Object> allowed(Long id) {
+        var c = row(id);
+        var u = current.get();
+        Order o = orders.findById(number(c.get("order_id"))).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
+        if (!Set.of("ADMIN", "STAFF_LEADER", "STAFF").contains(u.getRole()) && !("CUSTOMER".equals(u.getRole())
+            && u.getId().equals(o.getCustomerId())))
+            throw ErrorUtil.forbidden();
+        return c;
+    }
+
+    public Object detail(Long id) {
+        var c = allowed(id);
+        return Map.of("case", c, "events", db.queryForList("SELECT e.status,e.note,e.created_at,u.full_name AS actor_name,u.role AS actor_role FROM order_case_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=? ORDER BY e.id",
+            id), "items", lines.findByOrderId(number(c.get("order_id"))), "imageIds", db.queryForList("SELECT id FROM order_case_images WHERE case_id=? ORDER BY id",
+            Long.class, id));
+    }
+
+    public byte[] image(Long id, Long imageId) {
+        allowed(id);
+        var found = imageId == null ? db.query("SELECT image_bytes FROM order_cases WHERE id=? AND image_bytes IS NOT NULL",
+        (rs, n) -> rs.getBytes(1), id) : db.query("SELECT image_bytes FROM order_case_images WHERE case_id=? AND id=?",
+        (rs, n) -> rs.getBytes(1), id, imageId);
+        if (found.isEmpty())
+            throw ErrorUtil.notFound("Không có ảnh");
+        return found.get(0);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object message(Long id, String note) {
+        note = valid(note);
+        var first = allowed(id);
+        Order o = lock(number(first.get("order_id")));
+        var c = row(id, true);
+        User actor = current.get();
+        if ("CLOSED".equals(c.get("status")))
+            throw ErrorUtil.bad("Hồ sơ đã đóng");
+        event(id, actor, "MESSAGE", note);
+        db.update("UPDATE order_cases SET updated_at=CURRENT_TIMESTAMP(6) WHERE id=?", id);
+        if (!"CUSTOMER".equals(actor.getRole()))
+            notify(o, "Có thông tin bổ sung về hồ sơ #" + id, note);
+        return detail(id);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object act(Long id, String action, String note, String decision, Long itemId, Integer quantity,
+        Integer verifiedWarrantyMonths, boolean sellable, boolean physicalDone) {
+        if (action == null)
+            throw ErrorUtil.bad("Thiếu thao tác");
+        User actor = staff(!Set.of("ACCEPT", "INSPECT").contains(action));
+        note = valid(note);
+        var first = row(id);
+        Order o = lock(number(first.get("order_id")));
+        var c = row(id, true);
+        String status = String.valueOf(c.get("status")), kind = String.valueOf(c.get("kind"));
+        String next;
+        Long stored = c.get("order_item_id") == null ? null : number(c.get("order_item_id"));
+        int qty = c.get("requested_quantity") == null ? 0 : (int) number(c.get("requested_quantity"));
+        switch (action) {
+            case "ACCEPT" -> {
+                if (!status.equals("SUBMITTED"))
+                    throw ErrorUtil.bad("Hồ sơ không còn mới");
+                next = "RECEIVED";
+            }
+            case "INSPECT" -> {
+                if (!status.equals("RECEIVED"))
+                    throw ErrorUtil.bad("Cần tiếp nhận trước");
+                next = "INSPECTED";
+                db.update("UPDATE order_cases SET inspection=? WHERE id=?", note, id);
+            }
+            case "DECIDE" -> {
+                if (!status.equals("INSPECTED"))
+                    throw ErrorUtil.bad("Cần kiểm tra trước");
+                if (decision == null || !(kind.equals("WARRANTY") ? Set.of("REPAIR", "REJECT") : Set.of("EXCHANGE",
+                    "REFUND", "REJECT")).contains(decision))
+                    throw ErrorUtil.bad("Phương án không hợp lệ");
+                // Legacy whole-order case: staff must explicitly select the affected line and quantity.
+                if (stored == null && !"REJECT".equals(decision)) {
+                    if (itemId == null)
+                        throw ErrorUtil.bad("Chọn sản phẩm cần xử lý");
+                    stored = itemId;
+                    qty = quantity == null ? 1 : quantity;
+                }
+                if (stored != null) {
+                    OrderItem line = item(o, stored);
+                    if (qty == 0)
+                        qty = quantity == null ? line.getQuantity() - line.getRefundedQuantity() : quantity;
+                    if (!"REJECT".equals(decision))
+                        checkQty(line, qty);
+                    if (kind.equals("WARRANTY") && "REPAIR".equals(decision) && line.getWarrantyMonths() == 0) {
+                        if (verifiedWarrantyMonths == null || verifiedWarrantyMonths < 1 || verifiedWarrantyMonths > 120
+                            || o.getCompletedAt() == null || !LocalDateTime.now().isBefore(o.getCompletedAt().plusMonths(verifiedWarrantyMonths)))
+                            throw ErrorUtil.bad("Cần xác minh thời hạn bảo hành còn hiệu lực của sản phẩm cũ (1–120 tháng)");
+                        line.setWarrantyMonths(verifiedWarrantyMonths);
+                        lines.save(line);
+                        event(id, actor, "MESSAGE", "Đã xác minh bảo hành " + verifiedWarrantyMonths + " tháng kể từ ngày giao hàng theo chứng từ; "
+                            + note);
+                    }
+                }
+                db.update("UPDATE order_cases SET decision=?,decision_note=?,order_item_id=?,requested_quantity=? WHERE id=?",
+                    decision, note, stored, qty == 0 ? null : qty, id);
+                next = "DECIDED";
+                notify(o, "Có kết quả xử lý hồ sơ #" + id, decision + ": " + note);
+            }
+            case "COMPLETE" -> {
+                if (!status.equals("DECIDED"))
+                    throw ErrorUtil.bad("Cần quyết định phương án trước");
+                String chosen = String.valueOf(c.get("decision"));
+                if (!"REJECT".equals(chosen) && !physicalDone)
+                    throw ErrorUtil.bad("Xác nhận đã thực hiện phương án");
+                BigDecimal refund = BigDecimal.ZERO;
+                if (!kind.equals("WARRANTY")) {
+                    if (!"REJECT".equals(chosen) && (stored == null || qty == 0))
+                        throw ErrorUtil.bad("Hồ sơ cũ chưa có sản phẩm/số lượng; cần mở lại quyết định trước khi hoàn tất");
+                    boolean last = db.queryForList("SELECT id FROM order_cases WHERE order_id=? AND id<>? AND kind='COMPLAINT' AND status<>'CLOSED' FOR UPDATE",
+                        Long.class, o.getId(), id).isEmpty();
+                    refund = orderService.finishItemCase(o.getId(), chosen, stored, qty, sellable, note, last);
+                    if (c.get("serial_id") != null && Set.of("REFUND", "EXCHANGE").contains(chosen))
+                        db.update("UPDATE instrument_serials SET retired_at=NOW(6) WHERE id=?", c.get("serial_id"));
+                }
+                db.update("UPDATE order_cases SET completion_note=?,refund_amount=?,closed_at=CURRENT_TIMESTAMP(6) WHERE id=?",
+                    note, refund, id);
+                next = "CLOSED";
+                notify(o, "Hồ sơ #" + id + " đã hoàn tất", note + (refund.signum() > 0 ? ". Hoàn tiền mô phỏng: "
+                    + refund.toPlainString() + " đ" : ""));
+            }
+            case "REOPEN_DECISION" -> {
+                if (!status.equals("DECIDED") || stored != null && qty > 0)
+                    throw ErrorUtil.bad("Chỉ dùng cho hồ sơ cũ thiếu thông tin");
+                next = "INSPECTED";
+                db.update("UPDATE order_cases SET decision=NULL,decision_note=NULL WHERE id=?", id);
+            }
+            default -> throw ErrorUtil.bad("Thao tác không hợp lệ");
+        }
+        db.update("UPDATE order_cases SET status=?,updated_at=CURRENT_TIMESTAMP(6) WHERE id=?", next, id);
+        event(id, actor, next, note);
+        OrderUpdateMessage update = OrderUpdateMessage.forCase(next, id, kind, o.getOrderCode());
+        if (update != null)
+            notify(o, update.title(), update.message());
+        var auditBefore = new LinkedHashMap<String, Object>();
+        auditBefore.put("status", status);
+        if (c.get("decision") != null)
+            auditBefore.put("decision", c.get("decision"));
+        var auditAfter = new LinkedHashMap<String, Object>();
+        auditAfter.put("status", next);
+        auditAfter.put("reason", note);
+        if ("DECIDE".equals(action))
+            auditAfter.put("decision", decision);
+        else if ("REOPEN_DECISION".equals(action))
+            auditAfter.put("decision", "");
+        else if (c.get("decision") != null)
+            auditAfter.put("decision", c.get("decision"));
+        if ("COMPLETE".equals(action)) {
+            var closed = row(id);
+            if (closed.get("refund_amount") != null)
+                auditAfter.put("refundAmount", closed.get("refund_amount"));
+        }
+        audit.record(action, "order_cases", id, auditBefore, auditAfter);
+        return detail(id);
+    }
+}

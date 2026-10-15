@@ -1,0 +1,137 @@
+.ms-ops-upgrade h2,.ms-ops-upgrade h3,.ms-work-dashboard h2,.ms-ops-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ms-ops-title {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.ms-ops-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(135px,1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.ms-ops-metrics .panel {
+  padding: 16px;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  color: #895635;
+}
+.ms-ops-metrics strong {
+  font-size: 1.65rem;
+}
+.ms-ops-metrics small {
+  color: #66584a;
+}
+.ms-ops-form-grid,.ms-advanced-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+  gap: 12px;
+}
+.ms-ops-upgrade td input[type=number] {
+  width: 100px;
+  min-width: 75px;
+}
+.ms-work-dashboard {
+  margin-bottom: 22px;
+}
+.ms-work-metric {
+  cursor: pointer;
+  font: inherit;
+}
+.ms-work-metric.selected {
+  border: 2px solid #98643e;
+}
+.ms-work-metric.soon,.ms-work-row .soon {
+  color: #9a631b;
+}
+.ms-work-metric.overdue,.ms-work-row .overdue {
+  color: #b13e32;
+}
+.ms-work-row .on-time {
+  color: #247747;
+}
+.ms-work-list {
+  display: grid;
+}
+.ms-work-row {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto 20px;
+  gap: 12px;
+  text-align: left;
+  align-items: center;
+  padding: 14px 0;
+  border: 0;
+  border-top: 1px solid #e1d5c6;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.ms-work-row:hover {
+  background: #f1e7d9;
+}
+.ms-work-row div {
+  display: grid;
+  gap: 4px;
+}
+.ms-work-row small {
+  color: #776957;
+}
+.ms-advanced-filter {
+  border-top: 1px solid #e5d8c9;
+  padding-top: 12px;
+  margin-top: 10px;
+}
+.ms-advanced-filter summary {
+  font-weight: 650;
+  color: #895635;
+  cursor: pointer;
+  padding: 8px 0;
+}
+.ms-advanced-grid {
+  margin: 12px 0;
+}
+.ms-advanced-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ms-advanced-grid select {
+  width: 100%;
+  min-width: 0;
+}
+.ms-advanced-filter small {
+  display: block;
+  margin-bottom: 8px;
+}
+@media(max-width:600px) {
+  .ms-advanced-grid,.ms-ops-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ms-work-row {
+    grid-template-columns: 1fr auto;
+  }
+  .ms-work-row>svg {
+    display: none;
+  }
+  .ms-ops-metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ms-ops-title h2 {
+    font-size: 1.2rem;
+  }
+}
+.ms-advanced-grid {
+  max-height: 300px;
+  overflow: auto;
+  padding: 2px 5px 8px;
+  scrollbar-gutter: stable;
+}
+.ms-advanced-filter summary:focus-visible {
+  outline: 2px solid #98643e;
+  outline-offset: 3px;
+}

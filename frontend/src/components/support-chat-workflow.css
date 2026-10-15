@@ -1,0 +1,66 @@
+.ms-support-session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-bottom: 1px solid #e5d9cb;
+}
+
+.ms-support-session-header p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.ms-support-connection {
+  font-size: 12px;
+  color: #9a601e;
+}
+
+.ms-support-connection.online {
+  color: #197c76;
+}
+
+.ms-support-session-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ms-support-session-row > div {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+.ms-support-session-row small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.ms-support-round {
+  text-align: center;
+  color: #80654d;
+  font-size: 12px;
+  margin: 12px 0;
+}
+
+.ms-support-resolve {
+  align-self: flex-start;
+  margin: 8px 12px 12px;
+}
+
+.ms-cancellation-summary {
+  padding: 14px;
+  border: 1px solid #ddcbb6;
+  border-radius: 8px;
+  background: #faf6ef;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.ms-cancellation-summary p {
+  margin: 6px 0;
+}

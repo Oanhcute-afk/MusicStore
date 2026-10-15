@@ -1,0 +1,231 @@
+.ms-ai-monitor {
+  display: grid;
+  gap: 20px;
+  color: #30271f;
+  min-width: 0;
+}
+.ms-ai-monitor h2,.ms-ai-monitor h3,.ms-ai-monitor p {
+  margin: 0;
+}
+.ms-ai-monitor h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(20px,2vw,26px);
+}
+.ms-ai-monitor h2 svg,.ms-ai-monitor-label svg {
+  color: #a77746;
+}
+.ms-ai-monitor h3 {
+  font-size: 18px;
+}
+.ms-ai-monitor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ms-ai-monitor-header p {
+  font-size: 13px;
+  color: #776859;
+  line-height: 1.5;
+  margin-top: 7px;
+}
+.ms-ai-monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+}
+.ms-ai-monitor-metric {
+  border: 1px solid #e5d8c8;
+  border-radius: 12px;
+  background: #fffdfa;
+  padding: 16px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ms-ai-monitor-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  font-weight: 650;
+}
+.ms-ai-monitor-metric>strong:not(.ms-ai-monitor-state) {
+  font-size: clamp(24px,3vw,32px);
+  font-variant-numeric: tabular-nums;
+}
+.ms-ai-monitor-metric small,.ms-ai-monitor-help {
+  font-size: 12px;
+  color: #776859;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.ms-ai-monitor-metric p {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ms-ai-monitor-state {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #776859;
+  font-weight: 600;
+}
+.ms-ai-monitor-state svg {
+  flex-shrink: 0;
+}
+.ms-ai-monitor-state.state-up {
+  color: #167269;
+}
+.ms-ai-monitor-state.state-error,.ms-ai-monitor-state.state-timeout {
+  color: #b63d35;
+}
+.ms-ai-monitor-state.state-checking,.ms-ai-monitor-state.state-busy {
+  color: #946020;
+}
+.ms-ai-monitor-section {
+  display: grid;
+  gap: 14px;
+  border-top: 1px solid #e5d8c8;
+  padding-top: 22px;
+  min-width: 0;
+}
+.ms-ai-monitor-chip {
+  font-size: 12px;
+  padding: 6px 11px;
+  border-radius: 20px;
+  background: #eee6da;
+  color: #705237;
+  white-space: normal;
+}
+.ms-ai-monitor-chip.error {
+  background: #f9e2de;
+  color: #a82c23;
+}
+.ms-ai-monitor-chip.working {
+  background: #fbefcf;
+  color: #805610;
+}
+.ms-ai-monitor-actions {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ms-ai-monitor-actions .btn,.ms-ai-monitor-header .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ms-ai-monitor-progress-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+.ms-ai-monitor-progress-label b {
+  color: #167269;
+}
+.ms-ai-monitor-progress {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #e8dfd3;
+  accent-color: #25887e;
+}
+.ms-ai-monitor-progress::-webkit-progress-bar {
+  background: #e8dfd3;
+}
+.ms-ai-monitor-progress::-webkit-progress-value {
+  background: #25887e;
+  border-radius: 99px;
+  transition: width .3s ease;
+}
+.ms-ai-monitor-progress::-moz-progress-bar {
+  background: #25887e;
+  border-radius: 99px;
+}
+.ms-ai-monitor-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5d8c8;
+  border-radius: 10px;
+}
+.ms-ai-monitor-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 590px;
+  font-size: 13px;
+}
+.ms-ai-monitor-table th,.ms-ai-monitor-table td {
+  text-align: left;
+  padding: 12px;
+  border-bottom: 1px solid #eae1d6;
+  vertical-align: top;
+}
+.ms-ai-monitor-table th {
+  background: #f4f0e9;
+  color: #675747;
+  font-weight: 650;
+}
+.ms-ai-monitor-table tr:last-child td {
+  border-bottom: 0;
+}
+.ms-ai-monitor-table td small {
+  display: block;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  color: #776859;
+  margin-top: 3px;
+}
+.ms-ai-monitor-notice {
+  background: #e7f3ed;
+  border: 1px solid #c5e3d6;
+  color: #216951;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ms-ai-monitor-spin {
+  animation: ms-ai-monitor-spin 1s linear infinite;
+}
+@keyframes ms-ai-monitor-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media(max-width:1000px) {
+  .ms-ai-monitor-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:640px) {
+  .ms-ai-monitor-grid {
+    grid-template-columns: 1fr;
+  }
+  .ms-ai-monitor {
+    gap: 15px;
+    padding: 14px;
+  }
+  .ms-ai-monitor-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ms-ai-monitor-spin {
+    animation: none;
+  }
+  .ms-ai-monitor-progress::-webkit-progress-value {
+    transition: none;
+  }
+}

@@ -1,0 +1,62 @@
+.ms-upgrade-quiz {
+  margin: 24px 0;
+  padding: 24px;
+}
+.ms-upgrade-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.ms-upgrade-quiz fieldset {
+  border: 1px solid #ded1c1;
+  border-radius: 10px;
+  padding: 12px;
+}
+.ms-upgrade-radio {
+  display: flex!important;
+  align-items: center;
+  gap: 8px;
+}
+.ms-upgrade-radio input {
+  width: auto!important;
+}
+.ms-upgrade-quiz h2 svg {
+  vertical-align: middle;
+  color: #895635;
+}
+.ms-upgrade-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(210px,1fr));
+  gap: 12px;
+}
+.ms-upgrade-card {
+  padding: 14px;
+  border: 1px solid #ded1c1;
+  border-radius: 10px;
+  background: #fffdfa;
+}
+.ms-upgrade-progress {
+  height: 9px;
+  accent-color: #895635;
+  width: 100%;
+}
+.ms-upgrade-history {
+  overflow-x: auto;
+}
+.ms-upgrade-shipping {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ms-upgrade-note {
+  font-size: .85rem;
+  color: #766656;
+}
+.ms-upgrade-quiz select,.ms-upgrade-shipping select {
+  width: 100%;
+}
+@media(max-width:650px) {
+  .ms-upgrade-grid,.ms-upgrade-shipping {
+    grid-template-columns: 1fr;
+  }
+}

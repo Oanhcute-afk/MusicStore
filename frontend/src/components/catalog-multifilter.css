@@ -1,0 +1,252 @@
+/* Scoped to the public catalog, not admin filters. */
+.ms-multi-filter {
+  border-top: 1px solid #e1d3c2;
+  margin-top: 12px;
+  padding: 14px 0 0;
+  color: #38291e;
+}
+.ms-multi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ms-multi-filter .ms-multi-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: #573c28;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ms-multi-toggle .is-open {
+  transform: rotate(180deg);
+}
+.ms-multi-filter .ms-multi-clear {
+  border: 0;
+  background: none;
+  color: #895635;
+  font-size: 13px;
+  padding: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ms-multi-clear:disabled {
+  opacity: .5;
+  cursor: default;
+}
+.ms-multi-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 12px 0;
+}
+.ms-multi-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #dfcfb9;
+  background: #eee3d2;
+  color: #704523;
+  border-radius: 999px;
+  padding: 7px 11px;
+  font-size: 13px;
+  cursor: pointer;
+}
+/* Compact dropdown grid; only the opened group displays its choices. */
+.ms-multi-filter [hidden] {
+  display: none!important;
+}
+.ms-multi-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  align-items: start;
+  gap: 12px 16px;
+  margin: 12px 0;
+  padding: 14px 6px 10px;
+  border-top: 1px solid #e1d3c2;
+  max-height: 340px;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.ms-multi-group {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+.ms-multi-group-label {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ms-multi-dropdown {
+  min-width: 0;
+  border: 1px solid #ded0bf;
+  border-radius: 7px;
+  background: #fffdfa;
+}
+.ms-multi-dropdown-trigger {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  color: #38291e;
+  line-height: 1.4;
+}
+.ms-multi-dropdown-trigger::-webkit-details-marker {
+  display: none;
+}
+.ms-multi-dropdown-trigger::marker {
+  content: "";
+}
+.ms-multi-dropdown-trigger svg {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: #795e49;
+}
+.ms-multi-dropdown[open] .ms-multi-dropdown-trigger svg {
+  transform: rotate(180deg);
+}
+.ms-multi-dropdown-value {
+  min-width: 0;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-multi-dropdown-options {
+  border-top: 1px solid #e1d3c2;
+  padding: 6px 10px 8px;
+  max-height: 210px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ms-multi-filter .ms-multi-all {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #ede4d9;
+  border-radius: 0;
+  color: #895635;
+  text-align: left;
+  font-size: 12px;
+  padding: 5px 0 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+.ms-multi-filter .ms-multi-all:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.ms-multi-dropdown-trigger:focus-visible {
+  outline: 2px solid #895635;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.ms-multi-filter .ms-multi-option,.ms-catalog-brand-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.45;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 0;
+  padding: 3px 0;
+}
+.ms-multi-option input[type=checkbox],.ms-catalog-brand-check input[type=checkbox] {
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: #895635;
+}
+.ms-multi-option span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.ms-multi-help {
+  border-top: 1px solid #e1d3c2;
+  padding-top: 11px;
+  margin: 0;
+  color: #756555;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.ms-catalog-brand-list {
+  max-height: 185px;
+  overflow: auto;
+  padding: 6px 3px;
+  display: grid;
+  gap: 4px;
+}
+.ms-catalog-brand-summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: #895635;
+}
+.ms-multi-filter button:focus-visible,.ms-multi-filter input:focus-visible {
+  outline: 2px solid #895635;
+  outline-offset: 3px;
+}
+@media(max-width:900px) {
+  .ms-multi-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:600px) {
+  .ms-multi-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    max-height: 320px;
+  }
+  .ms-multi-header {
+    gap: 6px;
+  }
+}
+.ms-catalog-brand-list .ms-catalog-brand-check {
+  font-weight: 500;
+  color: #38291e;
+  margin: 0;
+}
+.filters .ms-catalog-brand-check input[type=checkbox] {
+  padding: 0;
+  border: 0;
+  flex: 0 0 17px;
+  width: 17px;
+  height: 17px;
+}
+.ms-multi-filter .ms-multi-option {
+  font-weight: 500;
+  color: #38291e;
+}
+/* Keep catalog results in place during a filter refresh. The previous cards
+   stay mounted but cannot be interacted with until the matching page arrives. */
+.catalog-results .ms-catalog-result-summary {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.catalog-results .ms-catalog-update-status {
+  display: block;
+  min-height: 1.4em;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #756555;
+}
+.catalog-results .ms-catalog-pending-empty {
+  min-height: 140px;
+}

@@ -1,0 +1,139 @@
+/* Scoped to Admin; Staff and Staff Leader navigation stays unchanged. */
+.ms-grouped-sidebar .ms-admin-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.ms-grouped-sidebar .ms-admin-group {
+  min-width: 0;
+}
+.ms-grouped-sidebar .ms-admin-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 12px 8px;
+  font-weight: 500;
+  color: #dce7ee;
+  line-height: 1.4;
+  white-space: normal;
+}
+.ms-grouped-sidebar .ms-admin-group-toggle>svg {
+  flex-shrink: 0;
+}
+.ms-grouped-sidebar .ms-admin-group-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.ms-grouped-sidebar .ms-admin-group-toggle.group-active {
+  background: #294759;
+  color: #fff;
+}
+.ms-grouped-sidebar .ms-group-chevron {
+  transition: transform .18s ease;
+  color: #a9c1cf;
+}
+.ms-grouped-sidebar .ms-group-chevron.open {
+  transform: rotate(180deg);
+}
+.ms-grouped-sidebar .ms-admin-group-items:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 5px 0 5px 17px;
+  padding-left: 9px;
+  border-left: 1px solid #40586b;
+}
+.ms-grouped-sidebar .ms-admin-group-items[hidden] {
+  display: none;
+}
+.ms-grouped-sidebar .ms-admin-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 9px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  min-width: 0;
+}
+.ms-grouped-sidebar .ms-admin-child.active {
+  background: #315166;
+  color: white;
+  font-weight: 500;
+}
+.ms-grouped-sidebar .ms-admin-count {
+  flex-shrink: 0;
+}
+.ms-grouped-sidebar button:focus-visible,.ms-grouped-sidebar a:focus-visible {
+  outline: 2px solid #eab769;
+  outline-offset: 2px;
+}
+@media(max-width:780px) {
+  .admin-sidebar.ms-grouped-sidebar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+    padding: 12px;
+    gap: 8px;
+  }
+  .ms-grouped-sidebar .ms-admin-groups {
+    gap: 3px;
+  }
+  .ms-grouped-sidebar .ms-admin-group-items:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(135px,1fr));
+    max-height: 240px;
+    overflow: auto;
+    margin-left: 10px;
+  }
+  .admin-sidebar.ms-grouped-sidebar a {
+    display: block;
+    margin-top: 2px;
+    padding: 8px 10px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ms-grouped-sidebar .ms-group-chevron {
+    transition: none;
+  }
+}
+/* Match the shared Staff / Staff Leader sidebar typography and desktop width.
+   Only the grouped Admin sidebar is affected. Keep the global heading styles. */
+.admin-layout.ms-admin-grouped-layout {
+  grid-template-columns: 245px minmax(0,1fr);
+}
+.ms-grouped-sidebar .ms-admin-group-toggle,.ms-grouped-sidebar .ms-admin-child {
+  font-family: inherit;
+  font-size: 13px;
+}
+.ms-grouped-sidebar .ms-admin-child span:first-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.ms-grouped-sidebar .ms-admin-group-toggle:hover,.ms-grouped-sidebar .ms-admin-child:hover {
+  background: #315166;
+  color: #fff;
+}
+@media(max-width:1100px) and (min-width:781px) {
+  .admin-layout.ms-admin-grouped-layout {
+    grid-template-columns: 195px minmax(0,1fr);
+  }
+}
+@media(max-width:780px) {
+  .admin-layout.ms-admin-grouped-layout {
+    grid-template-columns: 1fr;
+  }
+  .admin-sidebar.ms-grouped-sidebar {
+    padding: 12px;
+  }
+  .ms-grouped-sidebar .ms-admin-group-items:not([hidden]) {
+    grid-template-columns: repeat(auto-fit,minmax(135px,1fr));
+  }
+}

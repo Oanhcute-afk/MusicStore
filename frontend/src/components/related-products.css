@@ -1,0 +1,268 @@
+/* Scoped to product-detail recommendations. Keep the existing MusicStore palette. */
+.ms-related {
+  margin: 44px 0 28px;
+  padding: 32px 0 12px;
+  border-top: 1px solid #e4dacf;
+  min-width: 0;
+}
+.ms-related .ms-related-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.ms-related .ms-related-heading h2 {
+  margin: 0;
+  color: #28211b;
+  font-family: 'Noto Serif', Georgia, serif;
+  font-size: clamp(26px, 3vw, 34px);
+  line-height: 1.25;
+  font-weight: 600;
+}
+.ms-related .ms-related-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #875536;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ms-related .ms-related-all:hover {
+  text-decoration: underline;
+}
+.ms-related .ms-related-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(188px, calc((100% - 72px)/5));
+  gap: 18px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  position: relative;
+  scroll-behavior: auto;
+  scroll-snap-type: none;
+  scrollbar-width: none;
+  padding: 4px 2px 8px;
+  outline-offset: 2px;
+}
+.ms-related .ms-related-track::-webkit-scrollbar {
+  display: none;
+}
+.ms-related .ms-related-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #28211b;
+  text-decoration: none;
+  border: 1px solid #e6ded4;
+  border-radius: 5px;
+  background: #fffdfa;
+  overflow: hidden;
+  transition: border-color 240ms,box-shadow 240ms;
+}
+.ms-related .ms-related-card:hover {
+  border-color: #bda489;
+  box-shadow: 0 5px 15px #382b1d12;
+}
+.ms-related .ms-related-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  aspect-ratio: 1/1;
+  overflow: hidden;
+  border-bottom: 1px solid #ece5dc;
+  padding: 12px;
+}
+.ms-related .ms-related-photo img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  transition: transform 320ms cubic-bezier(.25,.65,.35,1);
+}
+.ms-related .ms-related-card:hover .ms-related-photo img {
+  transform: scale(1.045);
+}
+.ms-related .ms-related-sale {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #bc2625;
+  border-radius: 999px;
+  color: white;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ms-related .ms-related-reference {
+  display: none;
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  border-radius: 4px;
+  background: #fffdf8e8;
+  color: #715a45;
+  padding: 3px 5px;
+  font-size: 10px;
+}
+.ms-related .ms-related-photo img[data-photo-reference="true"] + .ms-related-reference {
+  display: block;
+}
+.ms-related .ms-related-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 13px 13px 15px;
+  gap: 8px;
+}
+.ms-related .ms-related-brand {
+  color: #875536;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.ms-related .ms-related-info h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 600;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.ms-related .ms-related-stock {
+  font-size: 12px;
+  color: #76685d;
+  margin-top: auto;
+}
+.ms-related .ms-related-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
+  border-top: 1px solid #eee6dd;
+  padding-top: 11px;
+  min-height: 37px;
+}
+.ms-related .ms-related-price strong {
+  font-size: 15px;
+  color: #29211b;
+}
+.ms-related .ms-related-price strong.is-sale {
+  color: #b92421;
+}
+.ms-related .ms-related-price del {
+  font-size: 12px;
+  color: #82766a;
+}
+.ms-related .ms-related-controls {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 20px;
+}
+.ms-related .ms-related-progress {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 2px;
+  background: #ded7ce;
+}
+.ms-related .ms-related-progress span {
+  display: block;
+  position: absolute;
+  height: 2px;
+  background: #211c18;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform: translate3d(0,0,0);
+  will-change: transform;
+  transition: none;
+}
+.ms-related .ms-related-arrows {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+/* The black layer grows left-to-right for either arrow. The icon sits above it. */
+.ms-related .ms-related-arrow {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid #cfc5b9;
+  background: #fffdfa;
+  color: #171513;
+  cursor: pointer;
+  box-shadow: none;
+  transition: color 260ms ease,border-color 260ms ease;
+}
+.ms-related .ms-related-arrow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #171513;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(.25,.65,.35,1);
+}
+.ms-related .ms-related-arrow:not(:disabled):is(:hover,:focus-visible) {
+  color: #fff;
+  border-color: #171513;
+}
+.ms-related .ms-related-arrow:not(:disabled):is(:hover,:focus-visible)::before {
+  transform: scaleX(1);
+}
+.ms-related .ms-related-arrow:disabled {
+  opacity: .4;
+  cursor: default;
+}
+.ms-related .ms-related-message {
+  color: #75675a;
+  font-size: 14px;
+}
+.ms-related .ms-related-message button {
+  color: #875536;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+@media(max-width:900px) {
+  .ms-related .ms-related-track {
+    grid-auto-columns: minmax(180px, calc((100% - 36px)/3));
+  }
+}
+@media(max-width:600px) {
+  .ms-related {
+    margin-top: 30px;
+    padding-top: 24px;
+  }
+  .ms-related .ms-related-track {
+    grid-auto-columns: minmax(145px, calc((100% - 12px)/2));
+    gap: 12px;
+  }
+  .ms-related .ms-related-controls {
+    gap: 14px;
+  }
+  .ms-related .ms-related-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .ms-related .ms-related-info {
+    padding: 10px;
+  }
+  .ms-related .ms-related-heading h2 {
+    font-size: 26px;
+  }
+}

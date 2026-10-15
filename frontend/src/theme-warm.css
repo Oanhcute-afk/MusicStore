@@ -1,0 +1,885 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600;700&display=swap');
+/*
+ * MUSICSTORE — Warm editorial theme, loaded LAST from main.jsx.
+ * Non-destructive overrides: existing forms, CartContext, Admin, AI and ProductDetail
+ * keep all their JavaScript logic. To revert colours, remove this one import.
+ * Palette inspired by the user's charcoal / ivory / piano-wood references.
+ */
+:root {
+  --ms-serif: 'Noto Serif', Cambria, 'Times New Roman', serif;
+  --ms-ink: #2c251f;
+  --ms-muted: #756e66;
+  --ms-dark: #191613;
+  --ms-dark-soft: #2c2420;
+  --ms-brown: #8b5737;
+  --ms-brown-hover: #734426;
+  --ms-caramel: #a87b47;
+  --ms-sand: #f3eee7;
+  --ms-cream: #faf7f2;
+  --ms-paper: #fffcf8;
+  --ms-border: #e5dace;
+  --ms-danger: #b33c2f;
+  --ms-shadow: 0 12px 30px rgba(53, 34, 21, .06);
+  color: var(--ms-ink);
+  background: var(--ms-cream);
+  accent-color: var(--ms-brown);
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  color: var(--ms-ink);
+  background: var(--ms-cream);
+}
+.app {
+  background: var(--ms-cream);
+}
+.app > main {
+  min-height: 65vh;
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #b58850;
+  outline-offset: 2px;
+}
+h1, h2, h3, h4 {
+  color: var(--ms-ink);
+}
+h1 {
+  letter-spacing: -1px;
+}
+.muted, .small.muted {
+  color: var(--ms-muted);
+}
+.pale {
+  background: var(--ms-sand);
+}
+.panel, .product-card {
+  background: var(--ms-paper);
+  border-color: var(--ms-border);
+  box-shadow: var(--ms-shadow);
+}
+hr {
+  border-top-color: var(--ms-border);
+}
+.eyebrow {
+  color: #dfbc8e;
+}
+.eyebrow.dark, .text-link, .breadcrumbs a {
+  color: var(--ms-brown);
+}
+.price, .detail-price {
+  color: var(--ms-danger);
+}
+.brand-accent {
+  color: #d3ab73;
+}
+/* Header, search, navigation */
+.topbar {
+  background: var(--ms-dark);
+  color: #faf5ee;
+  box-shadow: 0 3px 16px #20181019;
+}
+.topbar .logo, .topbar .logo span {
+  color: #fffaf4;
+}
+.topbar .logo .brand-accent {
+  color: #d3ab73;
+}
+.topbar .links a {
+  color: #e9ded0;
+}
+.topbar .links a.active, .topbar .links a:hover {
+  color: #e4b879;
+}
+.topbar .nav-search {
+  background: #f5f0e9;
+  color: #796b5b;
+  border: 1px solid #e5d9cb;
+  border-radius: 7px;
+}
+.topbar .nav-search input, .topbar .nav-search input:not([type=radio]):not([type=checkbox]) {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: #2c251f;
+  padding: 9px 3px;
+  min-width: 0;
+  flex: 1;
+}
+.topbar .nav-search input::placeholder {
+  color: #827a72;
+}
+.topbar .nav-search:focus-within {
+  box-shadow: 0 0 0 3px #aa815a44;
+  border-color: #ab815c;
+}
+.topbar .nav-search:focus-within input {
+  box-shadow: none;
+}
+.topbar .bubble {
+  background: #e6b879;
+  color: #302012;
+}
+.topbar .btn.btn-light {
+  background: #f3ece3;
+  color: #29211b;
+}
+/* Global controls: warm, comfortable contrast. */
+.btn {
+  border-radius: 7px;
+}
+.btn.primary {
+  background: var(--ms-brown);
+  color: #fff;
+  box-shadow: 0 4px 14px #73442625;
+}
+.btn.primary:hover {
+  background: var(--ms-brown-hover);
+}
+.btn.outline {
+  background: var(--ms-paper);
+  color: var(--ms-brown);
+  border-color: #d7c5b3;
+}
+.btn.outline:hover {
+  background: #f5ece0;
+}
+.filters input, .filters select,
+input:not([type=radio]):not([type=checkbox]), textarea, select {
+  background: #fffdf9;
+  color: var(--ms-ink);
+  border-color: #d9cdbf;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: #ac8258;
+  box-shadow: 0 0 0 3px #b991651f;
+}
+.page-heading p, .breadcrumbs, .about-banner p {
+  color: #756e66;
+}
+.alert.error {
+  background: #fbede9;
+  color: #953a2f;
+}
+.alert.success {
+  background: #f1f4ea;
+  color: #436a3e;
+}
+/* Home page — premium, quiet photography-inspired palette */
+.hero {
+  background: radial-gradient(circle at 77% 42%, #59422f 0%, #31251f 39%, #171413 82%);
+  color: #fff8ef;
+}
+.hero h1, .hero h2 {
+  color: #fff9f1;
+}
+.hero h1 {
+  font-family: var(--ms-serif);
+  letter-spacing: normal;
+  font-weight: 500;
+}
+.hero h1 em {
+  color: #e4bd85;
+}
+.hero p, .hero-features span {
+  color: #e6d9cb;
+}
+.hero .btn.primary {
+  background: #d0a06c;
+  color: #241b15;
+  box-shadow: none;
+}
+.hero .btn.primary:hover {
+  background: #e4bb89;
+}
+.hero-orbit {
+  border-color: #d1ad7761;
+  box-shadow: 0 0 0 45px #e7cfb608,0 0 0 91px #e7cfb609,0 0 0 137px #e7cfb607;
+}
+.hero-icon {
+  color: #d4ad78;
+}
+.hero-note {
+  color: #b78d62;
+}
+.hero-note.another {
+  color: #d6c0a4;
+}
+.hero-card {
+  background: #f4eadc;
+  color: #392a20;
+}
+.hero-card b {
+  color: #392a20;
+}
+.section-title h2, .page-heading h1, .about-banner h2 {
+  font-family: var(--ms-serif);
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.category-card {
+  background: #f6f0e7;
+  border-color: #e7dacc;
+  border-radius: 8px;
+}
+.category-card:hover, .product-card:hover {
+  box-shadow: 0 14px 35px #4c38251c;
+}
+.category-card .muted {
+  color: #786b5c;
+}
+.product-visual {
+  background: #f2ece3;
+}
+.product-card {
+  border-radius: 9px;
+}
+.product-body h3 {
+  color: var(--ms-ink);
+}
+.tag {
+  background: #ead0a1;
+  color: #443020;
+}
+.about-banner {
+  background: #eee3d5;
+  border: 1px solid #e3d2c1;
+  border-radius: 10px;
+}
+.about-art {
+  color: #b08b61;
+}
+/* Shopping, catalog, promotions */
+.filters {
+  background: #fffbf6;
+}
+.filters label, label {
+  color: #4a3f36;
+}
+.filters h3 {
+  color: #372c23;
+}
+.results-head, .pager {
+  color: var(--ms-ink);
+}
+.pager button {
+  border-color: var(--ms-border);
+  color: #5b4636;
+}
+.trends-empty, .empty {
+  background: #fdf8f1;
+  color: var(--ms-muted);
+  border-color: var(--ms-border);
+}
+.ms-promotion-card {
+  background: var(--ms-paper);
+}
+.ms-promotion-products .product-card {
+  background: #fffdf9;
+}
+.ms-promotion-discount {
+  background: #ae4031;
+  color: #fff;
+}
+.ms-product-card-link .price, .ms-promotion-product-price, .ms-product-price {
+  color: var(--ms-danger);
+}
+.ms-product-card-link .price del, .ms-original-price, .ms-product-price del {
+  color: #8c8177;
+}
+/* Product-detail and editorial sections */
+.ms-detail-page, .ms-editorial {
+  color: var(--ms-ink);
+}
+.ms-gallery, .ms-purchase-details, .ms-editorial-intro, .ms-editorial-block,
+.ms-rating-panel, .ms-specification {
+  border-color: var(--ms-border);
+}
+.ms-sound-card {
+  background: #f5f0e8;
+  border-color: #e2d4c4;
+}
+.ms-play, .ms-cart-btn, .ms-review-form .btn.primary {
+  background: var(--ms-brown);
+  color: #fff;
+}
+.ms-play:hover, .ms-cart-btn:hover {
+  background: var(--ms-brown-hover);
+}
+.ms-editorial-side-sticky {
+  background: #fffaf3;
+  border-color: var(--ms-border);
+}
+.ms-editorial-toc {
+  background: #f5eee4;
+  border-color: #e5d7c4;
+}
+.ms-editorial-toc a, .ms-editorial-side-copy span {
+  color: var(--ms-brown);
+}
+.ms-editorial-quick {
+  background: #f7eee0;
+  border-color: #e3d0b7;
+}
+.ms-editorial-quick > svg {
+  color: var(--ms-brown);
+}
+.ms-editorial-faq-item {
+  background: #f9f5ed;
+  border-color: var(--ms-border);
+}
+/* Human support and AI consultation remain distinct and functional. */
+.chat-messages {
+  background: #f6f0e8;
+}
+.bubble-msg {
+  border-radius: 10px;
+}
+.ai-page .eyebrow.dark {
+  color: var(--ms-brown);
+}
+.ai-mode-note, .ai-service-state span {
+  background: #f1e8db;
+  color: #6e462a;
+}
+.ai-chat-panel, .ai-inline-product {
+  border-color: var(--ms-border);
+  background: #fffaf4;
+}
+.ai-chat-panel {
+  box-shadow: var(--ms-shadow);
+}
+.ai-bubble.user {
+  background: var(--ms-brown);
+  color: #fff;
+}
+.ai-bubble.assistant {
+  background: #f3ebdf;
+  color: var(--ms-ink);
+}
+.ai-chat-header, .ai-chat-form, .ai-chat-settings, .ai-chat-panel > .ai-examples {
+  border-color: var(--ms-border);
+}
+.ai-chat-settings {
+  background: #fffaf2;
+}
+.ai-chat-title > svg, .ai-composer-search-icon, .ai-chat-settings summary {
+  color: var(--ms-brown);
+}
+.ai-examples button {
+  border-color: #d9c8b6;
+  color: #6a452a;
+  background: #fffaf4;
+}
+.ai-examples button:hover {
+  background: #f0e4d5;
+}
+.ai-draft-box {
+  background: #f9f1e5;
+  border-color: #d7bea2;
+}
+.metric-badge {
+  color: #6d4b30;
+  background: #f1e7d8;
+}
+.metric-badge.best {
+  color: #855b14;
+  background: #fff0d2;
+}
+/* Customer accounts, admin management and forms are restyled only, not restructured. */
+.auth-wrap {
+  background: #f5eee5;
+}
+.auth-card, .cart-item {
+  background: #fffaf4;
+  border-color: var(--ms-border);
+}
+.timeline-item::before {
+  background: #a7794d;
+}
+.bubble-msg.me {
+  background: #9e6845;
+  color: #fff;
+}
+/* Footer: charcoal rather than navy. */
+.footer {
+  background: #1c1916;
+  color: #e0d7ce;
+  border-top: 1px solid #42362e;
+}
+.footer p {
+  color: #bcaea0;
+}
+.footer strong {
+  color: #fffaf4;
+}
+.footer .footnote {
+  border-color: #42362e;
+  color: #a99988;
+}
+.footer a:hover {
+  color: #e6bb82;
+}
+/* ── BLOG / JOURNAL ────────────────────────────────────────────────── */
+.ms-blog-list-page, .ms-blog-detail-page {
+  background: var(--ms-cream);
+}
+.ms-blog-hero {
+  overflow: hidden;
+  background: radial-gradient(circle at 82% 30%, #62452f 0%, #33271f 36%, #1c1916 80%);
+  color: #f8f1e7;
+}
+.ms-blog-hero-inner {
+  padding: clamp(52px, 7.5vw, 100px) 0;
+  position: relative;
+}
+.ms-blog-hero-inner::after {
+  content: '♪';
+  position: absolute;
+  font-family: var(--ms-serif);
+  font-size: clamp(150px, 24vw, 320px);
+  color: #f7d4a012;
+  right: 5%;
+  top: -10%;
+  pointer-events: none;
+}
+.ms-blog-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.2px;
+  color: #dfb784;
+}
+.ms-blog-hero h1 {
+  font-family: var(--ms-serif);
+  font-size: clamp(36px, 6vw, 66px);
+  font-weight: 500;
+  line-height: 1.1;
+  color: #fffaf3;
+  margin: 25px 0 18px;
+  letter-spacing: normal;
+}
+.ms-blog-hero h1 em {
+  color: #e3b881;
+  font-style: italic;
+}
+.ms-blog-hero p {
+  max-width: 570px;
+  color: #e7d8c9;
+  font-size: 17px;
+  line-height: 1.75;
+}
+.ms-blog-hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 25px;
+}
+.ms-blog-hero-stats span {
+  border: 1px solid #b28f654b;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  color: #e7d5c1;
+}
+.ms-blog-list-body {
+  padding-top: 64px;
+  padding-bottom: 90px;
+}
+.ms-blog-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+}
+.ms-blog-list-heading h2 {
+  font-family: var(--ms-serif);
+  font-size: clamp(30px, 3vw, 42px);
+  margin: 12px 0 0;
+}
+.ms-blog-search {
+  width: min(100%, 350px);
+}
+.ms-blog-search input {
+  width: 100%;
+  min-height: 45px;
+  background: #fffaf3;
+}
+.ms-blog-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 26px 0 32px;
+}
+.ms-blog-categories button {
+  border: 1px solid #d9c8b5;
+  border-radius: 999px;
+  background: #fffaf3;
+  color: #6c523b;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.ms-blog-categories button.selected, .ms-blog-categories button:hover {
+  background: var(--ms-dark);
+  color: #fffaf2;
+  border-color: var(--ms-dark);
+}
+.ms-blog-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.ms-blog-card {
+  display: flex;
+  flex-direction: column;
+  background: #fffcf8;
+  border: 1px solid var(--ms-border);
+  border-radius: 9px;
+  overflow: hidden;
+  transition: transform .2s, box-shadow .2s;
+  min-width: 0;
+}
+.ms-blog-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 17px 37px #48301c1c;
+}
+.ms-blog-card-image {
+  position: relative;
+  aspect-ratio: 1.65;
+  background: linear-gradient(140deg, #f7f0e6, #e7ddd0);
+  overflow: hidden;
+}
+.ms-blog-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px;
+  transition: transform .3s ease;
+}
+.ms-blog-card:hover .ms-blog-card-image img {
+  transform: scale(1.035);
+}
+.ms-blog-category {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .5px;
+  border-radius: 5px;
+  padding: 7px 10px;
+  color: #fff;
+  background: #4e3524e8;
+}
+.ms-blog-card-content {
+  padding: 22px 21px 23px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.ms-blog-card-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #827567;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+.ms-blog-card-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ms-blog-card-content h3 {
+  font-family: var(--ms-serif);
+  font-size: 24px;
+  line-height: 1.35;
+  margin: 0 0 12px;
+}
+.ms-blog-card-content p {
+  color: #716960;
+  margin: 0 0 19px;
+  font-size: 14px;
+  line-height: 1.68;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.ms-blog-card-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #87532f;
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: auto;
+}
+.ms-blog-empty {
+  padding: 30px;
+  text-align: center;
+  border: 1px dashed var(--ms-border);
+  color: var(--ms-muted);
+  border-radius: 9px;
+  margin: 20px 0;
+}
+.ms-blog-detail-shell {
+  max-width: 900px;
+  padding-top: 39px;
+  padding-bottom: 94px;
+}
+.ms-blog-back {
+  color: #8b5737;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ms-blog-back:hover {
+  text-decoration: underline;
+}
+.ms-blog-detail-head {
+  margin-top: 42px;
+}
+.ms-blog-detail-head h1 {
+  font-family: var(--ms-serif);
+  font-size: clamp(36px, 4.5vw, 60px);
+  line-height: 1.17;
+  letter-spacing: normal;
+  font-weight: 500;
+  margin: 17px 0;
+}
+.ms-blog-lead {
+  color: #645a51;
+  font-size: 19px;
+  line-height: 1.75;
+  margin: 0 0 21px;
+}
+.ms-blog-byline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #807467;
+  font-size: 13px;
+}
+.ms-blog-detail-cover {
+  margin: 36px 0 42px;
+  height: clamp(235px, 42vw, 470px);
+  background: linear-gradient(135deg, #eee5d9, #d8cbb9);
+  border: 1px solid var(--ms-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ms-blog-detail-cover img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+  padding: 10px;
+}
+.ms-blog-detail-content {
+  background: #fffdf9;
+  padding: clamp(22px, 6vw, 62px);
+  border: 1px solid #e9dfd1;
+  border-radius: 9px;
+}
+.ms-blog-reading-time {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: #795e43;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 22px;
+}
+.ms-blog-toc {
+  background: #f5eee5;
+  border: 1px solid #e5d4be;
+  border-radius: 8px;
+  padding: 24px 26px;
+  margin-bottom: 46px;
+}
+.ms-blog-toc-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #573a24;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+.ms-blog-toc ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  column-gap: 26px;
+  row-gap: 10px;
+}
+.ms-blog-toc a {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #614c3c;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+.ms-blog-toc a:hover {
+  color: #a15d32;
+  text-decoration: underline;
+}
+.ms-blog-toc a span {
+  color: #a5805f;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ms-blog-body {
+  color: #302820;
+  font-size: 16px;
+  line-height: 1.95;
+}
+.ms-blog-body h2 {
+  font-family: var(--ms-serif);
+  font-size: clamp(26px, 3vw, 33px);
+  line-height: 1.32;
+  font-weight: 600;
+  border-bottom: 1px solid #d9c4a7;
+  padding-bottom: 13px;
+  margin: 49px 0 19px;
+  scroll-margin-top: 115px;
+}
+.ms-blog-body h2:first-child {
+  margin-top: 0;
+}
+.ms-blog-body h3 {
+  font-size: 20px;
+  line-height: 1.4;
+  margin: 28px 0 11px;
+  color: #694b31;
+  scroll-margin-top: 115px;
+}
+.ms-blog-body p {
+  color: #443b34;
+  line-height: 1.95;
+  margin: 0 0 23px;
+}
+.ms-blog-body strong {
+  color: #6d4527;
+  font-weight: 800;
+}
+.ms-blog-body li {
+  color: #443b34;
+  margin: 0 0 10px;
+  padding-left: 5px;
+}
+.ms-blog-body ul,.ms-blog-body ol {
+  padding-left: 25px;
+  margin: 0 0 25px;
+}
+.ms-blog-body li::marker {
+  color: #a67443;
+}
+.ms-blog-body .ms-blog-sources {
+  color: #74695e;
+  background: #f5eee6;
+  border-left: 3px solid #a77642;
+  font-size: 13px;
+  padding: 14px 17px;
+  line-height: 1.7;
+  margin-top: 45px;
+}
+.ms-blog-detail-footer {
+  margin-top: 30px;
+  padding: 25px 0;
+  text-align: center;
+}
+.ms-blog-detail-footer p {
+  color: #7a6b5c;
+}
+@media (max-width: 980px) {
+  .ms-blog-grid {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  .ms-blog-list-heading {
+    align-items: flex-start;
+  }
+  .topbar .links {
+    background: var(--ms-dark);
+  }
+}
+@media (max-width: 700px) {
+  .ms-blog-grid {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .ms-blog-list-heading {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ms-blog-search {
+    width: 100%;
+  }
+  .ms-blog-list-body {
+    padding-top: 40px;
+  }
+  .ms-blog-toc ol {
+    grid-template-columns: 1fr;
+  }
+  .ms-blog-detail-shell {
+    padding-top: 22px;
+  }
+  .ms-blog-detail-head {
+    margin-top: 26px;
+  }
+  .ms-blog-detail-cover {
+    margin: 25px 0;
+  }
+  .ms-blog-body {
+    font-size: 15px;
+  }
+  .ms-blog-categories {
+    gap: 7px;
+  }
+  .ms-blog-categories button {
+    padding: 8px 12px;
+  }
+  .ms-blog-detail-content {
+    padding: 22px;
+  }
+  .hero h1 {
+    font-size: clamp(35px, 9vw, 54px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ms-blog-card, .ms-blog-card-image img {
+    transition: none;
+  }
+}
+/* Unicode-safe typography: fixes unnatural gaps in Vietnamese titles.
+ * Georgia on some Windows/Chrome installations lacks complete Vietnamese glyphs,
+ * forcing mixed-font fallback in a single word. Noto Serif supports Vietnamese.
+ * The fallback fonts also cover Vietnamese if Google Fonts is unavailable.
+ * No word-breaking manipulation: original content and natural wrapping remain.
+ */
+.hero h1,
+.section-title h2,
+.page-heading h1,
+.about-banner h2,
+.ms-blog-hero h1,
+.ms-blog-list-heading h2,
+.ms-blog-card-content h3,
+.ms-blog-detail-head h1,
+.ms-blog-body h2 {
+  font-family: var(--ms-serif);
+  letter-spacing: normal;
+  word-spacing: normal;
+  font-kerning: normal;
+  text-rendering: auto;
+}

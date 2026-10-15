@@ -1,0 +1,507 @@
+/* MusicStore: catalog navigation and authentic model photography.
+   This file is imported AFTER the existing warm theme and makes no changes to
+   authentication, AI, cart, discounts, checkout or admin permissions. */
+.ms-category-nav-root {
+  position: relative;
+  border-top: 1px solid rgba(255,255,255,.11);
+  background: #191613;
+}
+.ms-category-nav {
+  min-height: 45px;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 8px;
+}
+.topbar .ms-category-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  background: transparent;
+  color: #f8f2ec;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 13px 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: .075em;
+  white-space: nowrap;
+  transition: color .2s ease, border-color .2s ease;
+}
+.topbar .ms-category-tab:hover, .topbar .ms-category-tab.selected, .topbar .ms-category-tab:focus-visible {
+  color: #e1bb85;
+  border-bottom-color: #ba8651;
+}
+.topbar .ms-category-tab svg {
+  color: #ae9d8f;
+  transition: transform .18s;
+}
+.topbar .ms-category-tab.selected svg {
+  transform: rotate(180deg);
+  color: #e1bb85;
+}
+/* Backdrop starts at the measured bottom of the navigation, not over the header. */
+.ms-mega-overlay {
+  position: fixed;
+  inset: 0;
+  top: var(--ms-mega-top, 123px);
+  background: rgba(11,11,11,.43);
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+}
+.ms-mega-overlay.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+.ms-mega-catalog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  background: #fffefc;
+  color: #292019;
+  border-top: 1px solid #eee4d9;
+  box-shadow: 0 26px 55px rgba(20,15,10,.15);
+  z-index: 2;
+  max-height: min(70vh, 590px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transform-origin: top center;
+  transition: opacity 200ms ease, transform 240ms cubic-bezier(.22,.61,.36,1), visibility 0s linear 240ms;
+}
+.ms-mega-catalog.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition-delay: 0s;
+}
+.ms-mega-section-enter {
+  animation: ms-mega-content-in 220ms ease-out both;
+}
+@keyframes ms-mega-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.ms-mega-inner {
+  padding-top: 28px;
+}
+.ms-mega-groups {
+  display: grid;
+  gap: 24px;
+  padding-bottom: 28px;
+}
+.ms-mega-groups.columns-2 {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.ms-mega-groups.columns-3 {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.ms-mega-groups.columns-4 {
+  grid-template-columns: repeat(4,minmax(0,1fr));
+}
+.ms-mega-groups.columns-5 {
+  grid-template-columns: repeat(5,minmax(0,1fr));
+}
+.ms-mega-group {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.ms-mega-group h3, .ms-mega-title {
+  color: #85592a;
+  width: 100%;
+  padding: 0 0 11px;
+  margin: 0 0 4px;
+  border-bottom: 1px solid #e9e0d6;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .05em;
+  font-family: 'DM Sans',Arial,sans-serif;
+  text-transform: uppercase;
+}
+/* Full, stationary hit area; only the text moves. Explicit classes keep
+   the hover effect independent of generic header/link/span styling. */
+.ms-mega-catalog .ms-mega-link {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  color: #3c3732;
+  font-size: 13px;
+  line-height: 1.45;
+  text-decoration: none;
+  padding-right: 12px;
+  transition: color 260ms ease;
+  cursor: pointer;
+}
+.ms-mega-catalog .ms-mega-link > .ms-mega-link-label {
+  display: inline-block;
+  max-width: 100%;
+  transform: translateX(0);
+  transition: transform 320ms cubic-bezier(.25,.65,.35,1);
+}
+.ms-mega-catalog .ms-mega-link:hover, .ms-mega-catalog .ms-mega-link:focus-visible {
+  color: #87522d;
+  text-decoration: none;
+}
+.ms-mega-catalog .ms-mega-link:hover > .ms-mega-link-label,
+.ms-mega-catalog .ms-mega-link:focus-visible > .ms-mega-link-label {
+  transform: translateX(9px);
+}
+.ms-mega-tabbed {
+  display: grid;
+  grid-template-columns: 230px minmax(0,1fr);
+  min-height: 236px;
+  padding-bottom: 24px;
+  gap: 26px;
+}
+.ms-mega-side {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  border-right: 1px solid #efe8df;
+  padding-right: 16px;
+}
+.ms-mega-side .ms-mega-side-button {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: #27211a;
+  padding: 11px;
+  font-size: 13px;
+  font-weight: 650;
+  gap: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  border-radius: 7px;
+  transition: color 280ms ease, background-color 280ms ease;
+  cursor: pointer;
+}
+/* Subtle active marker, like the reference site's vertical accent. */
+.ms-mega-side .ms-mega-side-button::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: #a77746;
+  opacity: 0;
+  transform: scaleY(.35);
+  transition: opacity 220ms ease, transform 320ms cubic-bezier(.25,.65,.35,1);
+}
+.ms-mega-side .ms-mega-side-label {
+  display: inline-block;
+  min-width: 0;
+  transform: translateX(0);
+  transition: transform 320ms cubic-bezier(.25,.65,.35,1);
+}
+.ms-mega-side .ms-mega-side-button svg {
+  flex-shrink: 0;
+  transform: translateX(0);
+  transition: transform 320ms cubic-bezier(.25,.65,.35,1), color 240ms ease;
+}
+.ms-mega-side .ms-mega-side-button:hover, .ms-mega-side .ms-mega-side-button.active,
+.ms-mega-side .ms-mega-side-button:focus-visible {
+  color: #82532a;
+  background: #f6f1ea;
+}
+.ms-mega-side .ms-mega-side-button.active::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+.ms-mega-side .ms-mega-side-button:hover .ms-mega-side-label,
+.ms-mega-side .ms-mega-side-button.active .ms-mega-side-label,
+.ms-mega-side .ms-mega-side-button:focus-visible .ms-mega-side-label {
+  transform: translateX(7px);
+}
+.ms-mega-side .ms-mega-side-button:hover svg, .ms-mega-side .ms-mega-side-button.active svg,
+.ms-mega-side .ms-mega-side-button:focus-visible svg {
+  transform: translateX(4px);
+}
+/* All groups occupy one grid cell. The tallest group defines the height,
+   keeping the menu footer and overlay stable throughout a transition. */
+.ms-mega-tab-content {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: start;
+}
+.ms-mega-group-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 150ms ease-out, transform 150ms ease-out, visibility 0s linear 150ms;
+}
+.ms-mega-group-panel.is-current {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  z-index: 1;
+  transition: opacity 300ms ease-out 110ms,
+    transform 320ms cubic-bezier(.25,.65,.35,1) 110ms, visibility 0s linear 0s;
+}
+.ms-mega-link-grid {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 17px 24px;
+  margin: 20px 0;
+}
+.ms-mega-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 0 16px;
+  border-top: 1px solid #eee8e0;
+  color: #77716a;
+  font-size: 12px;
+}
+.ms-mega-footer a {
+  color: #87572f;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: color 200ms ease;
+}
+.ms-mega-footer a span, .ms-mega-footer a svg {
+  transition: transform 220ms ease;
+}
+.ms-mega-footer a:hover, .ms-mega-footer a:focus-visible {
+  color: #69401f;
+  text-decoration: none;
+}
+.ms-mega-footer a:hover span, .ms-mega-footer a:focus-visible span,
+.ms-mega-footer a:hover svg, .ms-mega-footer a:focus-visible svg {
+  transform: translateX(4px);
+}
+.ms-mega-mobile-head {
+  display: none;
+}
+/* Real product photographs: show an entire instrument rather than cropping its body. */
+.product-visual {
+  background: #fff;
+}
+.product-visual img {
+  object-fit: contain;
+  object-position: center;
+  padding: 10px;
+}
+.ms-gallery .ms-main-photo, .ms-gallery img {
+  object-fit: contain;
+}
+.ms-product-card-link .product-visual {
+  border-bottom: 1px solid #eee9e2;
+}
+/* Top-row quick filters cooperate with existing left-side filtering & pagination. */
+.ms-catalog-quick {
+  padding: 12px 20px;
+  margin: 0 0 24px;
+  background: #fffdf9;
+  border: 1px solid #e6d9ca;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px #49311b08;
+}
+.ms-catalog-quick-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 11px 0;
+}
+.ms-catalog-quick-line + .ms-catalog-quick-line {
+  border-top: 1px solid #f1ebe4;
+}
+.ms-catalog-quick-label {
+  flex: 0 0 98px;
+  padding-top: 10px;
+  color: #635344;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .09em;
+  white-space: nowrap;
+}
+.ms-catalog-quick-scroll {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ms-catalog-quick-scroll button {
+  background: #fffdfb;
+  border: 1px solid #ded3c7;
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: #302b26;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: .16s;
+}
+.ms-catalog-quick-scroll button:hover {
+  border-color: #9d6a3b;
+  color: #82512c;
+  background: #faf5ee;
+}
+.ms-catalog-quick-scroll button.selected {
+  color: #fff;
+  border-color: #33251b;
+  background: #33251b;
+}
+.ms-catalog-quick-scroll button.ms-catalog-quick-clear {
+  color: #9e5a3b;
+  border-style: dashed;
+}
+.ms-no-results-clean {
+  border: 1px solid #e7dccc;
+  background: #fffdf9;
+  text-align: center;
+  padding: 65px 20px;
+  border-radius: 10px;
+}
+.ms-no-results-clean > svg {
+  color: #9f856c;
+}
+.ms-no-results-clean h3 {
+  color: #302820;
+  margin: 12px auto 8px;
+  font-size: 19px;
+}
+.ms-no-results-clean p {
+  color: #73675c;
+  margin-bottom: 22px;
+}
+@media (max-width: 1090px) {
+  .ms-category-nav {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    justify-content: flex-start;
+  }
+  .ms-mega-groups.columns-5 {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+}
+@media (max-width: 780px) {
+  .ms-category-nav {
+    width: 100%;
+    padding: 0 12px;
+    min-height: 42px;
+  }
+  .topbar .ms-category-tab {
+    padding: 11px 9px 9px;
+    font-size: 10px;
+  }
+  .ms-mega-catalog {
+    max-height: calc(100vh - 110px);
+  }
+  .ms-mega-inner {
+    padding: 12px 0 0;
+  }
+  .ms-mega-mobile-head {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 0 12px;
+  }
+  .ms-mega-mobile-head button {
+    background: transparent;
+    border: 0;
+    color: #473b2e;
+  }
+  .ms-mega-groups, .ms-mega-groups.columns-2, .ms-mega-groups.columns-3,
+  .ms-mega-groups.columns-4, .ms-mega-groups.columns-5 {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 20px 14px;
+  }
+  .ms-mega-tabbed {
+    grid-template-columns: 135px minmax(0,1fr);
+    gap: 12px;
+  }
+  .ms-mega-side {
+    padding-right: 8px;
+  }
+  .ms-mega-side .ms-mega-side-button {
+    font-size: 12px;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+  .ms-mega-side .ms-mega-side-button::before {
+    top: 5px;
+    bottom: 5px;
+  }
+  .ms-mega-side .ms-mega-side-button:hover .ms-mega-side-label,
+  .ms-mega-side .ms-mega-side-button.active .ms-mega-side-label,
+  .ms-mega-side .ms-mega-side-button:focus-visible .ms-mega-side-label {
+    transform: translateX(2px);
+  }
+  .ms-mega-link-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ms-mega-group h3, .ms-mega-title {
+    font-size: 11px;
+  }
+  .ms-mega-catalog .ms-mega-link {
+    font-size: 12px;
+  }
+  .ms-mega-footer {
+    font-size: 11px;
+  }
+  .ms-mega-footer > a > span {
+    display: inline;
+  }
+  .ms-catalog-quick {
+    padding: 10px 14px;
+  }
+  .ms-catalog-quick-line {
+    display: block;
+    padding: 10px 0;
+  }
+  .ms-catalog-quick-label {
+    display: block;
+    padding: 0 0 9px;
+  }
+  .ms-catalog-quick-scroll {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 5px;
+  }
+}
+/* Menu V5: keep motion enabled; the footer contains only the navigation link. */
+.ms-mega-footer {
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-catalog-quick-scroll button {
+    transition: none;
+  }
+}

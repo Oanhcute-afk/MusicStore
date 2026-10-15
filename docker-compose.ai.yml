@@ -1,0 +1,17 @@
+# Redis Stack cung cấp RedisJSON + Redis Search/Vector Search.
+# Cổng chỉ bind 127.0.0.1 để tránh phơi Redis ra mạng LAN/Internet.
+services:
+  redis:
+    image: redis/redis-stack:latest
+    container_name: musicstore-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:8001:8001"
+    environment:
+      REDIS_ARGS: "--appendonly yes"
+    volumes:
+      - musicstore_redis_data:/data
+
+volumes:
+  musicstore_redis_data:

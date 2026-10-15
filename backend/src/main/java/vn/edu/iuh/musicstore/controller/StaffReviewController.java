@@ -1,0 +1,73 @@
+package vn.edu.iuh.musicstore.controller;
+
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.*;
+import vn.edu.iuh.musicstore.model.User;
+import vn.edu.iuh.musicstore.repository.ReviewRepository;
+import vn.edu.iuh.musicstore.service.CurrentUser;
+import vn.edu.iuh.musicstore.service.ErrorUtil;
+import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.Set;
+
+@RestController
+@RequestMapping("/api/staff/reviews")
+public class StaffReviewController {
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.edu.iuh.musicstore.service.AuditLog audit;
+    private final ReviewRepository reviews;
+    private final CurrentUser current;
+    public StaffReviewController(ReviewRepository reviews, CurrentUser current) {
+        this.reviews = reviews;
+        this.current = current;
+    }
+
+    @GetMapping
+    public Object all() {
+        return reviews.findAll();
+    }
+
+    @PutMapping("/{id}/visibility")
+    @Transactional
+    public Object show(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
+        if (!Set.of("ADMIN", "STAFF_LEADER").contains(current.get().getRole()))
+            throw ErrorUtil.forbidden();
+        var review = reviews.lockById(id)
+            .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
+        if (body == null || body.get("visible") == null)
+            throw ErrorUtil.bad("Thiếu trạng thái hiển thị");
+        var before = audit.snapshot(review);
+        review.setIsVisible(body.get("visible"));
+        audit.record("VISIBILITY", "reviews", id, before, audit.snapshot(review));
+        return reviews.save(review);
+    }
+
+    public record ReplyRequest(String content) {}
+    // Reply once per review; another reply edits the existing store response.
+    @PutMapping("/{id}/reply")
+    @Transactional
+    public Object reply(@PathVariable Long id, @RequestBody ReplyRequest request) {
+        User staff = current.get();
+        if (!Boolean.TRUE.equals(staff.getIsActive()) || !Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(staff.getRole())) {
+            throw ErrorUtil.forbidden();
+        }
+        if (request == null || request.content() == null || request.content().isBlank()) {
+            throw ErrorUtil.bad("Vui lòng nhập nội dung phản hồi");
+        }
+        String text = request.content().trim();
+        if (text.length() > 2000)
+            throw ErrorUtil.bad("Phản hồi tối đa 2000 ký tự");
+        var review = reviews.lockById(id)
+            .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
+        if (!Boolean.TRUE.equals(review.getIsVisible())) {
+            throw ErrorUtil.bad("Không thể phản hồi đánh giá đang ẩn");
+        }
+        boolean hadReply = review.getStaffReply() != null && !review.getStaffReply().isBlank();
+        review.setStaffReply(text);
+        review.setRepliedBy(staff.getId());
+        review.setRepliedAt(LocalDateTime.now());
+        audit.record("REVIEW_REPLY", "reviews", id, Map.of("hasReply", hadReply), Map.of("hasReply", true,
+            "replyLength", text.length()));
+        return reviews.save(review);
+    }
+}

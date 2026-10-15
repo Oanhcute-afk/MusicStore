@@ -1,0 +1,190 @@
+/* MusicStore warm theme: scoped components */
+.ms-resend {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+.ms-resend small {
+  color: #77695e;
+}
+.ms-upgrade-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0;
+}
+.ms-upgrade-filters label,.ms-upgrade-purpose label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  margin: 0;
+}
+.ms-upgrade-filters input[type=checkbox],.ms-upgrade-purpose input[type=radio] {
+  width: 17px;
+  height: 17px;
+  accent-color: #875536;
+  margin: 0;
+  flex: none;
+}
+.ms-upgrade-purpose {
+  border: 1px solid #decab7;
+  border-radius: 8px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  grid-column: 1/-1;
+  margin: 10px 0;
+}
+.ms-upgrade-purpose legend {
+  font-weight: 600;
+  padding: 0 6px;
+}
+.ms-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px;
+}
+.ms-history-head button,.ms-history-term {
+  background: none;
+  border: 0;
+  color: #875536;
+  text-align: left;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 6px;
+}
+.ms-history-term {
+  display: block;
+  width: 100%;
+  white-space: normal;
+}
+.ms-history-term:hover {
+  background: #eee5d7;
+}
+.ms-search-categories {
+  border-top: 1px solid #e6dacf;
+  padding: 6px 8px 12px;
+}
+.ms-search-categories a {
+  display: inline-block;
+  color: #70452b!important;
+  background: #eee5d7;
+  border-radius: 6px;
+  padding: 6px 9px;
+  margin: 3px;
+  font-size: 13px;
+}
+.ms-frequently-bought {
+  padding: 24px;
+  margin: 28px 0;
+  background: #fffcf8;
+}
+.ms-frequently-bought label {
+  display: block;
+  margin: 12px 0;
+}
+.ms-frequently-bought select {
+  width: 100%;
+  margin-top: 8px;
+}
+.ms-companion-row {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid #e9ddce;
+  padding: 12px 0;
+}
+.ms-companion-row img {
+  width: 74px;
+  height: 74px;
+  object-fit: contain;
+  background: white;
+  border-radius: 6px;
+}
+.ms-companion-row p {
+  color: #875536;
+  margin: 6px 0;
+}
+.ms-companion-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 16px 0;
+}
+.ms-companion-total strong:last-child {
+  color: #a52d23;
+  font-size: 20px;
+}
+.ms-quality-summary {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.ms-quality-summary button {
+  text-align: left;
+  padding: 14px;
+  cursor: pointer;
+  color: #40362d;
+}
+.ms-quality-summary strong {
+  display: block;
+  font-size: 25px;
+  margin-top: 8px;
+  color: #277b5c;
+}
+.ms-quality-summary button:nth-child(2) strong {
+  color: #ad731f;
+}
+.ms-quality-summary button:nth-child(3) strong {
+  color: #b6352b;
+}
+.ms-quality-summary button.selected {
+  outline: 2px solid #875536;
+}
+.ms-quality-table {
+  overflow-x: auto;
+}
+.ms-quality-table table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 700px;
+}
+.ms-quality-table td,.ms-quality-table th {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #e4d8ca;
+}
+.ms-quality-table progress {
+  display: block;
+  width: 100%;
+  accent-color: #277b5c;
+}
+.ms-quality-table img {
+  display: block;
+}
+.ms-quality-table td:nth-child(4) {
+  max-width: 210px;
+}
+@media(max-width:650px) {
+  .ms-quality-summary {
+    grid-template-columns: 1fr;
+  }
+  .ms-frequently-bought {
+    padding: 16px;
+  }
+}
+.ms-compare-ai .ms-upgrade-purpose {
+  flex: 1 0 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ms-compare-ai .ms-upgrade-purpose label {
+  font-weight: 400;
+}
+.ms-resend button {
+  margin: 0;
+}

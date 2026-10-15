@@ -1,0 +1,408 @@
+.ms-account-center {
+  padding-top: 46px;
+  padding-bottom: 64px;
+}
+.ms-account-header {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 0 0 24px;
+  border-bottom: 1px solid #e1d8cd;
+  margin-bottom: 24px;
+}
+.ms-account-header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(25px,3vw,36px);
+}
+.ms-account-header p {
+  margin: 0;
+  color: #6d6257;
+}
+.ms-account-avatar {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  background: #eadbca;
+  color: #875536;
+  border-radius: 50%;
+}
+.ms-account-layout {
+  display: grid;
+  grid-template-columns: 235px minmax(0,1fr);
+  gap: 24px;
+  align-items: start;
+}
+.ms-account-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid #e4d9cb;
+  border-radius: 12px;
+  background: #fffcf8;
+  padding: 10px;
+}
+.ms-account-sidebar a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 11px;
+  border-radius: 7px;
+  color: #302820;
+  font-weight: 500;
+  font-size: 14px;
+  text-decoration: none;
+  transition: background .18s,color .18s;
+}
+.ms-account-sidebar a svg {
+  flex-shrink: 0;
+  color: #875536;
+}
+.ms-account-sidebar a:hover,.ms-account-sidebar a.active {
+  background: #eadbca;
+  color: #754321;
+}
+.ms-account-sidebar .ms-account-help {
+  margin-top: 8px;
+  border-top: 1px solid #e6ded4;
+}
+.ms-account-body {
+  min-width: 0;
+}
+.ms-account-body>.container,.ms-account-body>main.container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.ms-account-body .page-heading h1,.ms-account-body>main h1 {
+  font-size: clamp(23px,3vw,32px);
+}
+.ms-account-profile {
+  display: grid;
+  gap: 18px;
+}
+.ms-account-overview h2 {
+  margin-top: 0;
+}
+.ms-account-stats {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+  margin: 15px 0 22px;
+}
+.ms-account-stats a,.ms-account-latest {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  border: 1px solid #e2d8ca;
+  border-radius: 9px;
+  background: #fffdfa;
+  text-decoration: none;
+  color: #302820;
+}
+.ms-account-stats a:hover,.ms-account-latest:hover {
+  border-color: #a77746;
+}
+.ms-account-stats span,.ms-account-latest span {
+  font-size: 13px;
+  color: #695d51;
+}
+.ms-account-stats strong {
+  font-size: 23px;
+}
+.ms-account-latest span:last-child {
+  color: #25775e;
+}
+.ms-account-body .product-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr));
+}
+.ms-confirmation {
+  display: flex;
+  justify-content: center;
+  padding-top: 55px;
+  padding-bottom: 65px;
+}
+.ms-confirmation-card {
+  width: min(100%,680px);
+  padding: 32px;
+  text-align: center;
+  display: grid;
+  gap: 16px;
+}
+.ms-confirmation-card h1 {
+  font-size: clamp(23px,3vw,32px);
+  margin: 0;
+}
+.ms-confirmation-card p {
+  margin: 0;
+}
+.ms-confirmation-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  margin: auto;
+  background: #f4e5ce;
+  color: #926026;
+}
+.ms-confirmation-icon.ok {
+  background: #e0f0e7;
+  color: #268060;
+}
+.ms-confirmation-facts {
+  display: grid;
+  border: 1px solid #e3d9ce;
+  border-radius: 10px;
+  background: #fffdfa;
+  padding: 6px 18px;
+  text-align: left;
+}
+.ms-confirmation-facts>div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e9e0d5;
+}
+.ms-confirmation-facts>div:last-child {
+  border: 0;
+}
+.ms-confirmation-facts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #6d6257;
+}
+.ms-confirmation-facts strong {
+  text-align: right;
+  color: #875536;
+}
+.ms-global-compare-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #805131;
+  background: transparent;
+  border: 0;
+  padding: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ms-global-compare-button:hover,.ms-global-compare-button.selected {
+  background: #efe3d4;
+  color: #653c20;
+}
+.ms-related-card-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.ms-compare-tray {
+  position: fixed;
+  z-index: 45;
+  bottom: 100px;
+  left: 16px;
+  width: min(320px,calc(100vw - 32px));
+  background: #fffcf8;
+  border: 1px solid #d9c7b5;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #382b1d26;
+  padding: 12px;
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.ms-compare-tray-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+.ms-compare-tray-head strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.ms-compare-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  padding: 5px 8px;
+  background: #f2e9dc;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.ms-compare-chip button {
+  background: none;
+  border: 0;
+  color: #875536;
+  cursor: pointer;
+}
+.ms-compare-tray .alert {
+  margin: 0;
+  width: 100%;
+}
+.ms-compare-tray .btn {
+  flex: 1;
+}
+.ms-compare-tray .text-link {
+  font-size: 12px;
+}
+.ms-account-sidebar a:focus-visible,.ms-global-compare-button:focus-visible,.ms-compare-chip button:focus-visible {
+  outline: 2px solid #a77746;
+  outline-offset: 2px;
+}
+@media(max-width:850px) {
+  .ms-account-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .ms-account-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+  }
+  .ms-account-sidebar .ms-account-help {
+    margin: 0;
+    border: 0;
+  }
+  .ms-account-center {
+    padding-top: 24px;
+  }
+  .ms-compare-tray {
+    bottom: 92px;
+    width: min(260px,calc(100vw - 80px));
+    left: 8px;
+  }
+  .ms-compare-chip {
+    font-size: 11px;
+  }
+  .ms-confirmation-card {
+    padding: 20px;
+  }
+  .ms-account-sidebar a {
+    font-size: 13px;
+    padding: 10px 8px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ms-account-sidebar a {
+    transition: none;
+  }
+}
+.ms-ai-monitor-grid.ms-model-config {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.ms-model-config strong {
+  font-size: clamp(14px,1.6vw,19px);
+  overflow-wrap: anywhere;
+}
+.ms-detail-global-compare {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.ms-detail-global-compare .ms-global-compare-button {
+  width: auto;
+  border: 1px solid #d9c7b5;
+  border-radius: 8px;
+  background: #fffcf8;
+  padding: 9px 14px;
+}
+.ms-account-body .ms-order-history .ms-order-tabs {
+  flex-wrap: wrap;
+}
+.ms-account-body .ms-order-history .ms-order-card footer {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Same two-column transition layout for every order state and role. */
+.ms-staff-order-table table {
+  min-width: 1160px;
+  table-layout: fixed;
+}
+.ms-staff-order-table th,.ms-staff-order-table td {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.ms-staff-order-table th:nth-child(1) {
+  width: 144px;
+}
+.ms-staff-order-table th:nth-child(2) {
+  width: 72px;
+}
+.ms-staff-order-table th:nth-child(3) {
+  width: 128px;
+}
+.ms-staff-order-table th:nth-child(4) {
+  width: 118px;
+}
+.ms-staff-order-table th:nth-child(5) {
+  width: 112px;
+}
+.ms-staff-order-table th:nth-child(6) {
+  width: 126px;
+}
+.ms-staff-order-table th:nth-child(7) {
+  width: 330px;
+}
+.ms-staff-order-table th:nth-child(8) {
+  width: 108px;
+}
+.ms-staff-order-table .ms-order-transition {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 272px;
+}
+.ms-staff-order-table .ms-order-transition select,.ms-staff-order-table .ms-order-transition input {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  font-size: 12px;
+}
+.ms-staff-order-table .ms-order-transition select {
+  padding: 0 8px;
+  text-overflow: ellipsis;
+}
+.ms-staff-order-table .ms-order-transition input {
+  padding: 0 10px;
+}
+.ms-staff-order-table td:last-child .btn {
+  white-space: nowrap;
+}
+.ms-compare-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 16px;
+}
+.ms-compare-search input {
+  width: 100%;
+  min-width: 0;
+}
+.ms-compare-table td.ms-compare-unknown {
+  color: #81766b;
+  font-weight: 400;
+}
+.ms-compare-mixed-note {
+  font-size: 13px;
+  color: #6d6257;
+  line-height: 1.6;
+  margin: 10px 0 14px;
+}

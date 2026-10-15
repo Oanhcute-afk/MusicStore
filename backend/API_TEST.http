@@ -1,0 +1,25 @@
+### 1. Catalog (GET, không cần token)
+GET http://localhost:8085/api/catalog/products?size=5
+
+### 2. Categories
+GET http://localhost:8085/api/catalog/categories
+
+### 3. Login Customer — lấy token từ Response
+POST http://localhost:8085/api/auth/login
+Content-Type: application/json
+
+{"username":"customer1","password":"123456"}
+
+### 4. Xem sản phẩm số 1
+GET http://localhost:8085/api/catalog/products/1
+
+### 5. Checkout (dán JWT của customer1 thay <TOKEN>)
+POST http://localhost:8085/api/orders/checkout
+Authorization: Bearer <TOKEN>
+Content-Type: application/json
+
+{"recipientName":"Khách thử","recipientPhone":"0901234567","shippingAddress":"123 Nguyễn Kiệm, TP.HCM","paymentMethod":"COD","couponCode":"WELCOME10"}
+
+### 6. Quản lý đơn: dùng JWT admin/staff
+GET http://localhost:8085/api/staff/orders
+Authorization: Bearer <TOKEN>
