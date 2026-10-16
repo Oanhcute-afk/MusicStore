@@ -471,7 +471,9 @@ export function StaffCases({
       <h2>Khiếu nại & bảo hành</h2>
       <button className="btn outline small" onClick={load}>Làm mới</button>
     </div>
-    <p className="muted">Mỗi hồ sơ gắn với sản phẩm và số lượng; xử lý độc lập, không làm hủy toàn bộ đơn khi chỉ một món bị lỗi.</p>
+    {user?.role !== 'STAFF_LEADER' && (
+      <p className="muted">Mỗi hồ sơ gắn với sản phẩm và số lượng; xử lý độc lập, không làm hủy toàn bộ đơn khi chỉ một món bị lỗi.</p>
+    )}
     <div className="ms-case-actions">
       <input
         value={keyword}

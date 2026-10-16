@@ -1,5 +1,6 @@
 import FinancialReport from './FinancialReport';
 import { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { api, errorText, money, statusLabel } from '../api';
 import { Banknote, ShoppingBag, Package, MessageCircle, Download, RefreshCw } from 'lucide-react';
 const colors = [
@@ -81,6 +82,7 @@ export function useDashboard(period = 'month', enabled = true) {
 export default function LeaderDashboard({
   onTab
 }) {
+  const { user } = useAuth();
   const [period, setPeriod] = useState('month'),
     {
       data: d,
@@ -127,7 +129,9 @@ export default function LeaderDashboard({
       <div>
         <span className="eyebrow dark">ĐIỀU HÀNH · MUSICSTORE</span>
         <h2>Tổng quan MusicStore</h2>
-        <p className="muted">Dữ liệu thực từ MariaDB. Doanh thu chỉ tính đơn hoàn tất có thanh toán PAID.</p>
+        {user?.role !== 'STAFF_LEADER' && (
+          <p className="muted">Dữ liệu thực từ MariaDB. Doanh thu chỉ tính đơn hoàn tất có thanh toán PAID.</p>
+        )}
       </div>
       <div className="ms-case-actions">
         <select aria-label="Kỳ thống kê" value={period} onChange={e => setPeriod(e.target.value)}>

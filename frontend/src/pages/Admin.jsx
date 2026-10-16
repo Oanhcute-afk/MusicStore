@@ -878,7 +878,9 @@ export function StaffOrders({
   const shown = paging.data.items;
   return <div>
     <h2>Quản lý / xử lý đơn hàng</h2>
-    <p className="muted">Đơn đang <b>Chờ giao hàng</b> phải được tạo đơn vận chuyển trong tab <b>Giao hàng</b>. Sau đó cập nhật <b>Đang giao</b> ngay tại tab Giao hàng để đồng bộ cả hai trạng thái.</p>
+    {user?.role !== 'STAFF_LEADER' && (
+      <p className="muted">Đơn đang <b>Chờ giao hàng</b> phải được tạo đơn vận chuyển trong tab <b>Giao hàng</b>. Sau đó cập nhật <b>Đang giao</b> ngay tại tab Giao hàng để đồng bộ cả hai trạng thái.</p>
+    )}
     <Notice error={error} success={success} />
     <input
       className="admin-search"
