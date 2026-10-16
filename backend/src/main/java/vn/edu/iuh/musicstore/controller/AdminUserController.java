@@ -125,6 +125,7 @@ public class AdminUserController {
     public Object update(@PathVariable Long id, @RequestBody Form f) {
         User u = repo.findById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy tài khoản"));
         var before = audit.snapshot(u);
+        boolean passwordReset = false;
         if (u.getId().equals(current.get().getId()) && (Boolean.FALSE.equals(f.active()) || f.role() != null
             && !"ADMIN".equals(f.role())))
             throw ErrorUtil.bad("Admin không thể tự khóa hoặc hạ quyền tài khoản của mình");
