@@ -48,6 +48,8 @@ const targets = {
     reviews: 'đánh giá',
     comments: 'bình luận',
     users: 'tài khoản',
+    'loyalty-program': 'chương trình tích điểm',
+    'loyalty-reward': 'phần thưởng đổi điểm',
     'variant-cost': 'giá vốn',
     inventory: 'tồn kho',
     reorder: 'ngưỡng nhập kho',
