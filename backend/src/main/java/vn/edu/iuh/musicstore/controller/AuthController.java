@@ -168,8 +168,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Object login(@Valid @RequestBody LoginRequest form) {
-        String key = form.username().trim().toLowerCase(Locale.ROOT);
+    public Object login(@Valid @RequestBody LoginRequest form, jakarta.servlet.http.HttpServletRequest http) {
+        // Key by IP + username: a stranger can no longer lock a victim's account by failing logins from another IP.
+        String key = http.getRemoteAddr() + "|" + form.username().trim().toLowerCase(Locale.ROOT);
         limits.login(key);
         try {
             auth.authenticate(new UsernamePasswordAuthenticationToken(form.username(), form.password()));
