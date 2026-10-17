@@ -11,6 +11,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/comments")
 public class CommentController {
+    private static final int MAX_CONTENT_LENGTH = 2000;
     private final ProductCommentRepository comments;
     private final ProductRepository products;
     private final CurrentUser current;
@@ -31,8 +32,13 @@ public class CommentController {
     @Transactional
     public Object create(@RequestBody Form f) {
         User u = current.get();
+        if (f == null || f.productId() == null)
+            throw ErrorUtil.bad("Thiếu sản phẩm cần bình luận");
         if (f.content() == null || f.content().isBlank())
             throw ErrorUtil.bad("Bình luận trống");
+        String content = f.content().trim();
+        if (content.length() > MAX_CONTENT_LENGTH)
+            throw ErrorUtil.bad("Bình luận tối đa " + MAX_CONTENT_LENGTH + " ký tự");
         products.findById(f.productId()).orElseThrow(() -> ErrorUtil.notFound("Nhạc cụ không tồn tại"));
         if (f.parentId() != null) {
             ProductComment parent = comments.findById(f.parentId()).orElseThrow(() -> ErrorUtil.bad("Bình luận cha không tồn tại"));
@@ -42,7 +48,7 @@ public class CommentController {
         ProductComment c = new ProductComment();
         c.setProductId(f.productId());
         c.setParentId(f.parentId());
-        c.setContent(f.content());
+        c.setContent(content);
         c.setAuthorId(u.getId());
         c.setIsVisible(true);
         c.setCreatedAt(LocalDateTime.now());
@@ -54,6 +60,8 @@ public class CommentController {
     public Object moderate(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
         if (!current.staff())
             throw ErrorUtil.forbidden();
+        if (body == null || body.get("visible") == null)
+            throw ErrorUtil.bad("Thiếu trạng thái hiển thị");
         var c = comments.findById(id).orElseThrow(() -> ErrorUtil.notFound("Bình luận không tồn tại"));
         c.setIsVisible(body.get("visible"));
         return comments.save(c);
