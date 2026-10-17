@@ -84,15 +84,17 @@ public class AuthController {
     @PostMapping("/register")
     @Transactional
     public Object register(@Valid @RequestBody RegisterRequest form) {
-        if (repo.existsByUsername(form.username()))
+        String username = form.username().trim();
+        String email = form.email().strip().toLowerCase(Locale.ROOT);
+        if (repo.existsByUsername(username))
             throw ErrorUtil.bad("Username đã tồn tại");
-        if (repo.existsByEmail(form.email()))
+        if (repo.existsByEmail(email))
             throw ErrorUtil.bad("Email đã tồn tại");
         User u = new User();
-        u.setUsername(form.username());
-        u.setEmail(form.email().strip().toLowerCase(Locale.ROOT));
+        u.setUsername(username);
+        u.setEmail(email);
         u.setPasswordHash(encoder.encode(form.password()));
-        u.setFullName(form.fullName());
+        u.setFullName(form.fullName().trim());
         u.setPhone(PhoneNumbers.unique(repo, form.phone(), null));
         u.setRole("CUSTOMER");
         u.setIsActive(true);
@@ -196,8 +198,12 @@ public class AuthController {
     @Transactional
     public Object update(@RequestBody Profile form) {
         User u = current.get();
-        if (form.fullName() != null && !form.fullName().isBlank())
-            u.setFullName(form.fullName());
+        if (form.fullName() != null && !form.fullName().isBlank()) {
+            String name = form.fullName().trim();
+            if (name.length() > 150)
+                throw ErrorUtil.bad("Họ tên tối đa 150 ký tự");
+            u.setFullName(name);
+        }
         if (form.phone() != null) {
             u.setPhone(PhoneNumbers.unique(repo, form.phone(), u.getId()));
         }
