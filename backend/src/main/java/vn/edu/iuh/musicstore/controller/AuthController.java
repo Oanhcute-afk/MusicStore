@@ -47,7 +47,7 @@ public class AuthController {
     @Value("${app.frontend-url}")
     String frontendUrl;
     public AuthController(UserRepository repo, UserAddressRepository addresses, PasswordEncoder encoder, AuthenticationManager auth,
-        JwtService jwt, CurrentUser current, JavaMailSender mail) {
+                          JwtService jwt, CurrentUser current, JavaMailSender mail) {
         this.repo = repo;
         this.addresses = addresses;
         this.encoder = encoder;
@@ -114,7 +114,7 @@ public class AuthController {
         repo.save(u);
         String email = u.getEmail();
         String link = frontendUrl + "/verify?email=" + java.net.URLEncoder.encode(email, StandardCharsets.UTF_8)
-            + "&token=" + code;
+                + "&token=" + code;
         // Commit first; SMTP failure must not roll back a valid registration or token.
         org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
             @Override
@@ -140,7 +140,7 @@ public class AuthController {
         String email = input.email().strip().toLowerCase(Locale.ROOT);
         if (!limits.allow("verify-email:" + hash(email), 5, 3600))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                "Quá nhiều yêu cầu. Vui lòng thử lại sau tối đa 1 giờ.");
+                    "Quá nhiều yêu cầu. Vui lòng thử lại sau tối đa 1 giờ.");
         if (mailEnabled) {
             var u = repo.lockByEmail(email).orElse(null);
             if (u != null && Boolean.TRUE.equals(u.getIsActive()) && !Boolean.TRUE.equals(u.getEmailVerified())) {
@@ -150,7 +150,7 @@ public class AuthController {
             }
         }
         return Map.of("message", "Nếu tài khoản cần xác thực và đã đủ thời gian chờ, email mới sẽ được gửi. Kiểm tra cả thư rác.",
-            "retryAfterSeconds", 60);
+                "retryAfterSeconds", 60);
     }
 
     @GetMapping("/verify")
@@ -158,7 +158,7 @@ public class AuthController {
     public Object verify(@RequestParam String email, @RequestParam String token) {
         User u = repo.lockByEmail(email).orElseThrow(() -> ErrorUtil.bad("Email không hợp lệ"));
         if (Boolean.TRUE.equals(u.getEmailVerified()) || !Boolean.TRUE.equals(u.getIsActive()) || u.getEmailVerificationExpiresAt() == null
-            || LocalDateTime.now().isAfter(u.getEmailVerificationExpiresAt()) || !hash(token).equals(u.getEmailVerificationTokenHash()))
+                || LocalDateTime.now().isAfter(u.getEmailVerificationExpiresAt()) || !hash(token).equals(u.getEmailVerificationTokenHash()))
             throw ErrorUtil.bad("Mã xác nhận hết hạn hoặc không chính xác");
         u.setEmailVerified(true);
         u.setEmailVerificationTokenHash(null);
@@ -180,7 +180,7 @@ public class AuthController {
         User u = repo.findByUsername(form.username()).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy tài khoản"));
         if (!Boolean.TRUE.equals(u.getEmailVerified()))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN,
-                "Vui lòng xác thực email");
+                    "Vui lòng xác thực email");
         return Map.of("token", jwt.generate(u), "user", safe(u));
     }
 
@@ -211,10 +211,20 @@ public class AuthController {
 
     @PostMapping("/addresses")
     @Transactional
-    public Object address(@RequestBody UserAddress a) {
+    public Object address(@RequestBody UserAddress input) {
         User u = current.get();
-        a.setId(null);
+        UserAddress a = new UserAddress();
         a.setUserId(u.getId());
+        a.setRecipientName(addressField(input.getRecipientName(), 150, true));
+        String phone = PhoneNumbers.normalize(input.getRecipientPhone());
+        if (phone == null)
+            throw ErrorUtil.bad("Thiếu số điện thoại nhận hàng");
+        a.setRecipientPhone(phone);
+        a.setProvince(addressField(input.getProvince(), 120, true));
+        a.setDistrict(addressField(input.getDistrict(), 120, false));
+        a.setWard(addressField(input.getWard(), 120, false));
+        a.setAddressLine(addressField(input.getAddressLine(), 300, true));
+        a.setIsDefault(input.getIsDefault());
         return addresses.save(a);
     }
 
