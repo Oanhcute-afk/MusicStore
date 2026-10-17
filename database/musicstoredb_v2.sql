@@ -2846,3 +2846,19 @@ ON DUPLICATE KEY UPDATE updated_at=support_conversations.updated_at;
 SELECT id, order_code, status FROM orders
 WHERE status='CANCEL_REQUESTED' AND cancel_decision IS NULL;
 
+-- MusicStore - Yeu thich: luu gia san pham tai thoi diem them (Wishlist.savedPrice).
+-- Chay 1 lan trong HeidiSQL sau khi backup database; an toan khi chay lai.
+-- Cac dong yeu thich cu de NULL (khong co gia luc them).
+ALTER TABLE wishlists
+    ADD COLUMN IF NOT EXISTS saved_price DECIMAL(15,2) NULL;
+
+-- Kiem tra sau khi chay:
+-- SHOW COLUMNS FROM wishlists LIKE 'saved_price';
+
+-- MusicStore - Chat ho tro: danh dau tin nhan co kem anh (ChatMessage.hasImage).
+-- Chay 1 lan trong HeidiSQL sau khi backup database; an toan khi chay lai.
+ALTER TABLE chat_messages
+    ADD COLUMN IF NOT EXISTS has_image BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Kiem tra sau khi chay:
+-- SHOW COLUMNS FROM chat_messages LIKE 'has_image';
