@@ -16,8 +16,8 @@ public class CartService {
     private final CatalogService catalog;
     private final CurrentUser current;
     public CartService(CartItemRepository carts, ProductVariantRepository variants, ProductRepository products,
-        CatalogService catalog,
-        CurrentUser current) {
+                       CatalogService catalog,
+                       CurrentUser current) {
         this.carts = carts;
         this.variants = variants;
         this.products = products;
@@ -74,7 +74,7 @@ public class CartService {
             throw ErrorUtil.bad("Sản phẩm không còn kinh doanh");
         String t = user == null ? guest(token) : null;
         CartItem item = (user != null ? carts.lockByUserAndVariant(user.getId(), variantId) : carts.findByGuestTokenAndVariantId(t,
-            variantId)).orElse(null);
+                variantId)).orElse(null);
         int newQty = qty + (item == null ? 0 : item.getQuantity());
         if (newQty > v.getStockQuantity())
             throw ErrorUtil.bad("Vượt quá số lượng tồn kho: " + v.getStockQuantity());
@@ -99,19 +99,19 @@ public class CartService {
         var a = rows.stream().filter(x -> ((Number) x.get("variantId")).longValue() == main).findFirst().orElse(null);
         var c = rows.stream().filter(x -> ((Number) x.get("variantId")).longValue() == accessory).findFirst().orElse(null);
         if (a == null || c == null || !vn.edu.iuh.musicstore.ai.AiBundlePlanner.validSelection(vn.edu.iuh.musicstore.ai.AiBundlePlanner.companionKind(a),
-            List.of(a, c), vn.edu.iuh.musicstore.ai.AiPriceConstraint.none(), ""))
+                List.of(a, c), vn.edu.iuh.musicstore.ai.AiPriceConstraint.none(), ""))
             throw ErrorUtil.bad("Sản phẩm đi kèm không còn tương thích hoặc đủ hàng");
         return addBundle(token, List.of(main, accessory), total);
     }
     /** All or nothing: prices and stock are checked against locked variants before any cart mutation. */
     @Transactional
     public Object addBundleValidated(String token, List<Long> variantIds, java.math.BigDecimal expectedTotal,
-        String kind, vn.edu.iuh.musicstore.ai.AiPriceConstraint budget, String brand) {
+                                     String kind, vn.edu.iuh.musicstore.ai.AiPriceConstraint budget, String brand) {
         if (kind == null || kind.isBlank())
             return addBundle(token, variantIds, expectedTotal);
         // legacy clients only
         if (variantIds == null || variantIds.size() < 2 || variantIds.size() > 3 || variantIds.stream().anyMatch(Objects::isNull)
-            || budget.max() == null)
+                || budget.max() == null)
             throw ErrorUtil.bad("Bộ nhạc cụ không hợp lệ");
         for (Long id : variantIds.stream().distinct().sorted().toList())
             variants.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy biến thể"));
@@ -119,7 +119,7 @@ public class CartService {
         for (var r : bundleCatalog.bundleVariants())
             rows.put(((Number) r.get("variantId")).longValue(), r);
         if (!vn.edu.iuh.musicstore.ai.AiBundlePlanner.validSelection(kind, variantIds.stream().map(rows::get).toList(),
-            budget, brand))
+                budget, brand))
             throw ErrorUtil.bad("Bộ không còn tương thích, đủ hàng hoặc đúng ngân sách. Vui lòng kiểm tra lại.");
         return addBundle(token, variantIds, expectedTotal);
     }
@@ -127,8 +127,8 @@ public class CartService {
     @Transactional
     public Object addBundle(String token, List<Long> variantIds, java.math.BigDecimal expectedTotal) {
         if (variantIds == null || variantIds.size() < 2 || variantIds.size() > 3 || variantIds.stream().anyMatch(id -> id == null
-            || id <= 0)
-            || new HashSet<>(variantIds).size() != variantIds.size() || expectedTotal == null || expectedTotal.signum() < 0)
+                || id <= 0)
+                || new HashSet<>(variantIds).size() != variantIds.size() || expectedTotal == null || expectedTotal.signum() < 0)
             throw ErrorUtil.bad("Bộ nhạc cụ không hợp lệ");
         List<Long> ordered = variantIds.stream().sorted().toList();
         java.math.BigDecimal total = java.math.BigDecimal.ZERO;
@@ -137,7 +137,7 @@ public class CartService {
             ProductVariant v = variants.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Biến thể không tồn tại"));
             Product product = products.findById(v.getProductId()).orElseThrow(() -> ErrorUtil.notFound("Sản phẩm không tồn tại"));
             if (!productIds.add(product.getId()) || !catalog.isVisible(product) || !Boolean.TRUE.equals(v.getIsActive())
-                || v.getStockQuantity() == null || v.getStockQuantity() < 1)
+                    || v.getStockQuantity() == null || v.getStockQuantity() < 1)
                 throw ErrorUtil.bad("Bộ nhạc cụ không còn đủ hàng");
             total = total.add(catalog.effectivePrice(product, v));
         }
@@ -193,7 +193,10 @@ public class CartService {
             if (exists.isPresent()) {
                 CartItem owned = exists.get();
                 owned.setQuantity(Math.min(variant.getStockQuantity(), owned.getQuantity() + item.getQuantity()));
-                carts.save(owned);
+                if (owned.getQuantity() > 0)
+                    carts.save(owned);
+                else
+                    carts.delete(owned);
                 carts.delete(item);
             } else {
                 item.setUserId(user.getId());
