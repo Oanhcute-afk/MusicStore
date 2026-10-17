@@ -12,1613 +12,2148 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ShoppingBag, Trash2, Plus, Minus, MapPin, Package, CheckCircle2, Heart, Star, UserRound } from 'lucide-react';
 import { api, errorText, money, dateText, statusLabel, orderDisplay } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
-import { Empty, Loading, Notice } from '../components/Layout';
-import { mediaForProduct, repairPhotoError, photoAttributes } from '../productMedia';
-const NOTIFICATION_PAGE_SIZE = 4;
-const MIN_CANCEL_REASON_LENGTH = 5;
-const VALID_VN_PHONE = /^(?:0[35789]\d{8}|\+84[35789]\d{8})$/;
-export function Login() {
-    const [loginParams] = useSearchParams();
-    const nav = useNavigate(),
-        {
-            login
-        } = useAuth(),
-        [form, setForm] = useState({
-            username: '',
-            password: ''
-        }),
-        [error, setError] = useState(''),
-        [busy, setBusy] = useState(false);
-    async function submit(e) {
+import { LayoutDashboard, ShoppingBag, Truck, ShieldAlert, MessageSquare, Star, MessageCircle, PackagePlus, TrendingUp, History, BarChart3, Award, ArrowLeft } from 'lucide-react';
+import './shipment-create.css';
+import './order-transition-layout.css';
+import '../components/staff-ui.css';
+const catalogSchemas = {
+    products: {
+        label: 'Nhạc cụ',
+        fields: {
+            skuCode: 'text',
+            name: 'text',
+            slug: 'text',
+            categoryId: 'number',
+            instrumentType: 'select:guitar acoustic|guitar classic|guitar dien|guitar bass|smart guitar|piano dien|piano co|grand piano|keyboard|synthesizer|trong dien|trong co|cajon|snare|bo go|drum pad|violin|violin dien|cello|ukulele|saxophone|harmonica|trumpet|trombone|flute|recorder|sao|dan toc|day guitar|phu kien|ampli guitar|ampli bass|ampli acoustic|ampli keyboard|microphone|tai nghe|audio interface|loa kiem am|mixer|midi controller',
+            shippingGroup: 'select:SMALL|REGULAR|LARGE|BULKY|SPECIAL',
+            inputPorts: 'text',
+            outputPorts: 'text',
+            stringSpec: 'select:STEEL6|NYLON6|ELECTRIC6|BASS4|BASS5',
+            micType: 'select:DYNAMIC|CONDENSER',
+            phantomPower: 'boolean',
+            brandId: 'number',
+            promotionId: 'number',
+            description: 'textarea',
+            material: 'text',
+            origin: 'text',
+            skillLevel: 'text',
+            basePrice: 'number',
+            mainImageUrl: 'text',
+            audioDemoUrl: 'text',
+            warrantyMonths: 'number',
+            isFeatured: 'boolean',
+            isActive: 'boolean'
+        }
+    },
+    variants: {
+        label: 'Biến thể & tồn kho',
+        fields: {
+            productId: 'number',
+            sku: 'text',
+            variantName: 'text',
+            color: 'text',
+            price: 'number',
+            isActive: 'boolean'
+        }
+    },
+    categories: {
+        label: 'Danh mục',
+        fields: {
+            name: 'text',
+            slug: 'text',
+            description: 'textarea',
+            isActive: 'boolean'
+        }
+    },
+    brands: {
+        label: 'Thương hiệu',
+        fields: {
+            name: 'text',
+            country: 'text',
+            logoUrl: 'text',
+            isActive: 'boolean'
+        }
+    },
+    images: {
+        label: 'Hình ảnh',
+        fields: {
+            productId: 'number',
+            imageUrl: 'text',
+            sortOrder: 'number'
+        }
+    },
+    attributes: {
+        label: 'Thuộc tính',
+        fields: {
+            name: 'text',
+            unit: 'text'
+        }
+    },
+    promotions: {
+        label: 'Khuyến mãi',
+        fields: {
+            name: 'text',
+            description: 'textarea',
+            discountType: 'select:PERCENT|FIXED',
+            discountValue: 'number',
+            startAt: 'datetime-local',
+            endAt: 'datetime-local',
+            isActive: 'boolean'
+        }
+    },
+    coupons: {
+        label: 'Mã giảm giá',
+        fields: {
+            code: 'text',
+            description: 'text',
+            discountType: 'select:PERCENT|FIXED',
+            discountValue: 'number',
+            maxDiscount: 'number',
+            minOrderAmount: 'number',
+            usageLimit: 'number',
+            startAt: 'datetime-local',
+            endAt: 'datetime-local',
+            isActive: 'boolean'
+        }
+    },
+    'article-categories': {
+        label: 'Danh mục bài viết',
+        fields: {
+            name: 'text',
+            slug: 'text'
+        }
+    },
+    articles: {
+        label: 'Bài viết',
+        fields: {
+            categoryId: 'number',
+            authorId: 'number',
+            title: 'text',
+            slug: 'text',
+            summary: 'textarea',
+            content: 'textarea',
+            thumbnailUrl: 'text',
+            referenceUrl: 'text',
+            referenceTitle: 'text',
+            status: 'select:DRAFT|PUBLISHED|HIDDEN',
+            publishedAt: 'datetime-local'
+        }
+    },
+    reviews: {
+        label: 'Đánh giá',
+        fields: {
+            isVisible: 'boolean'
+        }
+    },
+    comments: {
+        label: 'Bình luận',
+        fields: {
+            isVisible: 'boolean'
+        }
+    }
+};
+const labels = {
+    shippingGroup: 'Nhóm vận chuyển',
+    instrumentType: 'Dòng nhạc cụ (theo danh mục)',
+    inputPorts: 'Cổng vào (mã, cách nhau dấu phẩy)',
+    outputPorts: 'Cổng ra (mã, cách nhau dấu phẩy)',
+    stringSpec: 'Loại dây',
+    micType: 'Loại microphone',
+    phantomPower: 'Có nguồn phantom 48V',
+    skuCode: 'Mã sản phẩm',
+    name: 'Tên',
+    slug: 'Đường dẫn',
+    categoryId: 'Mã danh mục',
+    brandId: 'Mã thương hiệu',
+    promotionId: 'Mã khuyến mãi',
+    description: 'Mô tả',
+    material: 'Chất liệu',
+    origin: 'Xuất xứ',
+    skillLevel: 'Trình độ',
+    basePrice: 'Giá bán',
+    mainImageUrl: 'Ảnh chính (URL)',
+    audioDemoUrl: 'Audio (URL)',
+    isFeatured: 'Nổi bật',
+    isActive: 'Kinh doanh',
+    productId: 'Mã sản phẩm',
+    warrantyMonths: 'Bảo hành (tháng, 0 = chưa xác nhận)',
+    sku: 'SKU biến thể',
+    variantName: 'Tên biến thể',
+    color: 'Màu',
+    price: 'Giá',
+    stockQuantity: 'Tồn kho',
+    country: 'Quốc gia',
+    logoUrl: 'Logo',
+    imageUrl: 'Ảnh (URL)',
+    sortOrder: 'Thứ tự',
+    unit: 'Đơn vị',
+    discountType: 'Kiểu giảm',
+    discountValue: 'Giá trị giảm',
+    startAt: 'Bắt đầu',
+    endAt: 'Kết thúc',
+    isVisible: 'Hiển thị',
+    code: 'Mã',
+    maxDiscount: 'Giảm tối đa',
+    minOrderAmount: 'Đơn tối thiểu',
+    usageLimit: 'Lượt dùng',
+    authorId: 'Mã tác giả',
+    title: 'Tiêu đề',
+    summary: 'Tóm tắt',
+    content: 'Nội dung',
+    thumbnailUrl: 'Ảnh bìa',
+    status: 'Trạng thái',
+    publishedAt: 'Ngày đăng'
+};
+const dateLocal = s => s ? String(s).slice(0, 16) : '';
+function EditorField({
+                         name,
+                         type,
+                         value,
+                         onChange,
+                         required = false,
+                         invalid = false
+                     }) {
+    let val = value ?? '';
+    if (type === 'boolean') return <label className="toggle">
+        <input type="checkbox" checked={Boolean(val)} onChange={e => onChange(name, e.target.checked)} />
+        {labels[name] || name}
+    </label>;
+    return <label className={invalid ? 'ms-invalid-field' : ''}>
+        {labels[name] || name}
+        {required ? ' *' : ''}
+        {type === 'textarea' ? <textarea
+            rows={name === 'content' ? 6 : 3}
+            required={required}
+            aria-invalid={invalid}
+            value={val}
+            onChange={e => onChange(name, e.target.value)}
+        /> : type.startsWith('select:') ? <select
+            required={required}
+            aria-invalid={invalid}
+            value={val}
+            onChange={e => onChange(name, e.target.value)}
+        >
+            <option value="">Chọn</option>
+            {type.slice(7).split('|').map(o => <option key={o} value={o}>
+                {name === 'shippingGroup' ? {
+                    SMALL: 'Hàng nhỏ',
+                    REGULAR: 'Hàng thông thường',
+                    LARGE: 'Hàng kích thước lớn',
+                    BULKY: 'Hàng cồng kềnh',
+                    SPECIAL: 'Vận chuyển đặc biệt'
+                }[o] : o}
+            </option>)}
+        </select> : <input
+            type={type}
+            required={required}
+            aria-invalid={invalid}
+            step={type === 'number' ? 'any' : undefined}
+            min={type === 'number' && [
+                'basePrice',
+                'price',
+                'stockQuantity',
+                'discountValue',
+                'maxDiscount',
+                'minOrderAmount',
+                'usageLimit'
+            ].includes(name) ? 0 : undefined}
+            value={type === 'datetime-local' ? dateLocal(val) : val}
+            onChange={e => onChange(name, type === 'number' ? e.target.value === '' ? null : Number(e.target.value) : e.target.value)}
+        />}
+    </label>;
+}
+export function CrudManager({
+                                resource
+                            }) {
+    const schema = catalogSchemas[resource],
+        [items, setItems] = useState([]),
+        [editing, setEditing] = useState(null),
+        [draft, setDraft] = useState({}),
+        [err, setErr] = useState(''),
+        [success, setSuccess] = useState(''),
+        [filter, setFilter] = useState(''),
+        [busy, setBusy] = useState(false),
+        [invalidFields, setInvalidFields] = useState([]);
+    const [categoryId, setCategoryId] = useState(''),
+        [brandId, setBrandId] = useState(''),
+        [status, setStatus] = useState(''),
+        [stock, setStock] = useState(''),
+        [categories, setCategories] = useState([]),
+        [brands, setBrands] = useState([]);
+    const paged = resource === 'products';
+    const paging = useManagementPage(paged ? '/admin/manage/products/page' : null, {
+        q: filter,
+        categoryId: categoryId || undefined,
+        brandId: brandId || undefined,
+        status,
+        stock
+    });
+    useEffect(() => {
+        if (paged) Promise.all([api.get('/admin/manage/categories'), api.get('/admin/manage/brands')]).then(([c, b]) => {
+            setCategories(c.data);
+            setBrands(b.data);
+        }).catch(e => setErr(errorText(e)));
+    }, [paged]);
+    const load = () => paged ? paging.reload() : api.get(`/admin/manage/${resource}`).then(r => setItems(r.data)).catch(e => setErr(errorText(e)));
+    useEffect(() => {
+        setEditing(null);
+        setDraft({});
+        load();
+    }, [resource]);
+    const start = i => {
+        setEditing(i ? i.id : 'new');
+        setDraft(i ? Object.fromEntries(Object.keys(schema.fields).map(k => [k, i[k] ?? (schema.fields[k] === 'boolean' ? false : '')])) : {});
+        setInvalidFields([]);
+        setErr('');
+    };
+    async function save(e) {
         e.preventDefault();
+        if (resource === 'articles') {
+            const requiredKeys = ['categoryId', 'authorId', 'title', 'slug', 'content'];
+            const missing = requiredKeys.filter(k => draft[k] === undefined || draft[k] === null || String(draft[k]).trim() === '');
+            setInvalidFields(missing);
+            if (missing.length) {
+                setErr('Các trường viền đỏ là bắt buộc: danh mục, tác giả, tiêu đề, đường dẫn và nội dung.');
+                return;
+            }
+        }
         setBusy(true);
         try {
-            const user = await login(form.username, form.password);
-            const next = loginParams.get('next');
-            nav(next === '/checkout' && user.role === 'CUSTOMER' ? '/checkout' : user.role === 'ADMIN' ? '/admin' : user.role === 'STAFF' || user.role === 'STAFF_LEADER' ? '/staff' : '/account');
-        } catch (err) {
-            setError(errorText(err));
+            const body = {};
+            for (const [key, value] of Object.entries(draft)) {
+                if (['instrumentType', 'inputPorts', 'outputPorts', 'stringSpec', 'micType'].includes(key)) body[key] = value || null; else if (value !== '' && value !== null) body[key] = value;
+            }
+            if (editing === 'new') await api.post(`/admin/manage/${resource}`, body); else await api.put(`/admin/manage/${resource}/${editing}`, body);
+            setEditing(null);
+            setSuccess(resource === 'products' && editing === 'new' ? 'Đã tạo sản phẩm ở trạng thái ẩn. Hoàn thiện thông tin rồi bật mở bán.' : 'Đã lưu dữ liệu');
+            setErr('');
+            await load();
+        } catch (e) {
+            setErr(errorText(e));
         } finally {
             setBusy(false);
         }
     }
-    return <div className="auth-wrap">
-        <div className="auth-card panel">
-            <div className="auth-icon">♫</div>
-            <h1>Chào mừng trở lại</h1>
-            <p className="muted">Đăng nhập để tiếp tục hành trình âm nhạc</p>
-            <Notice
-                error={error}
-                success={loginParams.has('registered') ? 'Đăng ký thành công. Hãy đăng nhập.' : loginParams.has('verify') ? 'Vui lòng xác thực email (nếu được yêu cầu), sau đó đăng nhập.' : ''}
-            />
-            <form onSubmit={submit}>
-                <label>Tên đăng nhập<input
-                    autoFocus
-                    required
-                    value={form.username}
-                    onChange={e => setForm({
-                        ...form,
-                        username: e.target.value
-                    })}
-                /></label>
-                <label>Mật khẩu<input
-                    type="password"
-                    required
-                    value={form.password}
-                    onChange={e => setForm({
-                        ...form,
-                        password: e.target.value
-                    })}
-                /></label>
-                <button className="btn primary full" disabled={busy}>
-                    {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
-                </button>
-            </form>
-            <p style={{
-                textAlign: 'right',
-                margin: '8px 0 0'
-            }}>
-                <Link to="/forgot-password" style={{
-                    color: '#8c5839',
-                    fontSize: 13
-                }}>
-                    Quên mật khẩu?
-                </Link>
-            </p>
-            <p>Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link></p>
-            <p className="muted small">Tài khoản demo: customer1 / 123456</p>
-        </div>
-    </div>;
-}
-export function Register() {
-    const nav = useNavigate(),
-        [form, setForm] = useState({
-            username: '',
-            email: '',
-            password: '',
-            fullName: '',
-            phone: ''
-        }),
-        [error, setError] = useState(''),
-        [success, setSuccess] = useState('');
-    async function submit(e) {
-        e.preventDefault();
+    async function del(id) {
+        if (!(await confirmAction('Bạn có chắc muốn xóa / ẩn mục này?'))) return;
         try {
-            if (form.phone.trim() && !VALID_VN_PHONE.test(form.phone.trim())) {
-                setError('Số điện thoại phải gồm 10 chữ số hợp lệ hoặc bắt đầu +84');
-                return;
-            }
-            const r = await api.post('/auth/register', form);
-            setSuccess(r.data.message);
+            await api.delete(`/admin/manage/${resource}/${id}`);
+            await load();
+        } catch (e) {
+            setErr(errorText(e));
+        }
+    }
+    const shown = paged ? paging.data.items.map(r => ({
+        ...r.product,
+        categoryName: r.categoryName,
+        brandName: r.brandName,
+        availableStock: r.availableStock
+    })) : items.filter(x => JSON.stringify(x).toLowerCase().includes(filter.toLowerCase()));
+    return <section className="admin-section">
+        <div className="section-title">
+            <div>
+                <h2>Quản lý {schema.label}</h2>
+                <p className="muted">{paged ? paging.data.total : items.length} bản ghi — thao tác trực tiếp trên MariaDB qua REST API</p>
+            </div>
+            <button className="btn primary" onClick={() => start(null)}>+ Thêm mới</button>
+        </div>
+        <Notice error={err} success={success} />
+        <input
+            className="admin-search"
+            placeholder="Lọc nhanh theo tên, mã..."
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+        />
+        {paged && <div className="ms-manage-filters">
+            <select value={categoryId} onChange={e => setCategoryId(e.target.value)}>
+                <option value="">Tất cả danh mục</option>
+                {categories.map(c => <option key={c.id} value={c.id}>
+                    {c.name}
+                </option>)}
+            </select>
+            <select value={brandId} onChange={e => setBrandId(e.target.value)}>
+                <option value="">Tất cả thương hiệu</option>
+                {brands.map(b => <option key={b.id} value={b.id}>
+                    {b.name}
+                </option>)}
+            </select>
+            <StateFilter
+                value={status}
+                onChange={setStatus}
+                options={[["active", "Đang bán"], ["inactive", "Đã ẩn"]]}
+            />
+            <StateFilter
+                label="Tất cả tồn kho"
+                value={stock}
+                onChange={setStock}
+                options={[["out", "Hết hàng"], ["low", "Sắp hết (1–5)"], ["available", "Còn nhiều (>5)"]]}
+            />
+        </div>}
+        {editing !== null && <form onSubmit={save} noValidate={resource === 'articles'} className="panel form-panel editor">
+            <div className="section-title">
+                <h3>{editing === 'new' ? 'Thêm mới' : 'Chỉnh sửa'} {schema.label}</h3>
+                <button type="button" className="btn outline small" onClick={() => setEditing(null)}>Đóng</button>
+            </div>
+            {resource === 'variants' && <p className="muted small">Biến thể mới có tồn 0. Điều chỉnh tồn kho ở menu Kho &amp; lịch sử.</p>}
+            {resource === 'products' && <p className="muted small">{editing === 'new' ? 'Sản phẩm mới luôn được lưu ở trạng thái ẩn. Hoàn thiện chất lượng Catalog trước khi mở bán. ' : ''}Chọn đúng dòng theo danh mục. Cổng: INSTRUMENT_635 (guitar/bass), HEADPHONE_35, HEADPHONE_635, XLR, USB, LINE_635, MIDI. Để trống nếu chưa xác nhận, AI không tự đoán tương thích.</p>}
+            <div className="form-grid">
+                {Object.entries(schema.fields).map(([name, type]) => <EditorField
+                    key={name}
+                    name={name}
+                    type={type}
+                    value={draft[name]}
+                    required={resource === 'articles' && ['categoryId', 'authorId', 'title', 'slug', 'content'].includes(name)}
+                    invalid={invalidFields.includes(name)}
+                    onChange={(k, v) => {
+                        setInvalidFields(x => x.filter(field => field !== k));
+                        setDraft(x => ({
+                            ...x,
+                            [k]: v
+                        }));
+                    }}
+                />)}
+            </div>
+            <button className="btn primary" disabled={busy}>
+                {busy ? 'Đang lưu...' : 'Lưu dữ liệu'}
+            </button>
+        </form>}
+        {resource === 'products' && editing !== null && editing !== 'new' && <CatalogQuality id={editing} />}
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    {(paged ? ["skuCode", "name", "categoryName", "brandName", "availableStock", "isActive"] : resource === 'variants' ? ['sku', 'variantName', 'color', 'price', 'stockQuantity', 'isActive'] : Object.keys(schema.fields).slice(0, 5)).map(x => <th key={x}>
+                        {{
+                            categoryName: "Danh mục",
+                            brandName: "Thương hiệu",
+                            availableStock: "Tồn khả dụng",
+                            isActive: "Đang bán"
+                        }[x] || labels[x] || x}
+                    </th>)}
+                    <th>Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                {shown.map(x => <tr key={x.id}>
+                    <td>#{x.id}</td>
+                    {(paged ? ["skuCode", "name", "categoryName", "brandName", "availableStock", "isActive"] : resource === 'variants' ? ['sku', 'variantName', 'color', 'price', 'stockQuantity', 'isActive'] : Object.keys(schema.fields).slice(0, 5)).map(k => <td key={k} className="short-cell">
+                        {typeof x[k] === 'boolean' ? x[k] ? 'Có' : 'Không' : String(x[k] ?? '—').slice(0, 65)}
+                    </td>)}
+                    <td>
+                        <div className="table-actions">
+                            <button className="text-link" onClick={() => start(x)}>Sửa</button>
+                            {resource === 'variants' && <button
+                                type="button"
+                                className="text-link"
+                                onClick={async () => {
+                                    try {
+                                        const r = await api.get(`/admin/variant-cost/${x.id}`);
+                                        const raw = prompt('Giá vốn hiện tại theo đơn vị (VND, dùng cho đơn mới, không sửa lịch sử)', r.data.unitCost ?? '');
+                                        if (raw === null || !raw.trim()) return;
+                                        const n = Number(raw);
+                                        if (!Number.isFinite(n) || n < 0) throw new Error('Giá vốn không hợp lệ');
+                                        await api.put(`/admin/variant-cost/${x.id}`, {
+                                            unitCost: n
+                                        });
+                                        setSuccess('Đã cập nhật giá vốn cho đơn mới');
+                                    } catch (e) {
+                                        setErr(errorText(e));
+                                    }
+                                }}
+                            >Giá vốn</button>}
+                            <button className="text-link danger" onClick={() => del(x.id)}>Xóa/Ẩn</button>
+                        </div>
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
+            {!shown.length && <p className="muted text-center">Không có dữ liệu</p>}
+        </div>
+        {paged && <ManagementPaging paging={paging} />}
+    </section>;
+}
+function UsersManager() {
+    const {
+        user: me
+    } = useAuth();
+    const [items, setItems] = useState([]);
+    const [role, setRole] = useState('');
+    const [search, setSearch] = useState('');
+    const [draft, setDraft] = useState({});
+    const [selected, setSelected] = useState(null);
+    const [viewOrders, setViewOrders] = useState(null);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    const [activeFilter, setActiveFilter] = useState('');
+    const paging = useManagementPage('/admin/users/page', {
+        q: search,
+        role,
+        status: activeFilter
+    });
+    const load = paging.reload;
+    const PHONE = /^(?:0[35789]\d{8}|\+84[35789]\d{8})$/;
+    function openEdit(u) {
+        setSelected(u.id);
+        setDraft({
+            username: u.username,
+            email: u.email,
+            fullName: u.fullName,
+            phone: u.phone || '',
+            employeeCode: u.employeeCode || '',
+            role: u.role,
+            active: u.isActive,
+            password: ''
+        });
+        setError('');
+    }
+    async function save(e) {
+        e.preventDefault();
+        setError('');
+        if (selected === me?.id && (!draft.active || draft.role !== 'ADMIN')) {
+            setError('Không thể tự khóa hoặc hạ quyền Admin của chính mình.');
+            return;
+        }
+        if (!draft.fullName?.trim() || !draft.email?.trim() || selected === 'new' && (!draft.username?.trim() || !draft.password || draft.password.length < 8 || draft.password.length > 72)) {
+            setError('Vui lòng nhập đầy đủ tên, email, tài khoản và mật khẩu (từ 8 đến 72 ký tự khi tạo mới).');
+            return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) {
+            setError('Định dạng email không hợp lệ.');
+            return;
+        }
+        if (draft.phone?.trim() && !PHONE.test(draft.phone.trim())) {
+            setError('Số điện thoại không hợp lệ.');
+            return;
+        }
+        if (draft.role !== 'CUSTOMER' && !draft.employeeCode?.trim()) {
+            setError('Nhân viên phải có mã nhân viên.');
+            return;
+        }
+        try {
+            if (selected === 'new') await api.post('/admin/users', draft); else await api.put(`/admin/users/${selected}`, draft);
+            setSelected(null);
+            setDraft({});
+            await load();
+            setSuccess('Đã lưu thông tin tài khoản');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function toggleActive(u) {
+        const action = u.isActive ? 'khóa' : 'mở khóa';
+        if (!(await confirmAction(`Bạn có chắc muốn ${action} tài khoản ${u.username} (${u.fullName})?`))) return;
+        try {
+            await api.put(`/admin/users/${u.id}`, {
+                active: !u.isActive
+            });
+            await load();
+            setSuccess(`Đã ${action} tài khoản ${u.username}`);
             setError('');
-            nav(r.data.verificationRequired ? '/login?verify=1' : '/login?registered=1', {
-                replace: true
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function forceLogout(u) {
+        if (!(await confirmAction(`Đăng xuất ${u.username} khỏi mọi thiết bị?`))) return;
+        try {
+            await api.post(`/admin/users/${u.id}/force-logout`);
+            setSuccess('Đã đăng xuất tài khoản khỏi mọi thiết bị');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function showOrders(u) {
+        try {
+            const {
+                data
+            } = await api.get(`/admin/users/${u.id}/orders`);
+            setViewOrders({
+                user: u,
+                orders: data || []
             });
         } catch (e) {
             setError(errorText(e));
         }
     }
-    return <div className="auth-wrap">
-        <div className="auth-card panel">
-            <div className="auth-icon">♫</div>
-            <h1>Tạo tài khoản</h1>
-            <p className="muted">Tham gia cộng đồng yêu âm nhạc</p>
-            <Notice error={error} success={success} />
-            <form onSubmit={submit}>
+    const filtered = paging.data.items;
+    return <div>
+        <div className="section-title">
+            <div>
+                <h2>Quản lý Khách hàng / Nhân viên</h2>
+                <p className="muted">Tìm tên, SĐT, mã nhân viên; xem lịch sử mua của Customer.</p>
+            </div>
+            <button
+                className="btn primary"
+                onClick={() => {
+                    setSelected('new');
+                    setDraft({
+                        role: 'STAFF',
+                        active: true,
+                        employeeCode: ''
+                    });
+                    setError('');
+                }}
+            >
+                + Tạo tài khoản
+            </button>
+        </div>
+        <Notice error={error} success={success} />
+        <div className="ms-admin-user-filter panel">
+            <input
+                placeholder="Tìm theo tên, SĐT, email, mã NV..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+            />
+            <select value={role} onChange={e => setRole(e.target.value)}>
+                <option value="">Tất cả tài khoản</option>
+                {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(r => <option key={r} value={r}>
+                    {r}
+                </option>)}
+            </select>
+            <StateFilter
+                value={activeFilter}
+                onChange={setActiveFilter}
+                options={[["active", "Hoạt động"], ["inactive", "Đã khóa"]]}
+            />
+        </div>
+        {selected !== null && <form className="panel form-panel" onSubmit={save}>
+            <h3>
+                {selected === 'new' ? 'Thêm tài khoản' : 'Chỉnh sửa tài khoản'}
+            </h3>
+            <div className="form-grid">
                 {[
-                    ['fullName', 'Họ và tên', 'text'],
-                    ['username', 'Tên đăng nhập', 'text'],
-                    ['email', 'Email', 'email'],
-                    ['phone', 'Số điện thoại', 'tel'],
-                    ['password', 'Mật khẩu (từ 8 đến 72 ký tự)', 'password']
-                ].map(([key, label, type]) => <label key={key}>
+                    ['username', 'Tên đăng nhập'],
+                    ['email', 'Email'],
+                    ['password', 'Mật khẩu (để trống nếu giữ cũ)'],
+                    ['fullName', 'Họ tên'],
+                    ['phone', 'SĐT'],
+                    ['employeeCode', 'Mã nhân viên']
+                ].map(([k, label]) => <label key={k}>
                     {label}
                     <input
-                        required={key !== 'phone'}
-                        minLength={key === 'password' ? 8 : undefined}
-                        maxLength={key === 'password' ? 72 : undefined}
-                        type={type}
-                        pattern={key === 'phone' ? '(0[35789][0-9]{8}|\+84[35789][0-9]{8})' : undefined}
-                        title={key === 'phone' ? 'Ví dụ: 0912345678 hoặc +84912345678' : undefined}
-                        value={form[key]}
-                        onChange={e => setForm({
-                            ...form,
-                            [key]: e.target.value
-                        })}
+                        type={k === 'password' ? 'password' : k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
+                        required={['fullName', 'email'].includes(k) || selected === 'new' && ['username', 'password'].includes(k) || k === 'employeeCode' && draft.role !== 'CUSTOMER'}
+                        pattern={k === 'phone' ? '(0[35789][0-9]{8}|\+84[35789][0-9]{8})' : undefined}
+                        value={draft[k] ?? ''}
+                        onChange={e => setDraft(x => ({
+                            ...x,
+                            [k]: e.target.value
+                        }))}
                     />
                 </label>)}
-                <button className="btn primary full">Đăng ký</button>
-            </form>
-            <p>Đã có tài khoản? <Link to="/login">Đăng nhập</Link></p>
-        </div>
-    </div>;
-}
-export function Verify() {
-    const [params] = useSearchParams(),
-        [status, setStatus] = useState('Đang xác thực...');
-    const requested = useRef(null);
-    useEffect(() => {
-        const key = JSON.stringify([params.get('email'), params.get('token')]);
-        if (requested.current === key) return;
-        requested.current = key;
-        if (!params.get('email') || !params.get('token')) {
-            setStatus('Liên kết thiếu thông tin. Hãy yêu cầu gửi lại email.');
-            return;
-        }
-        api.get('/auth/verify', {
-            params: {
-                email: params.get('email'),
-                token: params.get('token')
-            }
-        }).then(() => {
-            if (requested.current === key) setStatus('Xác nhận email thành công, bạn có thể đăng nhập.');
-        }).catch(e => {
-            if (requested.current === key) setStatus(errorText(e));
-        });
-    }, [params]);
-    return <div className="container section panel">
-        <h1>Xác thực email</h1>
-        <p>
-            {status}
-        </p>
-        <VerificationResend initialEmail={params.get('email') || ''} />
-        <Link to="/login" className="btn primary">Đăng nhập</Link>
-    </div>;
-}
-export function Cart() {
-    const {
-            items,
-            qty,
-            remove,
-            reload
-        } = useCart(),
-        [error, setError] = useState(''),
-        [selection, setSelection] = useState(null),
-        {
-            user
-        } = useAuth();
-    useEffect(() => {
-        reload();
-    }, []); // Refresh availability when entering the cart.
-    const purchasable = items.filter(i => i.available !== false && Number(i.stock) >= Number(i.quantity));
-    const selectedIds = selection === null ? purchasable.map(i => i.id) : selection.filter(id => purchasable.some(i => i.id === id));
-    const selectedItems = items.filter(i => selectedIds.includes(i.id));
-    const subtotal = selectedItems.reduce((s, i) => s + Number(i.price) * i.quantity, 0);
-    const saveSelection = () => sessionStorage.setItem('musicstore_cart_checkout_ids', JSON.stringify(selectedIds));
-    return <div className="container section">
-        <div className="page-heading">
-            <span className="eyebrow dark">GIỎ HÀNG CỦA BẠN</span>
-            <h1>Giỏ hàng ({items.length})</h1>
-        </div>
-        <Notice error={error} />
-        {!items.length ? <Empty text="Giỏ hàng của bạn đang trống" /> : <div className="cart-layout">
-            <div className="panel">
-                <label className="ms-cart-select-all"><input
-                    type="checkbox"
-                    checked={purchasable.length > 0 && selectedIds.length === purchasable.length}
-                    disabled={!purchasable.length}
-                    onChange={e => setSelection(e.target.checked ? purchasable.map(i => i.id) : [])}
-                />
-                    Chọn tất cả ({selectedIds.length}/{items.length})</label>
-                {items.map(i => <div className="cart-item" key={i.id}>
-                    <label className="ms-cart-checkbox" title="Chọn mua món này">
-                        <input
-                            type="checkbox"
-                            checked={selectedIds.includes(i.id)}
-                            disabled={!purchasable.some(p => p.id === i.id)}
-                            onChange={e => setSelection(e.target.checked ? [...selectedIds, i.id] : selectedIds.filter(id => id !== i.id))}
-                        />
-                    </label>
-                    <Link to={`/product/${i.productId}`}>
-                        <img
-                            src={mediaForProduct({
-                                id: i.productId,
-                                name: i.name,
-                                image: i.image
-                            }).main}
-                            onError={e => repairPhotoError(e, {
-                                id: i.productId,
-                                name: i.name,
-                                image: i.image
-                            })}
-                            alt={i.name}
-                        />
-                    </Link>
-                    <div className="cart-info">
-                        <Link to={`/product/${i.productId}`}>
-                            <strong>
-                                {i.name}
-                            </strong>
-                        </Link>
-                        <p className="muted small">{i.variantName} · {i.available === false ? "Tạm ngừng kinh doanh" : `Tồn kho: ${i.stock}`}</p>
-                        {i.available === false && <small role="status" className="muted">Không thể thanh toán món này. Bạn có thể xóa khỏi giỏ.</small>}
-                        <b className="price">
-                            {money(i.price)}
-                        </b>
-                        {Number(i.originalPrice) > Number(i.price) && <del className="ms-original-price">
-                            {money(i.originalPrice)}
-                        </del>}
-                    </div>
-                    <div className="cart-line-total">
-                        <small className="muted">Thành tiền</small>
-                        <strong>
-                            {money(Number(i.price) * Number(i.quantity))}
-                        </strong>
-                    </div>
-                    <div className="qty">
-                        <button
-                            disabled={i.available === false}
-                            onClick={() => qty(i.id, i.quantity - 1).catch(e => setError(errorText(e)))}
-                        >
-                            <Minus size={15} />
-                        </button>
-                        <span>
-              {i.quantity}
-            </span>
-                        <button
-                            disabled={i.available === false || i.quantity >= i.stock}
-                            onClick={() => qty(i.id, i.quantity + 1).catch(e => setError(errorText(e)))}
-                        >
-                            <Plus size={15} />
-                        </button>
-                    </div>
-                    <button className="icon-btn danger" onClick={() => remove(i.id).catch(e => setError(errorText(e)))}>
-                        <Trash2 size={19} />
-                    </button>
-                </div>)}
-            </div>
-            <aside className="panel order-summary">
-                <h3>Thông tin đơn hàng</h3>
-                <div className="summary-line">Tạm tính <strong>
-                    {money(subtotal)}
-                </strong></div>
-                <div className="summary-line">Phí vận chuyển <strong>Tính khi thanh toán</strong></div>
-                <div className="summary-line total">Tạm tính <strong>
-                    {money(subtotal)}
-                </strong></div>
-                {user ? <Link
-                    aria-disabled={!selectedIds.length}
-                    className={`btn primary full ${!selectedIds.length ? 'disabled' : ''}`}
-                    to={selectedIds.length ? '/checkout' : '#'}
-                    onClick={e => {
-                        if (!selectedIds.length) e.preventDefault(); else saveSelection();
-                    }}
+                <label>Quyền<select
+                    value={draft.role || 'STAFF'}
+                    onChange={e => setDraft(x => ({
+                        ...x,
+                        role: e.target.value,
+                        employeeCode: e.target.value === 'CUSTOMER' ? '' : x.employeeCode
+                    }))}
                 >
-                    Thanh toán {selectedIds.length} món đã chọn</Link> : <Link className="btn primary full" to="/login" onClick={saveSelection}>Đăng nhập để thanh toán</Link>}
-                <p className="muted small">Món chưa chọn được giữ lại trong giỏ sau khi thanh toán.</p>
-                <p className="muted small">Khách chưa đăng nhập vẫn có thể thêm, sửa và xóa giỏ hàng.</p>
-            </aside>
+                    {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(x => <option key={x} disabled={Number(selected) === Number(me?.id) && x !== 'ADMIN'}>
+                        {x}
+                    </option>)}
+                </select></label>
+                <label className="toggle"><input
+                    type="checkbox"
+                    disabled={Number(selected) === Number(me?.id)}
+                    checked={draft.active ?? true}
+                    onChange={e => setDraft(x => ({
+                        ...x,
+                        active: e.target.checked
+                    }))}
+                /> Đang hoạt động</label>
+            </div>
+            <button className="btn primary">Lưu tài khoản</button>
+            <button type="button" className="btn outline" onClick={() => setSelected(null)}>Đóng</button>
+        </form>}
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>SĐT</th>
+                    <th>Điểm tích lũy</th>
+                    <th>Mã NV</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                {filtered.map(u => <tr key={u.id}>
+                    <td>
+                        {u.id}
+                    </td>
+                    <td>
+                        {u.username}
+                    </td>
+                    <td>
+                        {u.fullName}
+                    </td>
+                    <td>
+                        {u.email}
+                    </td>
+                    <td>
+                        {u.phone || '—'}
+                    </td>
+                    <td>
+                        {u.role === 'CUSTOMER' ? u.loyaltyPoints ?? 0 : '—'}
+                    </td>
+                    <td>
+                        {u.employeeCode || '—'}
+                    </td>
+                    <td>
+                        {u.role}
+                    </td>
+                    <td>
+                        {u.isActive ? 'Hoạt động' : 'Đã khóa'}
+                    </td>
+                    <td>
+                        <div className="table-actions">
+                            <button type="button" className="text-link" onClick={() => openEdit(u)}>Sửa</button>
+                            {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link danger" onClick={() => toggleActive(u)}>
+                                {u.isActive ? 'Khóa' : 'Mở khóa'}
+                                {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link" onClick={() => forceLogout(u)}>Đăng xuất thiết bị</button>}
+                            </button>}
+                            {u.role === 'CUSTOMER' && <button type="button" className="text-link" onClick={() => showOrders(u)}>Lịch sử mua</button>}
+                        </div>
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
+            {!filtered.length && <p className="muted">Không tìm thấy tài khoản phù hợp.</p>}
+        </div>
+        <ManagementPaging paging={paging} />
+        {viewOrders && <div className="panel form-panel">
+            <div className="section-title">
+                <h3>Lịch sử mua của {viewOrders.user.fullName}</h3>
+                <button className="btn outline small" onClick={() => setViewOrders(null)}>Đóng</button>
+            </div>
+            <div className="table-scroll">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Ngày</th>
+                        <th>Trạng thái</th>
+                        <th>Tổng tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {viewOrders.orders.map(o => <tr key={o.id}>
+                        <td>
+                            {o.orderCode}
+                        </td>
+                        <td>
+                            {dateText(o.createdAt)}
+                        </td>
+                        <td>
+                            {statusLabel(o.status)}
+                        </td>
+                        <td>
+                            {money(o.totalAmount)}
+                        </td>
+                    </tr>)}
+                    </tbody>
+                </table>
+            </div>
+            {!viewOrders.orders.length && <p>Khách hàng chưa có đơn mua.</p>}
         </div>}
     </div>;
 }
-export function Checkout() {
+// Luong trang thai don hang chung. Giao hang duoc xu ly rieng trong ShipmentsManager.
+const ORDER_FLOW = {
+    PENDING: ['CONFIRMED', 'INFO_INVALID'],
+    CONFIRMED: ['PREPARING', 'INFO_INVALID'],
+    INFO_INVALID: [],
+    CANCEL_REQUESTED: [],
+    PREPARING: ['READY_TO_SHIP'],
+    READY_TO_SHIP: [],
+    SHIPPING: [],
+    DELIVERED: [],
+    DELIVERY_FAILED: [],
+    WAITING_REDELIVERY: [],
+    CANCELLED: []
+};
+const DELIVERY_FLOW = {
+    WAITING: ['SHIPPING'],
+    SHIPPING: ['DELIVERED', 'FAILED'],
+    FAILED: ['WAITING_REDELIVERY'],
+    WAITING_REDELIVERY: ['SHIPPING'],
+    DELIVERED: [],
+    CANCELLED: []
+};
+const deliveryStatusLabel = s => ({
+    WAITING: 'Chờ giao',
+    SHIPPING: 'Đang giao',
+    DELIVERED: 'Giao thành công',
+    FAILED: 'Giao thất bại',
+    WAITING_REDELIVERY: 'Chờ giao lại',
+    CANCELLED: 'Đã hủy chuyến'
+})[s] || s;
+export function StaffOrders({
+                                initialAttention = false,
+                                initialId,
+                                initialQuery = ""
+                            } = {}) {
+    const [attentionOnly, setAttentionOnly] = useState(initialAttention),
+        [attention, setAttention] = useState([]);
     const {
         user
     } = useAuth();
-    const attemptStorage = `musicstore_checkout_attempt_${user?.id}`;
-    const [attempt, setAttempt] = useState(() => {
-        try {
-            return JSON.parse(sessionStorage.getItem(attemptStorage) || 'null');
-        } catch {
-            return null;
-        }
-    });
-    const submitLock = useRef(false);
-    const nav = useNavigate(),
-        {
-            items,
-            reload
-        } = useCart(),
-        [form, setForm] = useState({
-            recipientName: '',
-            recipientPhone: '',
-            shippingAddress: '',
-            province: '',
-            ward: '',
-            addressLine: '',
-            customerNote: '',
-            deliveryWindow: '',
-            paymentMethod: 'COD',
-            couponCode: ''
-        }),
-        [totals, setTotals] = useState(null),
+    const [recipientEdit, setRecipientEdit] = useState({});
+    const [processingStaff, setProcessingStaff] = useState([]);
+    useEffect(() => { api.get('/staff/orders/processing-staff').then(r => setProcessingStaff(r.data)).catch(e => setError(errorText(e))); }, []);
+    const [items, setItems] = useState([]),
         [error, setError] = useState(''),
-        [busy, setBusy] = useState(false),
-        [addresses, setAddresses] = useState([]),
-        [bestMessage, setBestMessage] = useState('');
-    const savedIds = (() => {
+        [success, setSuccess] = useState(''),
+        [filter, setFilter] = useState(initialQuery),
+        [notes, setNotes] = useState({}),
+        [statuses, setStatuses] = useState({}),
+        [detail, setDetail] = useState(null);
+    const [statusFilter, setStatusFilter] = useState('');
+    const paging = useManagementPage('/staff/orders/page', {
+        q: filter,
+        status: statusFilter,
+        attention: attentionOnly
+    });
+    const load = () => {
+        paging.reload();
+        window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
+    };
+    async function update(id) {
         try {
-            const raw = sessionStorage.getItem('musicstore_cart_checkout_ids');
-            return raw ? JSON.parse(raw) : null;
-        } catch {
-            return null;
-        }
-    })();
-    const selected = savedIds === null ? items.filter(i => i.available !== false && Number(i.stock) >= Number(i.quantity)) : items.filter(i => savedIds.includes(i.id));
-    const unavailable = savedIds !== null && selected.length !== savedIds.length || selected.some(i => i.available === false || Number(i.stock) < Number(i.quantity));
-    const selectedIdString = selected.map(i => i.id).join(',');
-    const selectedFingerprint = selected.map(i => `${i.id}-${i.quantity}-${i.price}-${i.available}-${i.stock}`).join('|');
-    useEffect(() => {
-        reload();
-        api.get('/auth/addresses').then(r => setAddresses(r.data));
-        api.get('/auth/me').then(r => setForm(f => ({
-            ...f,
-            recipientName: r.data.fullName || '',
-            recipientPhone: r.data.phone || ''
-        })));
-    }, []);
-    useEffect(() => {
-        if (attempt) return;
-        if (unavailable || !selected.length) {
-            setTotals(null);
-            setError(unavailable ? "Một số sản phẩm không còn bán hoặc không đủ hàng. Vui lòng quay lại giỏ hàng." : "");
-            return;
-        }
-        const ac = new AbortController();
-        setTotals(null);
-        api.get('/orders/preview', {
-            signal: ac.signal,
-            params: {
-                coupon: form.couponCode || undefined,
-                cartItemIds: selectedIdString,
-                province: form.province || undefined
-            }
-        }).then(r => {
-            if (!ac.signal.aborted) {
-                setTotals(r.data);
-                setError('');
-            }
-        }).catch(e => {
-            if (!ac.signal.aborted) {
-                setError(errorText(e));
-                setTotals(null);
-            }
-        });
-        return () => ac.abort();
-    }, [form.couponCode, form.province, selectedFingerprint, attempt?.checkoutKey, unavailable]);
-    async function chooseBestCoupon() {
-        setBestMessage('');
-        try {
-            // Preview từ Backend để dùng đúng giá hiện hành sau khuyến mãi (không tin vào giá cũ trên trình duyệt).
-            const {
-                data: freshPreview
-            } = await api.get('/orders/preview', {
-                params: {
-                    cartItemIds: selectedIdString
-                }
+            setError('');
+            setSuccess('');
+            await api.put(`/staff/orders/${id}/status`, {
+                status: statuses[id],
+                note: notes[id] || ''
             });
-            const {
-                data
-            } = await api.get('/coupons/best', {
-                params: {
-                    subtotal: freshPreview.subtotal
-                }
-            });
-            if (!data.code) {
-                setBestMessage('Chưa có mã nào đủ điều kiện. Hãy vào Tài khoản → Mã giảm giá của tôi để lưu mã.');
-                return;
-            }
-            setForm(f => ({
-                ...f,
-                couponCode: data.code
+            setStatuses(old => ({
+                ...old,
+                [id]: ''
             }));
-            setBestMessage(`Đã chọn mã ${data.code} (dự kiến giảm ${money(data.discount)}).`);
+            await load();
+            setSuccess('Đã cập nhật trạng thái và ghi lịch sử đơn hàng');
         } catch (e) {
-            setBestMessage(errorText(e));
+            setError(errorText(e));
         }
     }
-    function chooseAddress(id) {
-        const a = addresses.find(x => String(x.id) === id);
-        if (a) setForm({
-            ...form,
-            recipientName: a.recipientName,
-            recipientPhone: a.recipientPhone,
-            province: canonicalProvince(a.province),
-            ward: a.ward || '',
-            addressLine: [a.addressLine, a.district].filter(Boolean).join(', '),
-            shippingAddress: [a.addressLine, a.ward, a.district, a.province].filter(Boolean).join(', ')
-        });
-    }
-    async function submitAttempt(body) {
-        if (submitLock.current) return;
-        submitLock.current = true;
-        setBusy(true);
-        setError('');
+    useEffect(() => {
+        if (initialId) show(initialId);
+    }, [initialId]);
+    async function show(id) {
         try {
-            const r = await api.post('/orders/checkout', body);
-            sessionStorage.removeItem(attemptStorage);
-            setAttempt(null);
-            sessionStorage.removeItem('musicstore_cart_checkout_ids');
-            await reload().catch(() => { });
-            nav(`/order-confirmation/${r.data.order.id}`, {
-                replace: true
+            const res = (await api.get(`/staff/orders/${id}`)).data;
+            setDetail(res);
+            setRecipientEdit({
+                recipientName: res.order.recipientName,
+                recipientPhone: res.order.recipientPhone,
+                shippingAddress: res.order.shippingAddress
             });
         } catch (e) {
             setError(errorText(e));
-            // Keep exactly the same request on transport failure, timeout, throttling or server errors.
-            if ([400, 403, 404, 409, 422].includes(e.response?.status)) {
-                sessionStorage.removeItem(attemptStorage);
-                setAttempt(null);
-            }
+        }
+    }
+    async function saveRecipient() {
+        try {
+            await api.put(`/staff/orders/${detail.order.id}/recipient`, recipientEdit);
+            await load();
+            await show(detail.order.id);
+            setSuccess('Đã sửa thông tin nhận hàng và đưa đơn trở lại quy trình xử lý.');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function refundDemo(id) {
+        if (!(await confirmAction('Xác nhận đánh dấu HOÀN TIỀN MÔ PHỎNG? Không chuyển tiền thật.'))) return;
+        try {
+            await api.post(`/admin/payments/${id}/refund-demo`);
+            setSuccess('Đã đánh dấu hoàn tiền mô phỏng.');
+            await load();
+            await show(id);
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    const shown = paging.data.items;
+    return <div>
+        <h2>Quản lý / xử lý đơn hàng</h2>
+        {user?.role !== 'STAFF_LEADER' && (
+            <p className="muted">Đơn đang <b>Chờ giao hàng</b> phải được tạo đơn vận chuyển trong tab <b>Giao hàng</b>. Sau đó cập nhật <b>Đang giao</b> ngay tại tab Giao hàng để đồng bộ cả hai trạng thái.</p>
+        )}
+        <Notice error={error} success={success} />
+        <input
+            className="admin-search"
+            placeholder="Tìm mã đơn, tên khách hoặc trạng thái"
+            value={filter}
+            onChange={e => setFilter(e.target.value)}
+        />
+        <div className="ms-case-actions">
+            <StateFilter
+                value={statusFilter}
+                onChange={setStatusFilter}
+                options={[
+                    ...Object.keys(ORDER_FLOW),
+                    "COMPLETED",
+                    "DELIVERED",
+                    "CANCELLED",
+                    "REFUNDED_ALL",
+                    "REFUNDED_PART",
+                    "EXPIRED"
+                ].filter((v, i, a) => a.indexOf(v) === i).map(v => [v, statusLabel(v)])}
+            />
+            <button type="button" className="btn outline small" onClick={() => setAttentionOnly(v => !v)}>
+                {attentionOnly ? 'Xem tất cả đơn' : `Đơn cần xử lý (${paging.data.attentionCount || 0})`}
+            </button>
+        </div>
+        <div className="panel table-scroll ms-staff-order-table ms-order-table-layout">
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>ID nội bộ</th>
+                    <th>Ngày</th>
+                    <th>Người nhận</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Phụ trách</th>
+                    <th>Chuyển trạng thái</th>
+                </tr>
+                </thead>
+                <tbody>
+                {shown.map(o => {
+                    const options = canProcess(o, user) ? ORDER_FLOW[o.status] || [] : [];
+                    return <tr key={o.id}>
+                        <td>
+                            <button className="text-link" onClick={() => show(o.id)}>
+                                {o.orderCode}
+                            </button>
+                        </td>
+                        <td>#{o.id}</td>
+                        <td>
+                            {dateText(o.createdAt)}
+                        </td>
+                        <td>
+                            {o.recipientName}
+                        </td>
+                        <td>
+                            {money(o.totalAmount)}
+                        </td>
+                        <td>
+                <span className="status">
+                  {orderDisplay(o)}
+                </span>
+                            {o.complaintAt && !o.complaintResolvedAt && <p className="muted small">⚠ Có khiếu nại đang xử lý</p>}
+                        </td>
+                        <td><OrderAssignment order={o} user={user} staff={processingStaff} onChanged={async () => { await load(); if (detail?.order.id === o.id) await show(o.id); }} /></td>
+                        <td className="ms-order-transition-cell">
+                            <div className="ms-order-transition">
+                                {options.length ? <>
+                                    <select
+                                        aria-label={`Trạng thái mới của ${o.orderCode}`}
+                                        value={statuses[o.id] || ''}
+                                        onChange={e => setStatuses(old => ({
+                                            ...old,
+                                            [o.id]: e.target.value
+                                        }))}
+                                    >
+                                        <option value="">Chọn...</option>
+                                        {options.map(s => <option key={s} value={s}>
+                                            {statusLabel(s)}
+                                        </option>)}
+                                    </select>
+                                    <input
+                                        placeholder="Ghi chú"
+                                        aria-label={`Ghi chú cho ${o.orderCode}`}
+                                        value={notes[o.id] || ''}
+                                        onChange={e => setNotes(old => ({
+                                            ...old,
+                                            [o.id]: e.target.value
+                                        }))}
+                                    />
+                                </> : <span className="muted">
+                    {['SHIPPING', 'DELIVERY_FAILED', 'WAITING_REDELIVERY'].includes(o.status) ? 'Cập nhật tại Giao hàng' : 'Không có trạng thái tiếp theo'}
+                  </span>}
+                                {options.length > 0 && <button disabled={!statuses[o.id]} className="btn primary small" onClick={() => update(o.id)}>Cập nhật</button>}
+                                {(canStaffRequest(user?.role, o) || canReviewCancellation(user?.role, o) || o.status === 'CANCEL_REQUESTED') && <button type="button" className="btn outline small" onClick={() => show(o.id)}>
+                                    {o.status === 'CANCEL_REQUESTED' ? 'Xem yêu cầu hủy' : 'Đề nghị hủy'}
+                                </button>}
+                            </div>
+                        </td>
+                    </tr>;
+                })}
+                </tbody>
+            </table>
+        </div>
+        <ManagementPaging paging={paging} />
+        {detail && <div className="panel form-panel">
+            <div className="section-title">
+                <h3>Chi tiết {detail.order.orderCode} (ID #{detail.order.id})</h3>
+                <InvoiceButton order={detail.order} />
+                <button onClick={() => setDetail(null)} className="btn outline small">Đóng</button>
+            </div>
+            <p>{detail.order.shippingAddress} | {detail.order.recipientPhone}</p>
+            <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={canProcess(detail.order, user) ? user?.role : null} onChanged={async () => {
+                load();
+                await show(detail.order.id);
+            }} />
+            {detail.order.deliveryMinDays != null && <p>Khu vực: {{
+                HCM: "TP. Hồ Chí Minh",
+                SOUTH: "Miền Nam",
+                OTHER: "Khu vực còn lại"
+            }[detail.order.shippingRegion] || detail.order.shippingRegion} · Dự kiến tại lúc đặt: {detail.order.deliveryMinDays}–{detail.order.deliveryMaxDays} ngày giao tới · Phí vận chuyển: {money(detail.order.shippingFee)}</p>}
+            {detail.order.complaintAt && <div className="panel form-panel">
+                <h4>Khiếu nại giao hàng</h4>
+                <p>
+                    {detail.order.complaintReason}
+                </p>
+                <p>
+                    {detail.order.complaintResolvedAt ? 'Đã xử lý' : 'Đang xử lý'}
+                </p>
+                {!detail.order.complaintResolvedAt && <p className="muted">Mở mục Khiếu nại &amp; bảo hành để tiếp nhận và xử lý hồ sơ.</p>}
+            </div>}
+            {canProcess(detail.order, user) && detail.order.status === 'INFO_INVALID' && <div className="panel ms-recipient-fix">
+                <h4>Sửa thông tin không hợp lệ</h4>
+                <label>Người nhận<input
+                    value={recipientEdit.recipientName || ''}
+                    onChange={e => setRecipientEdit(x => ({
+                        ...x,
+                        recipientName: e.target.value
+                    }))}
+                /></label>
+                <label>SĐT<input
+                    type="tel"
+                    value={recipientEdit.recipientPhone || ''}
+                    onChange={e => setRecipientEdit(x => ({
+                        ...x,
+                        recipientPhone: e.target.value
+                    }))}
+                /></label>
+                <label>Địa chỉ<input
+                    value={recipientEdit.shippingAddress || ''}
+                    onChange={e => setRecipientEdit(x => ({
+                        ...x,
+                        shippingAddress: e.target.value
+                    }))}
+                /></label>
+                <button type="button" className="btn primary small" onClick={saveRecipient}>Lưu và tiếp tục xử lý</button>
+            </div>}
+            {user?.role === 'ADMIN' && detail.payments?.some(p => p.status === 'REFUND_PENDING') && <button type="button" className="btn outline small" onClick={() => refundDemo(detail.order.id)}>
+                Xác nhận hoàn tiền mô phỏng
+            </button>}
+            {detail.items.map(i => <p key={i.id}>{i.productName} × {i.quantity} — {money(i.lineTotal)}</p>)}
+            <AssignmentHistory id={detail.order.id} owner={detail.order.processingStaffId} />
+            <h4>Timeline</h4>
+            {detail.timeline.map(t => <p key={t.id} className="small">{dateText(t.changedAt)} · {statusLabel(t.newStatus)} · {t.note}</p>)}
+        </div>}
+    </div>;
+}
+export function ShipmentsManager({
+                                     initialId,
+                                     initialQuery = "",
+                                     initialReadyCode = ""
+                                 } = {}) {
+    const {
+        user
+    } = useAuth();
+    const canCreate = ['ADMIN', 'STAFF_LEADER'].includes(user?.role);
+    const [items, setItems] = useState([]),
+        [orders, setOrders] = useState([]),
+        [staffOptions, setStaffOptions] = useState([]);
+    const [orderCode, setOrderCode] = useState(initialReadyCode),
+        [staffId, setStaffId] = useState('');
+    const [shipmentDetail, setShipmentDetail] = useState(null);
+    const [states, setStates] = useState({}),
+        [reasons, setReasons] = useState({});
+    const [error, setError] = useState(''),
+        [success, setSuccess] = useState(''),
+        [saving, setSaving] = useState(false);
+    const [shipmentQuery, setShipmentQuery] = useState(initialQuery),
+        [shipmentStatus, setShipmentStatus] = useState(''),
+        [readyQuery, setReadyQuery] = useState(initialReadyCode);
+    const paging = useManagementPage('/staff/shipments/page', {
+        q: shipmentQuery,
+        status: shipmentStatus
+    });
+    const loadOptions = async () => {
+        if (!canCreate) return;
+        try {
+            const [os, staff] = await Promise.all([
+                api.get('/staff/shipments/ready-orders', {
+                    params: {
+                        q: readyQuery
+                    }
+                }),
+                api.get('/staff/shipments/staff-options')
+            ]);
+            setOrders(os.data);
+            setStaffOptions(staff.data);
+        } catch (e) {
+            setError(errorText(e));
+        }
+    };
+    const load = async () => {
+        paging.reload();
+        await loadOptions();
+    };
+    useEffect(() => {
+        const t = setTimeout(loadOptions, 250);
+        return () => clearTimeout(t);
+    }, [canCreate, readyQuery]);
+    const readyOrders = orders;
+    const selectedOrder = readyOrders.find(o => o.orderCode.toLowerCase() === orderCode.trim().toLowerCase());
+    async function create(e) {
+        e.preventDefault();
+        setSuccess('');
+        setError('');
+        if (!selectedOrder) {
+            setError('Vui lòng chọn đúng mã đơn MS-... đang CHỜ GIAO và chưa có đơn vận chuyển.');
+            return;
+        }
+        setSaving(true);
+        try {
+            await api.post('/staff/shipments', {
+                orderId: Number(selectedOrder.id),
+                assignedStaffId: staffId ? Number(staffId) : null
+            });
+            setOrderCode('');
+            setStaffId('');
+            await load();
+            setSuccess(`Đã tạo đơn vận chuyển cho ${selectedOrder.orderCode}. Bây giờ có thể chuyển vận chuyển sang ĐANG GIAO ở bảng dưới.`);
+        } catch (e) {
+            setError(errorText(e));
         } finally {
-            submitLock.current = false;
+            setSaving(false);
+        }
+    }
+    async function cancelShipment(s) {
+        const reason = window.prompt('Nhập lý do hủy chuyến giao đang WAITING (ít nhất 5 ký tự):');
+        if (reason === null) return;
+        if (reason.trim().length < 5) {
+            setError('Lý do cần ít nhất 5 ký tự.');
+            return;
+        }
+        if (!(await confirmAction(`Xác nhận hủy chuyến ${s.trackingCode}?`))) return;
+        try {
+            await api.post(`/staff/shipments/${s.id}/cancel-waiting`, {
+                reason: reason.trim()
+            });
+            await load();
+            setSuccess('Đã hủy chuyến. Có thể tạo lại chuyến cho đơn đang chờ giao hoặc xử lý hủy đơn.');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    useEffect(() => {
+        if (initialId) showShipment(initialId);
+    }, [initialId]);
+    async function showShipment(id) {
+        try {
+            setShipmentDetail((await api.get(`/staff/shipments/${id}`)).data);
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function update(id) {
+        setSuccess('');
+        setError('');
+        const next = states[id];
+        if (!next) return;
+        try {
+            await api.put(`/staff/shipments/${id}/status`, {
+                status: next,
+                reason: reasons[id] || ''
+            });
+            setStates(old => ({
+                ...old,
+                [id]: ''
+            }));
+            setReasons(old => ({
+                ...old,
+                [id]: ''
+            }));
+            await load();
+            setSuccess(next === 'FAILED' ? 'Đã ghi nhận giao thất bại, tự động chuyển Chờ giao lại và lưu thông báo cho Customer.' : 'Đã cập nhật vận chuyển và đồng bộ trạng thái đơn hàng.');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    return <div>
+        <h2>Quản lý giao hàng</h2>
+        <Notice error={error} success={success} />
+        <div className="ms-manage-filters">
+            <input
+                placeholder="Mã vận chuyển, mã đơn, nhân viên…"
+                value={shipmentQuery}
+                onChange={e => setShipmentQuery(e.target.value)}
+            />
+            <StateFilter
+                value={shipmentStatus}
+                onChange={setShipmentStatus}
+                options={["WAITING", "SHIPPING", "DELIVERED", "FAILED", "WAITING_REDELIVERY", "CANCELLED"].map(v => [v, deliveryStatusLabel(v)])}
+            />
+        </div>
+        {canCreate && <form className="panel form-panel" onSubmit={create}>
+            <h3>Tạo đơn vận chuyển</h3>
+            <input
+                className="admin-search"
+                placeholder="Tìm mã đơn chờ giao (tối đa 100 kết quả)"
+                value={readyQuery}
+                onChange={e => setReadyQuery(e.target.value)}
+            />
+            <div className="compact-form ms-shipment-create">
+                <label>Mã đơn hàng đang chờ giao (MS-...)
+                    <input
+                        type="text"
+                        list="musicstore-ready-order-codes"
+                        required
+                        placeholder="Ví dụ: MS-D20D1173-D0B"
+                        autoComplete="off"
+                        value={orderCode}
+                        onChange={e => setOrderCode(e.target.value)}
+                    />
+                    <datalist id="musicstore-ready-order-codes">
+                        {readyOrders.map(o => <option key={o.id} value={o.orderCode}>{o.recipientName} - ID #{o.id}</option>)}
+                    </datalist>
+                </label>
+                <label>Phân công nhân viên (không bắt buộc)
+                    <select value={staffId} onChange={e => setStaffId(e.target.value)}>
+                        <option value="">Chưa phân công (Leader/Admin xử lý)</option>
+                        {staffOptions.map(s => <option key={s.id} value={s.id}>{s.fullName} - {s.role} (ID #{s.id})</option>)}
+                    </select>
+                </label>
+                <button className="btn primary" type="submit" disabled={!selectedOrder || saving}>
+                    {saving ? 'Đang tạo...' : 'Tạo đơn giao'}
+                </button>
+            </div>
+            <p className="muted">{readyOrders.length ? `Có ${readyOrders.length} đơn đủ điều kiện:` : 'Hiện không có đơn READY_TO_SHIP nào chưa tạo vận chuyển.'} {readyOrders.slice(0, 8).map(o => o.orderCode).join(' · ')}</p>
+            {selectedOrder && <p style={{
+                color: '#047857'
+            }}>Đã nhận diện: <b>
+                {selectedOrder.orderCode}
+            </b> → ID #{selectedOrder.id} · Người nhận: {selectedOrder.recipientName} · {money(selectedOrder.totalAmount)}</p>}
+        </form>}
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã vận chuyển</th>
+                    <th>Mã đơn (MS-...)</th>
+                    <th>Nhân viên</th>
+                    <th>Trạng thái giao hàng</th>
+                    <th>Cập nhật</th>
+                    <th>Chi tiết</th>
+                </tr>
+                </thead>
+                <tbody>
+                {paging.data.items.map(row => {
+                    const s = row.shipment;
+                    const order = row;
+                    const allowed = DELIVERY_FLOW[s.status] || [];
+                    const canUpdate = ['ADMIN', 'STAFF_LEADER'].includes(user?.role) || Number(user?.id) === Number(s.assignedStaffId);
+                    return <tr key={s.id}>
+                        <td>
+                            {s.trackingCode}
+                        </td>
+                        <td>
+                            <b>
+                                {order?.orderCode || `Đơn #${s.orderId}`}
+                            </b>
+                            <div className="muted">ID nội bộ #{s.orderId}</div>
+                        </td>
+                        <td>
+                            {row.staffName || (s.assignedStaffId ? `Nhân viên #${s.assignedStaffId}` : 'Chưa phân công')}
+                        </td>
+                        <td>
+                <span className="status">
+                  {deliveryStatusLabel(s.status)}
+                </span>
+                        </td>
+                        <td>
+                            {canUpdate && allowed.length ? <div className="table-actions">
+                                <select
+                                    value={states[s.id] || ''}
+                                    onChange={e => setStates(old => ({
+                                        ...old,
+                                        [s.id]: e.target.value
+                                    }))}
+                                >
+                                    <option value="">Chọn...</option>
+                                    {allowed.map(st => <option key={st} value={st}>
+                                        {deliveryStatusLabel(st)}
+                                    </option>)}
+                                </select>
+                                {states[s.id] === 'FAILED' && <input
+                                    placeholder="Lý do giao thất bại (bắt buộc)"
+                                    value={reasons[s.id] || ''}
+                                    onChange={e => setReasons(old => ({
+                                        ...old,
+                                        [s.id]: e.target.value
+                                    }))}
+                                />}
+                                <button
+                                    type="button"
+                                    className="btn small primary"
+                                    disabled={!states[s.id] || states[s.id] === 'FAILED' && !reasons[s.id]?.trim()}
+                                    onClick={() => update(s.id)}
+                                >Lưu</button>
+                            </div> : <span className="muted">
+                  {s.status === 'DELIVERED' ? 'Đã giao thành công' : 'Không có quyền cập nhật / không có bước tiếp theo'}
+                </span>}
+                        </td>
+                        <td>
+                            <button type="button" className="btn outline small" onClick={() => showShipment(s.id)}>
+                                Chi tiết giao
+                            </button>
+                            {canCreate && s.status === 'WAITING' && <button type="button" className="btn outline danger small" onClick={() => cancelShipment(s)}>Hủy chuyến chờ giao</button>}
+                        </td>
+                    </tr>;
+                })}
+                </tbody>
+            </table>
+            {!paging.data.items.length && <p className="muted text-center">Chưa có đơn vận chuyển nào</p>}
+        </div>
+        <ManagementPaging paging={paging} />
+        {shipmentDetail && <div className="panel form-panel ms-shipment-detail">
+            <div className="section-title">
+                <h3>Thông tin giao hàng #{shipmentDetail.shipment.trackingCode}</h3>
+                <button type="button" className="btn outline small" onClick={() => setShipmentDetail(null)}>Đóng</button>
+            </div>
+            <p><b>Người nhận:</b> {shipmentDetail.orderDetail.order.recipientName}</p>
+            <p><b>Số điện thoại:</b> {shipmentDetail.orderDetail.order.recipientPhone}</p>
+            <p><b>Địa chỉ:</b> {shipmentDetail.orderDetail.order.shippingAddress}</p>
+            <p><b>Ghi chú:</b> {shipmentDetail.orderDetail.order.customerNote || 'Không có'}</p>
+            <h4>Sản phẩm cần giao</h4>
+            {shipmentDetail.orderDetail.items.map(i => <div key={i.id}>
+                <p>{i.productName} · SKU {i.sku} · SL {i.quantity} · {money(i.lineTotal)}</p>
+                {canCreate && <SerialEditor item={i} />}
+            </div>)}
+            <p><b>Tổng đơn:</b> {money(shipmentDetail.orderDetail.order.totalAmount)}</p>
+            <p><b>Trạng thái:</b> {deliveryStatusLabel(shipmentDetail.shipment.status)}</p>
+            <h4>Lịch sử lần giao · {shipmentDetail.failures || 0} lần thất bại</h4>
+            {(shipmentDetail.attempts || []).map(a => <p key={a.id}>{a.tracking_code} · {deliveryStatusLabel(a.status)} · {dateText(a.started_at)} {a.reason || ''}</p>)}
+            {canCreate && shipmentDetail.shipment.status === 'WAITING_REDELIVERY' && <RetryEditor
+                id={shipmentDetail.shipment.id}
+                detail={shipmentDetail}
+                onChanged={async () => {
+                    await load();
+                    await showShipment(shipmentDetail.shipment.id);
+                }}
+            />}
+            {shipmentDetail.orderDetail.order.deliveryWindow && <p>Khung giờ mong muốn: {{ MORNING: '08:00–12:00', AFTERNOON: '12:00–17:00', EVENING: '17:00–20:00' }[shipmentDetail.orderDetail.order.deliveryWindow]}</p>}
+            {shipmentDetail.retry?.delay_reason && <p>Lý do chậm giao: {shipmentDetail.retry.delay_reason}</p>}
+            {['WAITING', 'SHIPPING', 'WAITING_REDELIVERY'].includes(shipmentDetail.shipment.status) && <DelayEditor id={shipmentDetail.shipment.id} onChanged={() => showShipment(shipmentDetail.shipment.id)} />}
+            {shipmentDetail.shipment.failureReason && <p><b>Lý do giao thất bại:</b> {shipmentDetail.shipment.failureReason}</p>}
+        </div>}
+    </div>;
+}
+export function StockManager() {
+    const [items, setItems] = useState([]),
+        [lines, setLines] = useState([{
+            variantId: '',
+            quantity: '',
+            unitCost: ''
+        }]),
+        [note, setNote] = useState(''),
+        [error, setError] = useState(''),
+        [success, setSuccess] = useState('');
+    const load = () => api.get('/leader/stock').then(r => setItems(r.data)).catch(e => setError(errorText(e)));
+    useEffect(() => {
+        load();
+    }, []);
+    async function create(e) {
+        e.preventDefault();
+        try {
+            await api.post('/leader/stock', {
+                note,
+                items: lines.map(x => ({
+                    variantId: Number(x.variantId),
+                    quantity: Number(x.quantity),
+                    unitCost: Number(x.unitCost)
+                }))
+            });
+            await load();
+            setSuccess('Đã tạo phiếu nhập DRAFT');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function complete(id) {
+        if (!(await confirmAction('Hoàn tất phiếu nhập và cộng kho?'))) return;
+        try {
+            await api.post(`/leader/stock/${id}/complete`);
+            await load();
+            setSuccess('Đã cộng kho thành công');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    return <div>
+        <h2>Phiếu nhập hàng & quản lý kho</h2>
+        <p className="muted">Không có nhà cung cấp. Nhập kho hoàn tất sẽ cộng tồn kho của biến thể.</p>
+        <Notice error={error} success={success} />
+        <form className="panel form-panel" onSubmit={create}>
+            <label>Ghi chú<input value={note} onChange={e => setNote(e.target.value)} /></label>
+            {lines.map((l, i) => <div className="stock-row" key={i}>
+                {[['variantId', 'ID biến thể'], ['quantity', 'Số lượng'], ['unitCost', 'Giá nhập']].map(([k, label]) => <label key={k}>
+                    {label}
+                    <input
+                        required
+                        type="number"
+                        min="0"
+                        value={l[k]}
+                        onChange={e => setLines(xs => xs.map((v, j) => i === j ? {
+                            ...v,
+                            [k]: e.target.value
+                        } : v))}
+                    />
+                </label>)}
+            </div>)}
+            <button
+                type="button"
+                className="btn outline small"
+                onClick={() => setLines([...lines, {
+                    variantId: '',
+                    quantity: '',
+                    unitCost: ''
+                }])}
+            >+ Thêm dòng</button>
+            <button className="btn primary">Tạo phiếu nhập</button>
+        </form>
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Ngày tạo</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi chú</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                {items.map(i => <tr key={i.id}>
+                    <td>
+                        {i.receiptCode}
+                    </td>
+                    <td>
+                        {dateText(i.createdAt)}
+                    </td>
+                    <td>
+                        {i.status}
+                    </td>
+                    <td>
+                        {i.note}
+                    </td>
+                    <td>
+                        {i.status === 'COMPLETED' && <DocumentButton type="stock" id={i.id} />} {i.status === 'DRAFT' && <button onClick={() => complete(i.id)} className="btn primary small">Hoàn tất nhập kho</button>}
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
+        </div>
+    </div>;
+}
+export function ReportsManager({
+                                   leader = false
+                               } = {}) {
+    const kinds = {
+            overview: 'Tổng quan đơn hàng',
+            revenue: 'Doanh thu theo tháng',
+            best: 'Sản phẩm bán chạy',
+            stock: 'Tồn kho',
+            orders: 'Danh sách đơn hàng'
+        },
+        [kind, setKind] = useState('overview'),
+        [rows, setRows] = useState([]),
+        [error, setError] = useState('');
+    useEffect(() => {
+        api.get(`/${leader ? 'leader' : 'admin'}/reports?kind=${kind}`).then(r => setRows(r.data)).catch(e => setError(errorText(e)));
+    }, [kind]);
+    const keys = Object.keys(rows[0] || {});
+    const exportCsv = () => {
+        if (rows.length) downloadCsv(`bao-cao-${kind}`, [keys, ...rows.map(r => keys.map(k => r[k]))]);
+    };
+    return <div>
+        <div className="section-title">
+            <h2>Thống kê & báo cáo</h2>
+            <div className="table-actions">
+                <button className="btn outline small" onClick={exportCsv}>Xuất CSV (Excel)</button>
+                <button className="btn outline small" onClick={() => window.print()}>In / Lưu PDF</button>
+            </div>
+        </div>
+        <FinancialReport />
+        <select className="admin-search" value={kind} onChange={e => setKind(e.target.value)}>
+            {Object.entries(kinds).map(([v, k]) => <option key={v} value={v}>
+                {k}
+            </option>)}
+        </select>
+        <Notice error={error} />
+        {kind === 'overview' && <div className="stat-grid">
+            {rows.map((x, i) => <div className="stat-card" key={i}>
+                <strong>
+                    {x.status}
+                </strong>
+                <h2>
+                    {x.number_of_orders}
+                </h2>
+                <span>
+          {money(x.total_amount)}
+        </span>
+            </div>)}
+        </div>}
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    {keys.map(k => <th key={k}>
+                        {k}
+                    </th>)}
+                </tr>
+                </thead>
+                <tbody>
+                {rows.map((r, i) => <tr key={i}>
+                    {keys.map(k => <td key={k}>
+                        {String(r[k] ?? '')}
+                    </td>)}
+                </tr>)}
+                </tbody>
+            </table>
+            {!rows.length && <p>Không có dữ liệu</p>}
+        </div>
+    </div>;
+}
+export function StaffChat() {
+    return <EmployeeSupportChat />;
+}
+export function ReviewsManager() {
+    const {
+        user
+    } = useAuth();
+    const canReply = ['STAFF', 'STAFF_LEADER', 'ADMIN'].includes(user?.role);
+    const [items, setItems] = useState([]);
+    const [replyText, setReplyText] = useState({});
+    const [savingId, setSavingId] = useState(null);
+    const [error, setError] = useState('');
+    const [success, setSuccess] = useState('');
+    const canModerate = ['ADMIN', 'STAFF_LEADER'].includes(user?.role);
+    const [q, setQ] = useState(''),
+        [status, setStatus] = useState(''),
+        [rating, setRating] = useState('');
+    const paging = useManagementPage('/staff/reviews/page', {
+        q,
+        status,
+        rating: rating || 0
+    });
+    const load = paging.reload;
+    async function toggle(review) {
+        if (!canModerate) return;
+        try {
+            await api.put(`/staff/reviews/${review.id}/visibility`, {
+                visible: !review.isVisible
+            });
+            await load();
+        } catch (err) {
+            setError(errorText(err));
+        }
+    }
+    async function reply(review) {
+        const content = (replyText[review.id] ?? review.staffReply ?? '').trim();
+        if (!content || savingId !== null) return;
+        setSavingId(review.id);
+        setError('');
+        setSuccess('');
+        try {
+            await api.put(`/staff/reviews/${review.id}/reply`, {
+                content
+            });
+            setReplyText(previous => ({
+                ...previous,
+                [review.id]: content
+            }));
+            await load();
+            setSuccess(`Đã phản hồi đánh giá #${review.id}. Phản hồi xuất hiện trong trang sản phẩm.`);
+        } catch (err) {
+            setError(errorText(err));
+        } finally {
+            setSavingId(null);
+        }
+    }
+    return <div>
+        <h2>Quản lý đánh giá</h2>
+        <p className="muted">STAFF và STAFF_LEADER có thể gửi hoặc cập nhật một phản hồi của cửa hàng cho mỗi đánh giá.</p>
+        <Notice error={error} success={success} />
+        <div className="ms-manage-filters">
+            <input
+                placeholder="Tên sản phẩm, người đánh giá, nội dung…"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+            />
+            <StateFilter
+                value={status}
+                onChange={setStatus}
+                options={[["visible", "Đang hiện"], ["hidden", "Đang ẩn"]]}
+            />
+            <StateFilter
+                label="Tất cả số sao"
+                value={rating}
+                onChange={setRating}
+                options={[1, 2, 3, 4, 5].map(n => [String(n), n + " sao"])}
+            />
+        </div>
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Sản phẩm</th>
+                    <th>Khách</th>
+                    <th>Sao</th>
+                    <th>Nội dung đánh giá</th>
+                    <th>Phản hồi của cửa hàng</th>
+                    <th>Hiển thị</th>
+                </tr>
+                </thead>
+                <tbody>
+                {paging.data.items.map(row => ({
+                    ...row.review,
+                    productName: row.productName,
+                    customerName: row.customerName
+                })).map(i => <tr key={i.id}>
+                    <td>
+                        {i.id}
+                    </td>
+                    <td>
+                        {i.productName}
+                    </td>
+                    <td>
+                        {i.customerName}
+                    </td>
+                    <td>
+                        {'★'.repeat(Number(i.rating || 0))}
+                    </td>
+                    <td>
+                        {i.content || 'Khách hàng đã chấm điểm sản phẩm.'}
+                    </td>
+                    <td className="ms-staff-review-cell">
+                        {canReply && i.isVisible ? <>
+                <textarea
+                    rows={3}
+                    maxLength={2000}
+                    aria-label={`Trả lời đánh giá #${i.id}`}
+                    placeholder="Nhập phản hồi của cửa hàng..."
+                    value={replyText[i.id] ?? i.staffReply ?? ''}
+                    onChange={e => setReplyText(previous => ({
+                        ...previous,
+                        [i.id]: e.target.value
+                    }))}
+                />
+                            <button
+                                className="btn primary small"
+                                type="button"
+                                disabled={savingId !== null || !(replyText[i.id] ?? i.staffReply ?? '').trim()}
+                                onClick={() => reply(i)}
+                            >
+                                {savingId === i.id ? 'Đang lưu...' : i.staffReply ? 'Cập nhật trả lời' : 'Trả lời'}
+                            </button>
+                        </> : i.staffReply ? <div className="ms-existing-reply">
+                            {i.staffReply}
+                        </div> : <span className="muted">Chưa có phản hồi</span>}
+                    </td>
+                    <td>
+                        {canModerate ? <button type="button" className="btn outline small" onClick={() => toggle(i)}>
+                            {i.isVisible ? 'Ẩn' : 'Hiện'}
+                        </button> : i.isVisible ? 'Đang hiện' : 'Đang ẩn'}
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
+        </div>
+        <ManagementPaging paging={paging} />
+    </div>;
+}
+export function TrendsManager() {
+    const [hot, setHot] = useState([]);
+    const [best, setBest] = useState([]);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        Promise.all([api.get('/trends/hot?limit=12'), api.get('/trends/best-sellers?limit=12')]).then(([h, b]) => {
+            setHot(h.data);
+            setBest(b.data);
+        }).catch(e => setError(errorText(e)));
+    }, []);
+    function renderTable(items, measure, unit) {
+        if (!items.length) return <p className="muted">Chưa có dữ liệu trong 30 ngày gần nhất.</p>;
+        return <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>Hạng</th>
+                    <th>Nhạc cụ</th>
+                    <th>
+                        {unit}
+                    </th>
+                    <th>Đánh dấu</th>
+                </tr>
+                </thead>
+                <tbody>
+                {items.map(p => <tr key={p.id}>
+                    <td>#{p.rank}</td>
+                    <td>
+                        <Link to={`/product/${p.id}`}>
+                            {p.name}
+                        </Link>
+                    </td>
+                    <td>
+                        {p[measure]}
+                    </td>
+                    <td>
+                        {p.hotTrend && measure === 'views30d' ? '🔥 Hot Trend' : p.bestSeller && measure === 'sold30d' ? '🏆 Best Seller' : '—'}
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
+        </div>;
+    }
+    return <div>
+        <div className="section-title">
+            <h2>Phân tích xu hướng nhạc cụ</h2>
+        </div>
+        <p className="muted">Dữ liệu 30 ngày: lượt xem riêng biệt theo trình duyệt/ngày; mua nhiều nhất chỉ tính đơn đã giao thành công.</p>
+        <Notice error={error} />
+        <h3>Hot Trend</h3>
+        {renderTable(hot, 'views30d', 'Lượt xem')}
+        <h3>Best Seller</h3>
+        {renderTable(best, 'sold30d', 'Số lượng bán')}
+    </div>;
+}
+export function Admin() {
+    const [params, setParams] = useSearchParams();
+    const [tab, setTab] = useState('overview');
+    const [target, setTarget] = useState(null);
+    useEffect(() => {
+        const next = params.get('tab');
+        if (adminTabs.some(([key]) => key === next)) {
+            setTab(next);
+            setTarget(Number(params.get('id')) || null);
+        }
+    }, [params]);
+    const {
+        data: alerts
+    } = useDashboard('month');
+    const tabs = adminTabs;
+    const navigate = k => {
+        setTarget(null);
+        setParams({});
+        setTab(k);
+        window.scrollTo({
+            top: 0,
+            behavior: 'instant'
+        });
+    };
+    return <div className="admin-layout ms-admin-grouped-layout">
+        <AdminSidebar tab={tab} onTab={navigate} alerts={alerts} />
+        <div className="admin-main">
+            <div className="admin-title">
+                <div>
+                    <span className="eyebrow dark">QUẢN TRỊ HỆ THỐNG</span>
+                    <h1>
+                        {tabs.find(t => t[0] === tab)?.[1]}
+                    </h1>
+                </div>
+                <span className="status">ADMIN</span>
+            </div>
+            {tab === 'audit' || tab === 'reorder' ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <LeaderDashboard onTab={navigate} /> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'ai-monitor' ? <AiSystemMonitor /> : tab === 'cases' ? <StaffCases key={target || 'cases'} initialId={target} /> : tab === 'catalog-quality' ? <CatalogQualityOverview /> : tab === 'loyalty' ? <AdminLoyalty /> : tab === 'shipping-rates' ? <ShippingRateManager /> : tab === 'editorials' ? <ProductContentManager /> : catalogSchemas[tab] ? <CrudManager resource={tab} /> : tab === 'category-brands' ? <ConnectionsManager type="brands" /> : tab === 'attribute-values' ? <ConnectionsManager type="attributes" /> : tab === 'comments-replies' ? <ProductCommentsManager /> : tab === 'users' ? <UsersManager /> : tab === 'orders' ? <StaffOrders key={target || 'orders'} initialAttention={!target} initialId={target} /> : tab === 'shipments' ? <ShipmentsManager key={target || 'shipments'} initialId={target} /> : tab === 'stock' ? <StockManager /> : tab === 'inventory' ? <InventoryManager /> : tab === 'reports' ? <ReportsManager /> : tab === 'trends' ? <TrendsManager /> : tab === 'reviews' ? <ReviewsManager /> : null}
+        </div>
+    </div>;
+}
+export function Staff() {
+    const {
+        user
+    } = useAuth();
+    const [params, setParams] = useSearchParams();
+    const leader = ['STAFF_LEADER', 'ADMIN'].includes(user.role);
+    const [tab, setTab] = useState('overview'),
+        [task, setTask] = useState(null);
+    const {
+        data: alerts
+    } = useDashboard('month', leader);
+    const staffGroups = [
+        {
+            id: 'ops',
+            label: 'Vận hành',
+            items: [
+                ['overview', 'Dashboard', LayoutDashboard, 'Tổng quan công việc ưu tiên và hiệu suất vận hành'],
+                ['orders', 'Đơn hàng', ShoppingBag, 'Theo dõi, phân công và xử lý đơn đặt hàng'],
+                ['shipments', 'Giao hàng', Truck, 'Tạo vận đơn và cập nhật tiến độ giao hàng'],
+                ['cases', 'Khiếu nại & bảo hành', ShieldAlert, 'Tiếp nhận và giải quyết yêu cầu sau bán hàng']
+            ]
+        },
+        {
+            id: 'care',
+            label: 'Chăm sóc khách hàng',
+            items: [
+                ['chat', 'Chat', MessageSquare, 'Hỗ trợ tư vấn và giải đáp khách hàng trực tuyến'],
+                ['reviews', 'Đánh giá', Star, 'Kiểm duyệt và phản hồi đánh giá sản phẩm'],
+                ['comments-replies', 'Bình luận', MessageCircle, 'Quản lý hỏi đáp và bình luận trên sản phẩm']
+            ]
+        },
+        ...(leader ? [{
+            id: 'leader',
+            label: 'Quản lý & báo cáo',
+            items: [
+                ['stock', 'Nhập kho', PackagePlus, 'Ghi nhận phiếu nhập và cập nhật tồn kho'],
+                ['reorder', 'Dự báo nhập kho', TrendingUp, 'Theo dõi SKU sắp hết hàng và đề xuất nhập thêm'],
+                ['audit', 'Nhật ký hoạt động', History, 'Tra cứu lịch sử thao tác nghiệp vụ trong hệ thống'],
+                ['reports', 'Báo cáo', BarChart3, 'Thống kê doanh thu và chỉ số kinh doanh'],
+                ['support-ratings', 'Chất lượng hỗ trợ', Award, 'Đánh giá mức độ hài lòng của khách hàng khi hỗ trợ']
+            ]
+        }] : [])
+    ];
+    const tabs = staffGroups.flatMap(g => g.items);
+    const currentTab = tabs.find(t => t[0] === tab);
+    const roleLabel = user.role === 'ADMIN' ? 'Quản trị viên' : user.role === 'STAFF_LEADER' ? 'Trưởng nhóm' : 'Nhân viên';
+    const initials = (user.fullName || user.email || 'NV')
+        .trim()
+        .split(/\s+/)
+        .slice(-2)
+        .map(w => w[0]?.toUpperCase() || '')
+        .join('') || 'NV';
+    useEffect(() => {
+        const next = params.get('tab');
+        if (tabs.some(([key]) => key === next)) {
+            setTab(next);
+            setTask({ tab: next, id: Number(params.get('id')) || undefined });
+        }
+    }, [params, leader]);
+    const navigate = k => {
+        setParams({});
+        setTask(null);
+        setTab(k);
+        window.scrollTo({
+            top: 0,
+            behavior: 'instant'
+        });
+    };
+    const open = t => {
+        setTask(t);
+        setTab(t.tab === 'ready' ? 'shipments' : t.tab);
+        window.scrollTo({
+            top: 0,
+            behavior: 'instant'
+        });
+    };
+    const content = ['audit', 'reorder'].includes(tab) ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <>
+        <WorkDashboard onOpen={open} />
+        {leader && <LeaderDashboard onTab={navigate} />}
+    </> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'reports' ? <ReportsManager leader /> : tab === 'cases' ? <StaffCases key={task?.id || 'cases'} initialId={task?.id} initialQuery={task?.code} /> : tab === 'orders' ? <StaffOrders
+        key={task?.id || 'orders'}
+        initialAttention={leader && !task}
+        initialId={task?.id}
+        initialQuery={task?.code}
+    /> : tab === 'shipments' ? <ShipmentsManager
+        key={task?.id || 'shipments'}
+        initialId={task?.tab === 'ready' ? undefined : task?.id}
+        initialQuery={task?.code}
+        initialReadyCode={task?.tab === 'ready' ? task.code : undefined}
+    /> : tab === 'chat' ? <StaffChat /> : tab === 'reviews' ? <ReviewsManager /> : tab === 'comments-replies' ? <ProductCommentsManager /> : <StockManager />;
+    return <div className="admin-layout ms-staff-layout">
+        <aside className="admin-sidebar ms-staff-sidebar">
+            <div className="ms-staff-brand">
+                <h2>MusicStore <small>
+                    {leader ? 'STAFF LEADER' : 'STAFF'}
+                </small></h2>
+            </div>
+            <nav className="ms-staff-nav" aria-label="Điều hướng nhân viên">
+                {staffGroups.map(group => <div className="ms-staff-group" key={group.id}>
+                    <span className="ms-staff-group-title">{group.label}</span>
+                    {group.items.map(([k, n, Icon]) => <button
+                        type="button"
+                        key={k}
+                        className={tab === k ? 'active' : ''}
+                        aria-current={tab === k ? 'page' : undefined}
+                        onClick={() => navigate(k)}
+                    >
+                        <Icon size={17} aria-hidden="true" />
+                        <span className="ms-staff-nav-label">{n}</span>
+                        {k === 'orders' && alerts?.pending > 0 && <span className="ms-admin-count">
+              {alerts.pending}
+            </span>}
+                        {k === 'cases' && alerts?.newComplaints > 0 && <span className="ms-admin-count">
+              {alerts.newComplaints}
+            </span>}
+                    </button>)}
+                </div>)}
+            </nav>
+            <div className="ms-staff-sidebar-footer">
+                <div className="ms-staff-user">
+                    <span className="ms-staff-avatar" aria-hidden="true">{initials}</span>
+                    <div className="ms-staff-user-meta">
+                        <strong>{user.fullName}</strong>
+                        <span>{roleLabel}</span>
+                    </div>
+                </div>
+                <Link to="/" className="ms-staff-back-link">
+                    <ArrowLeft size={15} aria-hidden="true" />
+                    <span>Trở về website</span>
+                </Link>
+            </div>
+        </aside>
+        <div className="admin-main">
+            <header className="admin-title ms-staff-header">
+                <div className="ms-staff-header-copy">
+                    <span className="eyebrow dark">ĐIỀU HÀNH CỬA HÀNG</span>
+                    <h1>
+                        {currentTab?.[1]}
+                    </h1>
+                    {currentTab?.[3] && <p className="ms-staff-header-sub">{currentTab[3]}</p>}
+                </div>
+                <div className="ms-staff-header-right">
+                    <div className="ms-staff-greeting">
+                        <span>Xin chào,</span>
+                        <strong>{user.fullName}</strong>
+                    </div>
+                    <span className="ms-staff-role-pill">
+            <span className="ms-staff-role-dot" aria-hidden="true" />
+                        {roleLabel}
+          </span>
+                </div>
+            </header>
+            {content}
+        </div>
+    </div>;
+}
+export function ProductCommentsManager() {
+    const [productId, setProductId] = useState(''),
+        [comments, setComments] = useState([]),
+        [text, setText] = useState({}),
+        [error, setError] = useState(''),
+        [success, setSuccess] = useState('');
+    const load = () => productId ? api.get(`/comments/product/${productId}`).then(r => setComments(r.data)).catch(e => setError(errorText(e))) : Promise.resolve();
+    async function reply(parent) {
+        try {
+            await api.post('/comments', {
+                productId: Number(productId),
+                parentId: parent.id,
+                content: text[parent.id]
+            });
+            setText(x => ({
+                ...x,
+                [parent.id]: ''
+            }));
+            await load();
+            setSuccess('Đã phản hồi bình luận');
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    return <div>
+        <h2>Phản hồi bình luận sản phẩm</h2>
+        <p className="muted">Nhập ID sản phẩm (xem trong trang Quản lý nhạc cụ) để tải danh sách trao đổi.</p>
+        <div className="compact-form">
+            <input
+                type="number"
+                placeholder="ID sản phẩm"
+                value={productId}
+                onChange={e => setProductId(e.target.value)}
+            />
+            <button className="btn primary" onClick={load}>Tải bình luận</button>
+        </div>
+        <Notice error={error} success={success} />
+        {comments.map(c => <div key={c.id} className="panel form-panel">
+            <b>{c.parentId ? '↳ Phản hồi' : 'Bình luận'} #{c.id}</b>
+            <p>
+                {c.content}
+            </p>
+            <small>Người gửi #{c.authorId}</small>
+            {!c.parentId && <div className="chat-form">
+                <input
+                    placeholder="Nội dung trả lời..."
+                    value={text[c.id] || ''}
+                    onChange={e => setText({
+                        ...text,
+                        [c.id]: e.target.value
+                    })}
+                />
+                <button disabled={!text[c.id]?.trim()} className="btn small primary" onClick={() => reply(c)}>Trả lời</button>
+            </div>}
+        </div>)}
+    </div>;
+}
+export function ConnectionsManager({
+                                       type
+                                   }) {
+    const isBrand = type === 'brands';
+    const [items, setItems] = useState([]),
+        [left, setLeft] = useState([]),
+        [right, setRight] = useState([]);
+    const [first, setFirst] = useState(''),
+        [second, setSecond] = useState(''),
+        [val, setVal] = useState('');
+    const [query, setQuery] = useState(''),
+        [error, setError] = useState(''),
+        [success, setSuccess] = useState(''),
+        [busy, setBusy] = useState(false);
+    const path = isBrand ? '/admin/category-brands' : '/admin/attribute-values';
+    const leftKey = isBrand ? 'categoryId' : 'productId',
+        rightKey = isBrand ? 'brandId' : 'attributeId';
+    const load = () => api.get(path).then(r => setItems(r.data));
+    useEffect(() => {
+        let alive = true;
+        setItems([]);
+        setLeft([]);
+        setRight([]);
+        setFirst('');
+        setSecond('');
+        setVal('');
+        setQuery('');
+        setError('');
+        setSuccess('');
+        Promise.all([
+            api.get(path),
+            api.get('/admin/manage/' + (isBrand ? 'categories' : 'products')),
+            api.get('/admin/manage/' + (isBrand ? 'brands' : 'attributes'))
+        ]).then(([a, b, c]) => {
+            if (alive) {
+                setItems(a.data);
+                setLeft(b.data);
+                setRight(c.data);
+            }
+        }).catch(e => {
+            if (alive) setError(errorText(e));
+        });
+        return () => {
+            alive = false;
+        };
+    }, [type]);
+    const name = (arr, id) => arr.find(x => String(x.id) === String(id))?.name || `#${id} (không tìm thấy)`;
+    const shown = items.filter(x => [name(left, x[leftKey]), name(right, x[rightKey]), x.attributeValue].join(' ').toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')));
+    async function save(e) {
+        e.preventDefault();
+        setBusy(true);
+        setError('');
+        setSuccess('');
+        try {
+            await api.post(path, {
+                [leftKey]: Number(first),
+                [rightKey]: Number(second),
+                ...(!isBrand ? {
+                    attributeValue: val.trim()
+                } : {})
+            });
+            await load();
+            setSuccess('Đã lưu dữ liệu');
+        } catch (e) {
+            setError(errorText(e));
+        } finally {
             setBusy(false);
         }
     }
-    async function checkout(e) {
-        e.preventDefault();
-        if (submitLock.current || attempt || !totals || unavailable || !selected.length) return;
-        if (!form.province || !form.ward.trim() || !form.addressLine.trim()) {
-            setError('Vui lòng chọn tỉnh/thành, phường/xã và nhập địa chỉ cụ thể.');
-            return;
-        }
-        const {
-            ward,
-            addressLine,
-            ...fields
-        } = form;
-        const body = {
-            ...fields,
-            shippingAddress: [addressLine.trim(), ward.trim(), form.province].join(', '),
-            couponCode: form.couponCode || null,
-            cartItemIds: selected.map(i => i.id),
-            checkoutKey: crypto.randomUUID(),
-            expectedTotal: totals.total,
-            expectedQuantities: Object.fromEntries(selected.map(i => [i.id, i.quantity]))
-        };
+    async function remove(x) {
+        if (!(await confirmAction(isBrand ? 'Bỏ gán thương hiệu khỏi danh mục này?' : 'Xóa giá trị thuộc tính này?'))) return;
         try {
-            sessionStorage.setItem(attemptStorage, JSON.stringify(body));
-        } catch {
-            setError('Không thể lưu mã giao dịch an toàn trên trình duyệt.');
-            return;
-        }
-        setAttempt(body);
-        await submitAttempt(body);
-    }
-    if (attempt) return <div className="container section">
-        <div className="panel form-panel"><h2>Kiểm tra lần đặt hàng</h2><p>Đang xác nhận một lần đặt hàng đã gửi. Hệ thống sẽ sử dụng lại đúng mã giao dịch để không tạo trùng đơn.</p><Notice error={error} /><button className="btn primary" disabled={busy} onClick={() => submitAttempt(attempt)}>
-            {busy ? 'Đang kiểm tra…' : 'Thử lại / tìm đơn đã tạo'}
-        </button> <Link to="/orders">Xem lịch sử đơn hàng</Link></div>
-    </div>;
-    if (!selected.length) return <div className="container section">
-        <Notice error={error} />
-        <Empty text="Giỏ hàng trống, chưa thể thanh toán" />
-    </div>;
-    return <div className="container section">
-        <div className="page-heading">
-            <h1>Thanh toán</h1>
-            <p>Kiểm tra thông tin trước khi xác nhận đơn hàng</p>
-        </div>
-        <form className="checkout-layout" onSubmit={checkout}>
-            <div className="panel form-panel">
-                <h3><MapPin size={19} /> Thông tin nhận hàng</h3>
-                {addresses.length > 0 && <label>Chọn địa chỉ đã lưu<select defaultValue="" onChange={e => chooseAddress(e.target.value)}>
-                    <option value="">Nhập thủ công</option>
-                    {addresses.map(a => <option key={a.id} value={a.id}>{a.addressLine}, {a.province}</option>)}
-                </select></label>}
-                <label>Người nhận<input
-                    required
-                    value={form.recipientName}
-                    onChange={e => setForm({
-                        ...form,
-                        recipientName: e.target.value
-                    })}
-                /></label>
-                <label>Số điện thoại<input
-                    required
-                    type="tel"
-                    pattern="(0[35789][0-9]{8}|\+84[35789][0-9]{8})"
-                    value={form.recipientPhone}
-                    onChange={e => setForm({
-                        ...form,
-                        recipientPhone: e.target.value
-                    })}
-                /></label>
-                <ShippingAddress
-                    province={form.province}
-                    ward={form.ward}
-                    line={form.addressLine}
-                    onChange={v => setForm(f => ({
-                        ...f,
-                        province: v.province,
-                        ward: v.ward,
-                        addressLine: v.line
-                    }))}
-                />
-                <label>Ghi chú<textarea
-                    rows="2"
-                    value={form.customerNote}
-                    onChange={e => setForm({
-                        ...form,
-                        customerNote: e.target.value
-                    })}
-                /></label>
-                <label>Khung giờ nhận hàng mong muốn (không bắt buộc)
-                    <select value={form.deliveryWindow} onChange={e => setForm(f => ({ ...f, deliveryWindow: e.target.value }))}>
-                        <option value="">Linh hoạt</option><option value="MORNING">08:00–12:00</option><option value="AFTERNOON">12:00–17:00</option><option value="EVENING">17:00–20:00</option>
-                    </select><small className="muted">Cửa hàng sẽ cố gắng sắp xếp, khung giờ không phải cam kết.</small>
-                </label><h3>Phương thức thanh toán</h3>
-                <div className="pay-options">
-                    {[
-                        ['COD', 'Thanh toán khi nhận hàng (COD)'],
-                        ['BANK_TRANSFER', 'Chuyển khoản (demo)'],
-                        ['VNPAY', 'VNPay (mô phỏng)'],
-                        ['MOMO', 'MoMo (mô phỏng)']
-                    ].map(([value, label]) => <label key={value}>
-                        <input
-                            type="radio"
-                            checked={form.paymentMethod === value}
-                            onChange={() => setForm({
-                                ...form,
-                                paymentMethod: value
-                            })}
-                        />
-                        {label}
-                    </label>)}
-                </div>
-                {form.paymentMethod !== 'COD' && <p className="alert">
-                    Thanh toán mô phỏng: hàng được giữ trong 10 phút; giỏ chỉ cập nhật khi thanh toán thành công.
-                    Sau đó bạn vào chi tiết đơn để thanh toán thử, đổi phương thức hoặc thử lại. Không chuyển tiền thật.
-                </p>}
-            </div>
-            <aside className="panel order-summary">
-                <h3>Đơn hàng</h3>
-                {selected.map(i => <div key={i.id} className="summary-line">
-                    <span>{i.name} × {i.quantity}</span>
-                    <strong>
-                        {money(Number(i.price) * i.quantity)}
-                    </strong>
-                </div>)}
-                <div className="ms-checkout-coupon">
-                    <h4>Mã giảm giá hóa đơn</h4>
-                    <p className="muted small">Áp dụng sau ưu đãi của từng sản phẩm, theo điều kiện của mã.</p>
-                    <CheckoutVoucherPicker selectedIds={selectedIdString} province={form.province} selectedCode={form.couponCode} fingerprint={selectedFingerprint} onApply={code => { setBestMessage(''); setForm(f => ({...f, couponCode: code})); }} />
-                    <button type="button" className="btn outline small ms-best-coupon" onClick={chooseBestCoupon}>
-                        Chọn mã giảm nhiều nhất
-                    </button>
-                    {bestMessage && <p className="muted small" role="status">
-                        {bestMessage}
-                    </p>}
-                    <label htmlFor="checkout-coupon-code">Hoặc nhập mã bạn đã sở hữu
-                        <input
-                            id="checkout-coupon-code"
-                            autoComplete="off"
-                            placeholder="Nhập mã giảm giá"
-                            value={form.couponCode}
-                            onChange={e => {
-                                setBestMessage('');
-                                setForm(f => ({
-                                    ...f,
-                                    couponCode: e.target.value.trim().toUpperCase()
-                                }));
-                            }}
-                        />
-                    </label>
-                    <Link className="ms-wallet-redirect" to="/account/coupons">Xem và lưu mã giảm giá của tôi →</Link>
-                </div>
-                <hr />
-                <div className="summary-line">Tổng giá gốc <strong>
-                    {money(totals?.originalSubtotal ?? totals?.subtotal)}
-                </strong></div>
-                <div className="summary-line">Khuyến mãi sản phẩm <strong>−{money(totals?.promotionDiscount)}</strong></div>
-                <div className="summary-line">Tạm tính sau ưu đãi <strong>
-                    {money(totals?.subtotal)}
-                </strong></div>
-                <div className="summary-line">Voucher <strong>−{money(totals?.discount)}</strong></div>
-                <div className="summary-line">Vận chuyển <strong>
-                    {money(totals?.shippingFee)}
-                </strong></div>
-                {Number(totals?.loyaltyShippingDiscount || 0) > 0 && <p className="muted small">Đã giảm {money(totals.loyaltyShippingDiscount)} phí vận chuyển theo hạng thành viên.</p>}
-                <div className="summary-line total">Tổng cộng <strong>
-                    {money(totals?.total)}
-                </strong></div>
-                {totals?.deliveryMinDays > 0 && <p className="muted">Dự kiến giao tới: {dateRange(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }), totals.deliveryMinDays, totals.deliveryMaxDays)}{totals.bulky ? ' · Có hàng cồng kềnh, phụ phí không được miễn' : ''}</p>}
-                {!form.province && <p className="muted">Chọn tỉnh/thành để tính phí giao hàng chính xác.</p>}
-                {totals && <p className="ms-saving">Bạn tiết kiệm {money(Number(totals.promotionDiscount || 0) + Number(totals.discount || 0))}</p>}
-                <Notice error={error} />
-                <button
-                    disabled={!totals || busy || unavailable || !form.province || !form.ward.trim() || !form.addressLine.trim()}
-                    className="btn primary full"
-                >
-                    {busy ? 'Đang xử lý...' : 'Đặt hàng ngay'}
-                </button>
-            </aside>
-        </form>
-    </div>;
-}
-export function Account({
-                            section = "profile"
-                        } = {}) {
-    const {
-            user,
-            refresh
-        } = useAuth(),
-        [form, setForm] = useState({
-            fullName: user?.fullName || '',
-            phone: user?.phone || ''
-        }),
-        [addr, setAddr] = useState([]),
-        [a, setA] = useState({
-            recipientName: '',
-            recipientPhone: '',
-            province: 'TP. Hồ Chí Minh',
-            district: '',
-            ward: '',
-            addressLine: '',
-            isDefault: false
-        }),
-        [error, setError] = useState(''),
-        [success, setSuccess] = useState('');
-    const [editAddress, setEditAddress] = useState(null),
-        [addressBusy, setAddressBusy] = useState(false);
-    const load = () => api.get('/auth/addresses').then(r => setAddr(r.data));
-    useEffect(() => {
-        if (section === 'addresses') load().catch(e => setError(errorText(e)));
-    }, [section]);
-    const save = async e => {
-        e.preventDefault();
-        try {
-            await api.put('/auth/me', form);
-            await refresh();
-            setSuccess('Đã cập nhật hồ sơ');
-        } catch (e) {
-            setError(errorText(e));
-        }
-    };
-    const saveAddr = async e => {
-        e.preventDefault();
-        try {
-            if (addressBusy) return;
-            if (!canonicalProvince(a.province) || !a.ward.trim()) {
-                setError('Chọn tỉnh/thành và phường/xã hiện hành.');
-                return;
-            }
-            setAddressBusy(true);
-            setError('');
-            setSuccess('');
-            if (editAddress) await api.put('/auth/addresses/' + editAddress, a); else await api.post('/auth/addresses', a);
-            await load();
-            setEditAddress(null);
-            setA({
-                recipientName: '',
-                recipientPhone: '',
-                province: 'TP. Hồ Chí Minh',
-                district: '',
-                ward: '',
-                addressLine: '',
-                isDefault: false
+            await api.delete(path, {
+                params: {
+                    [leftKey]: x[leftKey],
+                    [rightKey]: x[rightKey]
+                }
             });
-            setSuccess('Đã lưu địa chỉ');
-        } catch (e) {
-            setError(errorText(e));
-        } finally {
-            setAddressBusy(false);
-        }
-    };
-    return <div className="ms-account-profile">
-        <Notice error={error} success={success} />
-        {section === 'profile' && user.role === 'CUSTOMER' && <AccountOverview />}
-        {section === 'profile' && <form className="panel form-panel" onSubmit={save}>
-            <h3><UserRound /> Thông tin cá nhân</h3>
-            <label>Tên tài khoản<input disabled value={user.username} /></label>
-            <label>Email<input disabled value={user.email} /></label>
-            <label>Họ và tên<input
-                value={form.fullName}
-                onChange={e => setForm({
-                    ...form,
-                    fullName: e.target.value
-                })}
-            /></label>
-            <label>Số điện thoại<input
-                value={form.phone}
-                onChange={e => setForm({
-                    ...form,
-                    phone: e.target.value
-                })}
-            /></label>
-            <button className="btn primary">Lưu thông tin</button>
-        </form>}
-        {section === 'addresses' && <div className="panel form-panel">
-            <h3><MapPin /> Địa chỉ nhận hàng</h3>
-            {addr.map(x => <div className="saved-address" key={x.id}>
-                <b>
-                    {x.recipientName}
-                </b>
-                <p>{x.addressLine}, {x.ward}, {x.district}, {x.province}</p>
-                <div className="table-actions">
-                    <button
-                        type="button"
-                        className="btn outline small"
-                        onClick={() => {
-                            setEditAddress(x.id);
-                            setA({
-                                recipientName: x.recipientName || '',
-                                recipientPhone: x.recipientPhone || '',
-                                province: x.province || '',
-                                district: x.district || '',
-                                ward: x.ward || '',
-                                addressLine: x.addressLine || '',
-                                isDefault: !!x.isDefault
-                            });
-                            setError('');
-                            setSuccess('');
-                        }}
-                    >Chỉnh sửa</button>
-                    <button
-                        type="button"
-                        disabled={addressBusy}
-                        className="text-link"
-                        onClick={async () => {
-                            try {
-                                await api.delete('/auth/addresses/' + x.id);
-                                if (editAddress === x.id) {
-                                    setEditAddress(null);
-                                    setA({
-                                        recipientName: '',
-                                        recipientPhone: '',
-                                        province: 'TP. Hồ Chí Minh',
-                                        district: '',
-                                        ward: '',
-                                        addressLine: '',
-                                        isDefault: false
-                                    });
-                                }
-                                await load();
-                            } catch (e) {
-                                setError(errorText(e));
-                            }
-                        }}
-                    >Xóa</button>
-                </div>
-            </div>)}
-            <form onSubmit={saveAddr}>
-                <h4>
-                    {editAddress ? 'Chỉnh sửa địa chỉ' : 'Thêm địa chỉ mới'}
-                </h4>
-                {[['recipientName', 'Người nhận'], ['recipientPhone', 'Điện thoại']].map(([key, label]) => <label key={key}>
-                    {label}
-                    <input
-                        required={['recipientName', 'recipientPhone', 'province', 'addressLine'].includes(key)}
-                        value={a[key]}
-                        onChange={e => setA({
-                            ...a,
-                            [key]: e.target.value
-                        })}
-                    />
-                </label>)}
-                {a.district && <p className="muted">Địa chỉ cũ: {a.district}. Kiểm tra phường/xã mới trước khi lưu.</p>}
-                <ShippingAddress
-                    province={a.province}
-                    ward={a.ward}
-                    line={a.addressLine}
-                    onChange={v => setA(old => ({
-                        ...old,
-                        province: v.province,
-                        ward: v.ward,
-                        addressLine: v.line,
-                        district: ''
-                    }))}
-                />
-                <button className="btn primary" disabled={addressBusy}>
-                    {addressBusy ? 'Đang lưu…' : editAddress ? 'Lưu thay đổi' : '+ Thêm địa chỉ'}
-                </button>
-                {editAddress && <button
-                    type="button"
-                    className="btn outline"
-                    onClick={() => {
-                        setEditAddress(null);
-                        setA({
-                            recipientName: '',
-                            recipientPhone: '',
-                            province: 'TP. Hồ Chí Minh',
-                            district: '',
-                            ward: '',
-                            addressLine: '',
-                            isDefault: false
-                        });
-                    }}
-                >Hủy chỉnh sửa</button>}
-            </form>
-        </div>}
-    </div>;
-}
-function CustomerNotifications() {
-    const [items, setItems] = useState([]);
-    const [visibleCount, setVisibleCount] = useState(NOTIFICATION_PAGE_SIZE);
-    const [unread, setUnread] = useState(0),
-        [reading, setReading] = useState(false);
-    const [error, setError] = useState('');
-    useEffect(() => {
-        const load = () => api.get('/notifications/summary').then(r => {
-            setItems(r.data.items || []);
-            setUnread(r.data.unread || 0);
-        }).catch(e => setError(errorText(e)));
-        load();
-        window.addEventListener('musicstore:notifications-read', load);
-        return () => window.removeEventListener('musicstore:notifications-read', load);
-    }, []);
-    async function read(id) {
-        try {
-            await api.put(`/notifications/${id}/read`);
-            setItems(list => list.map(n => n.id === id ? {
-                ...n,
-                read_at: new Date().toISOString()
-            } : n));
-            window.dispatchEvent(new Event('musicstore:notifications-read'));
-            window.dispatchEvent(new Event('musicstore:notifications-refresh'));
+            await load();
+            setSuccess('Đã xóa liên kết');
         } catch (e) {
             setError(errorText(e));
         }
     }
-    return <div className="panel ms-notifications">
-        <div className="section-title">
-            <h3>Thông báo đơn hàng {unread > 0 && `(${unread} chưa đọc)`}</h3>
-            <Link className="text-link" to="/notifications">Trung tâm thông báo</Link>
-            <button
-                type="button"
-                className="btn outline small"
-                disabled={!unread || reading}
-                onClick={async () => {
-                    setReading(true);
-                    try {
-                        await api.post('/notifications/read-all');
-                        window.dispatchEvent(new Event('musicstore:notifications-read'));
-                        window.dispatchEvent(new Event('musicstore:notifications-refresh'));
-                    } catch (e) {
-                        setError(errorText(e));
-                    } finally {
-                        setReading(false);
-                    }
-                }}
-            >
-                {reading ? 'Đang cập nhật…' : 'Đọc tất cả'}
+    return <div>
+        <h2>
+            {isBrand ? 'Gán thương hiệu cho danh mục' : 'Giá trị thuộc tính sản phẩm'}
+        </h2>
+        <p className="muted">Chọn theo tên thay vì nhập ID. Bấm Sửa trên dòng dữ liệu để cập nhật.</p>
+        <Notice error={error} success={success} />
+        <form className="panel compact-form" onSubmit={save}>
+            <label>
+                {isBrand ? 'Danh mục' : 'Sản phẩm'}
+                <select required value={first} onChange={e => setFirst(e.target.value)}>
+                    <option value="">Chọn {isBrand ? 'danh mục' : 'sản phẩm'}</option>
+                    {left.map(x => <option key={x.id} value={x.id}>
+                        {x.name}
+                        {x.skuCode ? ' · ' + x.skuCode : ''}
+                    </option>)}
+                </select>
+            </label>
+            <label>
+                {isBrand ? 'Thương hiệu' : 'Thuộc tính'}
+                <select required value={second} onChange={e => setSecond(e.target.value)}>
+                    <option value="">Chọn {isBrand ? 'thương hiệu' : 'thuộc tính'}</option>
+                    {right.map(x => <option key={x.id} value={x.id}>
+                        {x.name}
+                        {x.unit ? ' (' + x.unit + ')' : ''}
+                    </option>)}
+                </select>
+            </label>
+            {!isBrand && <label>Giá trị<input
+                required
+                maxLength={250}
+                value={val}
+                onChange={e => setVal(e.target.value)}
+            /></label>}
+            <button disabled={busy} className="btn primary">
+                {busy ? 'Đang lưu...' : 'Thêm / cập nhật'}
             </button>
-        </div>
-        <Notice error={error} />
-        {items.length === 0 ? <p className="muted small">Chưa có thông báo mới.</p> : items.slice(0, visibleCount).map(n => <div key={n.id} className={`ms-notification ${n.read_at ? '' : 'unread'}`}>
-            <div>
-                <strong>
-                    {n.title}
-                </strong>
-                <p>
-                    {n.message}
-                </p>
-                <small>
-                    {dateText(n.created_at)}
-                </small>
-            </div>
-            {!n.read_at && <button className="btn outline small" onClick={() => read(n.id)}>Đã đọc</button>}
-        </div>)}
-        {items.length > NOTIFICATION_PAGE_SIZE && <div
-            style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 8,
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginTop: 12
-            }}
-        >
-            <small className="muted" aria-live="polite">Đang hiển thị {Math.min(visibleCount, items.length)}/{items.length} thông báo</small>
-            {visibleCount < items.length && <button
-                type="button"
-                className="btn outline small"
-                onClick={() => setVisibleCount(count => Math.min(count + NOTIFICATION_PAGE_SIZE, items.length))}
-            >Xem thêm</button>}
-            {visibleCount > NOTIFICATION_PAGE_SIZE && <button
-                type="button"
-                className="btn outline small"
-                onClick={() => setVisibleCount(NOTIFICATION_PAGE_SIZE)}
-            >Thu gọn</button>}
-        </div>}
-    </div>;
-}
-const orderTabs = [
-    ['', 'Tất cả'],
-    ['processing', 'Chờ xử lý'],
-    ['ready', 'Chờ giao'],
-    ['shipping', 'Đang giao'],
-    ['delivered', 'Đã giao'],
-    ['completed', 'Hoàn tất'],
-    ['cancelled', 'Đã hủy'],
-    ['refunded', 'Đã hoàn tiền'],
-    ['partial', 'Hoàn tiền một phần'],
-    ['expired', 'Hết hạn thanh toán']
-];
-function orderState(o) {
-    return orderDisplay(o);
-}
-function OrderPhoto({
-                        p
-                    }) {
-    if (!p) return <div className="ms-order-thumb">
-        <Package size={22} />
-    </div>;
-    const src = mediaForProduct(p).main;
-    return <img
-        className="ms-order-thumb"
-        src={src}
-        alt={p.name}
-        {...photoAttributes(src)}
-        onError={e => repairPhotoError(e, p)}
-    />;
-}
-export function Orders() {
-    const [rows, setRows] = useState([]),
-        [error, setError] = useState(''),
-        [loading, setLoading] = useState(true),
-        [status, setStatus] = useState(''),
-        [keyword, setKeyword] = useState(''),
-        [from, setFrom] = useState(''),
-        [to, setTo] = useState(''),
-        [page, setPage] = useState(0),
-        [totalPages, setTotalPages] = useState(0),
-        [total, setTotal] = useState(0),
-        [buying, setBuying] = useState(null);
-    const {
-            reload
-        } = useCart(),
-        nav = useNavigate();
-    useEffect(() => {
-        const ac = new AbortController();
-        setLoading(true);
-        setError('');
-        const timer = setTimeout(() => api.get('/orders/cards', {
-            params: {
-                page,
-                size: 10,
-                status,
-                q: keyword,
-                from: from || undefined,
-                to: to || undefined
-            },
-            signal: ac.signal
-        }).then(r => {
-            if (!ac.signal.aborted) {
-                setRows(r.data.items || []);
-                setTotalPages(r.data.totalPages || 0);
-                setTotal(r.data.total || 0);
-                if (page > 0 && page >= r.data.totalPages) setPage(Math.max(0, r.data.totalPages - 1));
-            }
-        }).catch(e => {
-            if (!ac.signal.aborted) {
-                setError(errorText(e));
-                setRows([]);
-            }
-        }).finally(() => {
-            if (!ac.signal.aborted) setLoading(false);
-        }), 300);
-        return () => {
-            clearTimeout(timer);
-            ac.abort();
-        };
-    }, [page, status, keyword, from, to]);
-    const filtered = rows;
-    async function again(id) {
-        if (buying) return;
-        setBuying(id);
-        setError('');
-        try {
-            await api.post(`/orders/${id}/buy-again`);
-            await reload();
-            nav('/cart');
-        } catch (e) {
-            setError(errorText(e));
-        } finally {
-            setBuying(null);
-        }
-    }
-    return <div className="container section ms-order-history">
-        <div className="page-heading">
-            <h1>Đơn hàng đã mua</h1>
-            <p>Quản lý đơn hàng và theo dõi tiến độ giao hàng.</p>
-        </div>
-        <Notice error={error} />
-        <CustomerNotifications />
-        <div className="panel ms-order-search">
-            <div className="ms-order-tabs" role="group" aria-label="Trạng thái đơn">
-                {orderTabs.map(([k, label]) => <button
-                    key={k}
-                    className={status === k ? 'active' : ''}
-                    aria-pressed={status === k}
-                    onClick={() => {
-                        setStatus(k);
-                        setPage(0);
-                    }}
-                >
-                    {label}
-                </button>)}
-            </div>
-            <input
-                value={keyword}
-                onChange={e => {
-                    setKeyword(e.target.value);
-                    setPage(0);
-                }}
-                placeholder="Tìm mã đơn hàng, tên nhạc cụ hoặc SKU…"
-                aria-label="Tìm đơn hàng"
-            />
-            <div className="ms-order-date">
-                <label>Từ ngày<input
-                    type="date"
-                    value={from}
-                    onChange={e => {
-                        setFrom(e.target.value);
-                        setPage(0);
-                    }}
-                /></label>
-                <label>Đến ngày<input
-                    type="date"
-                    min={from || undefined}
-                    value={to}
-                    onChange={e => {
-                        setTo(e.target.value);
-                        setPage(0);
-                    }}
-                /></label>
-                <button
-                    type="button"
-                    className="btn outline small"
-                    onClick={() => {
-                        setStatus('');
-                        setKeyword('');
-                        setFrom('');
-                        setTo('');
-                        setPage(0);
-                    }}
-                >Xóa lọc</button>
-            </div>
-        </div>
-        {loading ? <Loading /> : !filtered.length ? <div className="panel form-panel">Không có đơn hàng phù hợp.</div> : filtered.map(({
-                                                                                                                                           order: o,
-                                                                                                                                           items,
-                                                                                                                                           productMediaByItem: media
-                                                                                                                                       }) => <article className="panel ms-order-card" key={o.id}>
-            <header>
-                <div>
-                    <strong>
-                        {o.orderCode}
-                    </strong>
-                    <small>
-                        {dateText(o.createdAt)}
-                    </small>
-                </div>
-                <span className="status">
-            {orderState(o)}
-          </span>
-            </header>
-            {items.map(i => <div className="ms-order-product" key={i.id}>
-                <OrderPhoto p={media?.[i.id]} />
-                <div>
-                    {media?.[i.id] ? <Link to={`/product/${media[i.id].id}`}>
-                        <strong>
-                            {i.productName}
-                        </strong>
-                    </Link> : <strong>
-                        {i.productName}
-                    </strong>}
-                    <small>{i.sku} · SL {i.quantity}{i.refundedQuantity > 0 ? ` · Đã hoàn ${i.refundedQuantity}` : ''}</small>
-                </div>
-                <b>
-                    {money(i.lineTotal)}
-                </b>
-            </div>)}
-            <footer>
-                <div>
-                    <small>Tổng tiền</small>
-                    <strong className="price">
-                        {money(o.totalAmount)}
-                    </strong>
-                    {Number(o.refundedAmount) > 0 && <small>Đã hoàn: {money(o.refundedAmount)}</small>}
-                </div>
-                <div className="table-actions">
-                    <Link className="btn outline small" to={`/orders/${o.id}`}>Xem chi tiết</Link>
-                    <InvoiceButton order={o} />
-                    {o.status === 'DELIVERED' && items.some(i => i.quantity > i.refundedQuantity) && <Link className="btn outline small" to={`/orders/${o.id}?review=1`}>Đánh giá</Link>}
-                    {o.status === 'DELIVERED' && o.finalizedAt && <button className="btn primary small" disabled={buying !== null} onClick={() => again(o.id)}>Mua lại</button>}
-                </div>
-            </footer>
-        </article>)}
-        <div className="table-actions ms-customer-pagination">
-            <button
-                className="btn outline"
-                disabled={loading || page === 0}
-                onClick={() => setPage(p => p - 1)}
-            >Trang trước</button>
-            <span>
-        {total ? `Trang ${page + 1}/${totalPages} · ${total} đơn hàng` : '0 đơn hàng'}
-      </span>
-            <button
-                className="btn outline"
-                disabled={loading || page + 1 >= totalPages}
-                onClick={() => setPage(p => p + 1)}
-            >Trang sau</button>
-        </div>
-    </div>;
-}
-export function OrderDetail() {
-    const [params] = useSearchParams();
-    const [ownReviews, setOwnReviews] = useState({}),
-        [openReview, setOpenReview] = useState(null);
-    const {
-            id
-        } = useParams(),
-        [data, setData] = useState(null),
-        [error, setError] = useState(''),
-        [success, setSuccess] = useState(''),
-        [rating, setRating] = useState({}),
-        [content, setContent] = useState({}),
-        [paymentMethod, setPaymentMethod] = useState('VNPAY'),
-        [paymentBusy, setPaymentBusy] = useState(false),
-        [clock, setClock] = useState(Date.now()),
-        [clockOffset, setClockOffset] = useState(0),
-        [reviewPhotos, setReviewPhotos] = useState({}),
-        [reviewBusy, setReviewBusy] = useState(false),
-        [cancelReason, setCancelReason] = useState(''),
-        [cancelBusy, setCancelBusy] = useState(false),
-        [receiptBusy, setReceiptBusy] = useState(false),
-        {
-            reload: reloadCart
-        } = useCart(),
-        nav = useNavigate();
-    const load = () => api.get(`/orders/${id}`).then(r => {
-        setData(r.data);
-        setClockOffset((r.data.serverNow || Date.now()) - Date.now());
-        if (['VNPAY', 'MOMO', 'BANK_TRANSFER'].includes(r.data.order?.paymentMethod)) setPaymentMethod(r.data.order.paymentMethod);
-    }).catch(e => setError(errorText(e)));
-    const loadOwnReviews = () => api.get(`/reviews/mine/order/${id}`).then(r => setOwnReviews(Object.fromEntries((r.data || []).map(x => [x.orderItemId, x])))).catch(() => { });
-    useEffect(() => {
-        setOpenReview(null);
-        setOwnReviews({});
-        load();
-        loadOwnReviews();
-        const refresh = () => load();
-        window.addEventListener('musicstore:order-refresh', refresh);
-        return () => window.removeEventListener('musicstore:order-refresh', refresh);
-    }, [id]);
-    useEffect(() => {
-        if (data && params.get('review') === '1') document.getElementById('ms-order-items')?.scrollIntoView({
-            block: 'start',
-            behavior: 'smooth'
-        });
-    }, [data?.order?.id, params]);
-    useEffect(() => {
-        const timer = setInterval(() => setClock(Date.now()), 1000);
-        return () => clearInterval(timer);
-    }, []);
-    const cancellationPending = data?.order?.status === 'CANCEL_REQUESTED';
-    useEffect(() => {
-        if (!cancellationPending) return undefined;
-        const timer = window.setInterval(load, 10000);
-        return () => window.clearInterval(timer);
-    }, [id, cancellationPending]);
-    const deadline = data?.paymentExpiresAt;
-    const remaining = Math.max(0, Math.ceil((deadline - clock - clockOffset) / 1000));
-    const waiting = data && ['PENDING', 'INFO_INVALID'].includes(data.order.status) && data.order.paymentMethod !== 'COD' && !data.payments.some(p => ['PAID', 'REFUND_PENDING', 'REFUNDED'].includes(p.status));
-    useEffect(() => {
-        if (!waiting || !deadline || remaining > 0) return;
-        const timer = setInterval(load, 3000);
-        load();
-        return () => clearInterval(timer);
-    }, [waiting, deadline, remaining === 0, id]);
-    const awaitingFinalize = data?.order?.status === 'DELIVERED' && !data.order.finalizedAt && (!data.order.complaintAt || data.order.complaintResolvedAt) && data.complaintDeadlineAt && clock + clockOffset >= data.complaintDeadlineAt;
-    useEffect(() => {
-        if (!awaitingFinalize) return;
-        const timer = setInterval(load, 5000);
-        load();
-        return () => clearInterval(timer);
-    }, [Boolean(awaitingFinalize), id]);
-    async function review(line) {
-        if (reviewBusy) return;
-        setReviewBusy(true);
-        setError('');
-        try {
-            const form = new FormData();
-            form.append('orderItemId', line.id);
-            form.append('rating', rating[line.id] || 5);
-            form.append('content', content[line.id] || '');
-            if (reviewPhotos[line.id]) form.append('image', reviewPhotos[line.id]);
-            await api.post('/reviews', form);
-            setSuccess('Đã gửi đánh giá');
-            setOpenReview(null);
-            setReviewPhotos(x => ({
-                ...x,
-                [line.id]: null
-            }));
-            await loadOwnReviews();
-            load();
-        } catch (e) {
-            setError(errorText(e));
-        } finally {
-            setReviewBusy(false);
-        }
-    }
-    async function paymentAction(url, payload, message) {
-        if (remaining <= 0) {
-            setError("Đã hết thời gian thanh toán");
-            return;
-        }
-        setPaymentBusy(true);
-        setError('');
-        setSuccess('');
-        try {
-            await api.post(`/orders/${id}/payment/${url}`, payload || {});
-            await reloadCart();
-            await load();
-            setSuccess(message);
-            if (url === 'demo-success') nav(`/order-confirmation/${id}`, {
-                replace: true
-            });
-        } catch (e) {
-            setError(errorText(e));
-        } finally {
-            setPaymentBusy(false);
-        }
-    }
-    async function cancel() {
-        if (cancelReason.trim().length < MIN_CANCEL_REASON_LENGTH) {
-            setError(`Vui lòng nhập lý do hủy ít nhất ${MIN_CANCEL_REASON_LENGTH} ký tự.`);
-            return;
-        }
-        if (!confirm('Xác nhận gửi yêu cầu hủy đơn với lý do đã nhập?')) return;
-        setCancelBusy(true);
-        try {
-            await api.post(`/orders/${id}/cancel`, {
-                reason: cancelReason.trim()
-            });
-            setSuccess('Đã ghi nhận lý do và cập nhật yêu cầu hủy.');
-            setCancelReason('');
-            await load();
-        } catch (e) {
-            setError(errorText(e));
-        } finally {
-            setCancelBusy(false);
-        }
-    }
-    async function confirmReceived() {
-        if (receiptBusy || !data?.order) return;
-        const o = data.order;
-        if (o.status !== 'DELIVERED' || o.finalizedAt || o.complaintAt && !o.complaintResolvedAt) return;
-        const afterComplaint = Boolean(o.complaintAt && o.complaintResolvedAt);
-        if (!confirm(afterComplaint ? 'Xác nhận hoàn tất đơn hàng sau khi xử lý khiếu nại? Thao tác này kết thúc thời hạn khiếu nại của đơn; quyền bảo hành vẫn theo chính sách hiện có.' : 'Xác nhận đã nhận đủ hàng? Đơn sẽ hoàn tất và kết thúc thời hạn khiếu nại.')) return;
-        setReceiptBusy(true);
-        setError('');
-        setSuccess('');
-        try {
-            const {
-                data: updated
-            } = await api.post(`/orders/${id}/confirm-received`);
-            const resolved = Boolean(updated.order?.complaintAt && updated.order?.complaintResolvedAt);
-            setSuccess(resolved ? 'Đã hoàn tất đơn hàng sau khi xử lý khiếu nại. Cảm ơn bạn!' : 'Đã xác nhận nhận hàng. Cảm ơn bạn!');
-            setData(updated);
-            await load();
-            window.dispatchEvent(new Event('musicstore:notifications-refresh'));
-        } catch (e) {
-            setError(errorText(e));
-            await load();
-        } finally {
-            setReceiptBusy(false);
-        }
-    }
-    if (!data) return <div className="container section">
-        <Notice error={error} />
-        <Loading />
-    </div>;
-    const {
-        order,
-        items,
-        payments,
-        timeline
-    } = data;
-    const afterComplaint = Boolean(order.complaintAt && order.complaintResolvedAt);
-    const paid = payments.some(p => p.status === 'PAID' || p.status === 'REFUND_PENDING' || p.status === 'REFUNDED');
-    const paymentPending = payments.some(p => p.status === 'PENDING');
-    const onlineWaiting = ['PENDING', 'INFO_INVALID'].includes(order.status) && order.paymentMethod !== 'COD' && !paid;
-    const canCancel = ['CONFIRMED', 'PREPARING'].includes(order.status);
-    return <div className="container section">
-        <Link to="/orders">← Quay lại đơn hàng</Link>
-        <div className="section-title">
-            <div>
-                <h1>Đơn hàng {order.orderCode}</h1>
-                <span className="status">
-          {orderState(order)}
-        </span>
-            </div>
-            <div>
-                <strong className="detail-price">
-                    {money(order.totalAmount)}
-                </strong>
-                <div>
-                    <InvoiceButton order={order} />
-                </div>
-            </div>
-        </div>
-        <Notice error={error} success={success} />
-        <div className="two-panels">
-            <div className="panel form-panel">
-                <h3 id="ms-order-items"><ShoppingBag /> Danh sách sản phẩm</h3>
-                {items.map(i => {
-                    const previous = ownReviews[i.id],
-                        canReview = order.status === 'DELIVERED' && i.quantity > Number(i.refundedQuantity || 0);
-                    const media = data.productMediaByItem?.[i.id];
-                    return <article className="ms-order-detail-item" key={i.id}>
-                        <div className="ms-order-product">
-                            <OrderPhoto p={media} />
-                            <div>
-                                <b>
-                                    {data.productIdsByItem?.[i.id] ? <Link to={`/product/${data.productIdsByItem[i.id]}`}>{i.productName} ↗</Link> : i.productName}
-                                </b>
-                                <small>{i.sku} · Số lượng: {i.quantity}</small>
-                                {i.refundedQuantity > 0 && <small>Đã hoàn {i.refundedQuantity} sản phẩm · {money(i.refundedAmount)}</small>}
-                            </div>
-                            <b>
-                                {money(i.lineTotal)}
-                            </b>
-                        </div>
-                        {canReview && <div className="ms-order-review-action">
-                            {previous && <span className="muted small">{previous.isVisible === false ? 'Đánh giá đang ẩn' : 'Đã đánh giá'} · {previous.rating} ★</span>}
-                            <button
-                                type="button"
-                                className="btn outline small"
-                                onClick={() => {
-                                    setOpenReview(openReview === i.id ? null : i.id);
-                                    setRating(x => ({
-                                        ...x,
-                                        [i.id]: previous?.rating || 5
-                                    }));
-                                    setContent(x => ({
-                                        ...x,
-                                        [i.id]: previous?.content || ''
-                                    }));
-                                    setReviewPhotos(x => ({
-                                        ...x,
-                                        [i.id]: null
-                                    }));
-                                }}
-                            >
-                                {openReview === i.id ? 'Thu gọn' : previous ? 'Sửa đánh giá' : 'Viết đánh giá'}
-                            </button>
-                            {previous && data.productIdsByItem?.[i.id] && <Link className="text-link" to={`/product/${data.productIdsByItem[i.id]}?tab=reviews`}>Xem đánh giá</Link>}
-                        </div>}
-                        {canReview && openReview === i.id && <div className="ms-order-review-editor">
-                            <label>Chấm điểm</label>
-                            <div className="ms-order-stars" role="group" aria-label="Chấm sao">{[1, 2, 3, 4, 5].map(v => <button
-                                key={v}
-                                type="button"
-                                aria-label={`${v} sao`}
-                                aria-pressed={(rating[i.id] || 5) === v}
-                                onClick={() => setRating(x => ({
-                                    ...x,
-                                    [i.id]: v
-                                }))}
-                            >
-                                <Star size={26} fill={v <= (rating[i.id] || 5) ? 'currentColor' : 'none'} />
-                            </button>)} <strong>{rating[i.id] || 5}/5</strong></div>
-                            <label>Nhận xét<textarea
-                                rows={4}
-                                maxLength={1500}
-                                value={content[i.id] || ''}
-                                onChange={e => setContent(x => ({
-                                    ...x,
-                                    [i.id]: e.target.value
-                                }))}
-                                placeholder="Chia sẻ trải nghiệm sử dụng nhạc cụ…"
-                            /></label>
-                            <label>Chọn ảnh đánh giá (Không bắt buộc)<input
-                                type="file"
-                                accept="image/jpeg,image/png"
-                                onChange={e => {
-                                    const file = e.target.files?.[0];
-                                    if (file && (file.size > 1048576 || !['image/jpeg', 'image/png'].includes(file.type))) {
-                                        setError('Chọn ảnh JPG/PNG tối đa 1 MB');
-                                        e.target.value = '';
-                                        setReviewPhotos(x => ({
-                                            ...x,
-                                            [i.id]: null
-                                        }));
-                                        return;
-                                    }
-                                    setReviewPhotos(x => ({
-                                        ...x,
-                                        [i.id]: file || null
-                                    }));
-                                }}
-                            /></label>
-                            <small className="muted">
-                                {reviewPhotos[i.id]?.name || 'JPG/PNG, tối đa 1 MB'}
-                            </small>
-                            <button
-                                type="button"
-                                className="btn primary"
-                                disabled={reviewBusy}
-                                onClick={() => review(i)}
-                            >
-                                {reviewBusy ? 'Đang gửi…' : 'Gửi đánh giá'}
-                            </button>
-                        </div>}
-                    </article>;
-                })}
-                {Number(order.refundedAmount) > 0 && <div className="alert">Đã hoàn tiền mô phỏng: {money(order.refundedAmount)} · Còn lại: {money(Number(order.totalAmount) - Number(order.refundedAmount))}</div>}
-                <hr />
-                <p><b>Người nhận: </b>{order.recipientName} - {order.recipientPhone}</p>
-                <p>
-                    <b>Địa chỉ: </b>
-                    {order.shippingAddress}
-                </p>
-                <p><b>Phương thức: </b>{order.paymentMethod} ({payments[0]?.status || 'PENDING'})</p>
-                {canCancel && <div className="ms-cancel-order-box">
-                    <label>Lý do hủy đơn (bắt buộc)<textarea
-                        rows={2}
-                        maxLength={500}
-                        placeholder={`Nhập ít nhất ${MIN_CANCEL_REASON_LENGTH} ký tự (ví dụ: Cần đổi địa chỉ giao hàng).`}
-                        aria-describedby="cancel-reason-hint"
-                        value={cancelReason}
-                        onChange={e => setCancelReason(e.target.value)}
-                    />
-                        <small
-                            id="cancel-reason-hint"
-                            className="muted"
-                            style={{
-                                display: 'block',
-                                marginTop: 6,
-                                fontWeight: 400
-                            }}
-                        >Tối thiểu {MIN_CANCEL_REASON_LENGTH} ký tự (không tính khoảng trắng ở đầu và cuối) · {cancelReason.trim().length}/500</small>
-                    </label>
-                    <button
-                        type="button"
-                        disabled={cancelBusy || cancelReason.trim().length < MIN_CANCEL_REASON_LENGTH}
-                        className="btn outline danger"
-                        onClick={cancel}
-                    >
-                        {paid ? 'Gửi yêu cầu hủy / hoàn tiền' : 'Gửi yêu cầu hủy đơn'}
-                    </button>
-                    <p className="muted small">Yêu cầu sẽ được nhân viên xét duyệt. Đơn chỉ bị hủy khi được đồng ý; nếu từ chối, đơn tiếp tục ở trạng thái trước đó.</p>
-                </div>}
-                {order.status === 'DELIVERED' && <div className="ms-receipt-confirm">
-                    {order.finalizedAt ? <p className="alert">✓ Đơn đã hoàn tất vào {dateText(order.finalizedAt)}. Đã kết thúc thời hạn khiếu nại.</p> : order.complaintAt && !order.complaintResolvedAt ? <p className="alert">Khiếu nại đang xử lý: {order.complaintReason}</p> : <>
-                        {afterComplaint && <p className="muted small">Các khiếu nại của đơn đã được xử lý. Bạn có thể hoàn tất đơn hàng nếu không còn vấn đề cần giải quyết.</p>}
+        </form>
+        <input
+            className="admin-search"
+            placeholder="Tìm theo tên hoặc giá trị"
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+        />
+        <p className="muted">{shown.length} bản ghi</p>
+        <div className="panel table-scroll">
+            <table>
+                <thead>
+                <tr>
+                    <th>
+                        {isBrand ? 'Danh mục' : 'Sản phẩm'}
+                    </th>
+                    <th>
+                        {isBrand ? 'Thương hiệu' : 'Thuộc tính'}
+                    </th>
+                    {!isBrand && <th>Giá trị</th>}
+                    <th>Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                {shown.map(x => <tr key={`${x[leftKey]}-${x[rightKey]}`}>
+                    <td>
+                        {name(left, x[leftKey])}
+                    </td>
+                    <td>
+                        {name(right, x[rightKey])}
+                    </td>
+                    {!isBrand && <td>
+                        {x.attributeValue}
+                    </td>}
+                    <td>
                         <button
-                            type="button"
-                            className="btn primary"
-                            disabled={receiptBusy}
-                            onClick={confirmReceived}
-                        >
-                            {receiptBusy ? 'Đang xử lý…' : afterComplaint ? 'Hoàn tất đơn hàng' : 'Tôi đã nhận đủ hàng'}
+                            className="btn outline small"
+                            onClick={() => {
+                                setFirst(String(x[leftKey]));
+                                setSecond(String(x[rightKey]));
+                                setVal(x.attributeValue || '');
+                            }}
+                        > {isBrand ? 'Chọn' : 'Sửa'}</button>
+                        <button className="btn outline small" onClick={() => remove(x)}>
+                            {isBrand ? 'Bỏ gán' : 'Xóa'}
                         </button>
-                    </>}
-                </div>}
-                {['DELIVERED', 'CANCELLED'].includes(order.status) && <CustomerCases
-                    key={order.id}
-                    order={order}
-                    items={items}
-                    deadline={data.complaintDeadlineAt}
-                    serverNow={clock + clockOffset}
-                    onChanged={load}
-                />}
-                {order.status === 'CANCEL_REQUESTED' && <div className="ms-cancellation-summary">
-                    <strong>Đang chờ xét duyệt hủy đơn</strong>
-                    <p>{order.cancelRequestOrigin === 'STAFF' ? 'Nhân viên đã đề nghị hủy, chờ trưởng nhóm hoặc Admin duyệt.' : 'Yêu cầu hủy của bạn đang chờ nhân viên xét duyệt.'}</p>
-                    {order.cancelRequestOrigin === 'CUSTOMER' && <p>Lý do: {order.cancelRequestReason || order.cancelReason}</p>}
-                </div>}
-                {order.status === 'CANCELLED' && order.cancelReason && <div className="ms-cancellation-summary">
-                    <strong>Lý do đơn bị hủy</strong><p>{order.cancelReason}</p>
-                    {['APPROVED', 'EXPIRED'].includes(order.cancelDecision) && order.cancelDecisionNote && <p>Kết quả: {order.cancelDecisionNote}</p>}
-                </div>}
-                {order.cancelDecision === 'REJECTED' && order.status !== 'CANCELLED' && <div className="ms-cancellation-summary">
-                    <strong>Yêu cầu hủy không được chấp nhận</strong>
-                    <p>{order.cancelDecisionNote}</p><p>Đơn hàng tiếp tục được xử lý.</p>
-                </div>}
-                {payments.some(p => p.status === 'REFUND_PENDING') && <p className="alert">Hoàn tiền đang chờ nhân viên đánh dấu xử lý (mô phỏng, không phát tiền thật).</p>}
-                {onlineWaiting && <div className="ms-pay-sim panel">
-                    <h3>Thanh toán trực tuyến (MÔ PHỎNG)</h3>
-                    <p className="alert" role="status">
-                        {remaining > 0 ? `Thời gian còn lại: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : "Hết hạn — đang cập nhật trạng thái hủy, giải phóng hàng và trả lượt voucher."}
-                    </p>
-                    <p className="muted small">Chỉ dùng để kiểm thử, không gửi tiền và không kết nối VNPay/MoMo thật.
-                        Hàng được giữ trong thời hạn thanh toán; giỏ hàng cập nhật khi thanh toán thành công.</p>
-                    {order.status === 'PENDING' && <>
-                        <label>Đổi phương thức
-                            <select value={paymentMethod} onChange={e => setPaymentMethod(e.target.value)}>
-                                {[['VNPAY', 'VNPay'], ['MOMO', 'MoMo'], ['BANK_TRANSFER', 'Chuyển khoản']].map(([v, title]) => <option key={v} value={v}>
-                                    {title}
-                                </option>)}
-                            </select>
-                        </label>
-                        <div className="table-actions">
-                            <button
-                                type="button"
-                                className="btn outline small"
-                                disabled={paymentBusy || remaining <= 0}
-                                onClick={() => paymentAction('change-method', {
-                                    method: paymentMethod
-                                }, 'Đã đổi phương thức.')}
-                            >
-                                Đổi phương thức</button>
-                            {!paymentPending && <button
-                                type="button"
-                                className="btn outline small"
-                                disabled={paymentBusy || remaining <= 0}
-                                onClick={() => paymentAction('retry', {}, 'Đã tạo lại giao dịch chờ thanh toán.')}
-                            >Thanh toán lại</button>}
-                            {paymentPending && <>
-                                <button
-                                    type="button"
-                                    className="btn primary small"
-                                    disabled={paymentBusy || remaining <= 0}
-                                    onClick={() => paymentAction('demo-success', {}, 'Thanh toán mô phỏng thành công.')}
-                                >Xác nhận thanh toán demo</button>
-                                <button
-                                    type="button"
-                                    className="btn outline small"
-                                    disabled={paymentBusy || remaining <= 0}
-                                    onClick={() => paymentAction('demo-failure', {}, 'Mô phỏng thất bại, bạn có thể thanh toán lại.')}
-                                >Mô phỏng thất bại</button>
-                            </>}
-                        </div>
-                    </>}
-                </div>}
-                {order.status === 'DELIVERED' && order.finalizedAt && <button
-                    type="button"
-                    className="btn primary"
-                    onClick={async () => {
-                        try {
-                            const {
-                                data
-                            } = await api.post(`/orders/${id}/buy-again`);
-                            await reloadCart();
-                            setSuccess(data.message || 'Đã đưa sản phẩm còn kinh doanh vào giỏ');
-                            nav('/cart');
-                        } catch (e) {
-                            setError(errorText(e));
-                        }
-                    }}
-                >Mua lại</button>}
-            </div>
-            <div className="panel form-panel">
-                <h3><Package /> Theo dõi đơn hàng</h3>
-                <DeliveryTracking order={order} delivery={data.delivery} />
-                <div className="timeline">
-                    {timeline.map(t => <div className="timeline-item" key={t.id}>
-                        <b>
-                            {t.newStatus === 'DELIVERED' ? t.oldStatus === 'DELIVERED' && /Khách đã xác nhận nhận đủ hàng|Hệ thống tự chốt đơn|Hoàn tất sau xử lý khiếu nại/i.test(t.note || '') ? 'Hoàn tất' : t.oldStatus === 'DELIVERED' ? 'Cập nhật sau giao hàng' : 'Giao thành công' : statusLabel(t.newStatus)}
-                        </b>
-                        <p>
-                            {t.note || 'Cập nhật trạng thái'}
-                        </p>
-                        <small>
-                            {dateText(t.changedAt)}
-                        </small>
-                    </div>)}
-                </div>
-            </div>
+                    </td>
+                </tr>)}
+                </tbody>
+            </table>
         </div>
     </div>;
-}
-export function Wishlist() {
-    return <WishlistPanel />;
-}
-export function Chat(props) {
-    return <CustomerSupportChat {...props} />;
 }
