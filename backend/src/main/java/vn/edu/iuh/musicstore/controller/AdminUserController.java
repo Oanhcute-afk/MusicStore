@@ -34,10 +34,10 @@ public class AdminUserController {
     public Object list(@RequestParam(required = false) String role, @RequestParam(required = false) String q) {
         String keyword = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return repo.findAll().stream()
-            .filter(u -> role == null || role.isBlank() || role.equals(u.getRole()))
-            .filter(u -> keyword.isEmpty() || StreamParts.matches(keyword, u.getFullName(), u.getPhone(),
-            u.getUsername(), u.getEmployeeCode(), u.getEmail()))
-            .map(AuthController::safe).toList();
+                .filter(u -> role == null || role.isBlank() || role.equals(u.getRole()))
+                .filter(u -> keyword.isEmpty() || StreamParts.matches(keyword, u.getFullName(), u.getPhone(),
+                        u.getUsername(), u.getEmployeeCode(), u.getEmail()))
+                .map(AuthController::safe).toList();
     }
 
     private static class StreamParts {
@@ -58,7 +58,7 @@ public class AdminUserController {
     }
 
     public record Form(String username, String email, String password, String fullName, String phone,
-        String employeeCode, String role, Boolean active) {}
+                       String employeeCode, String role, Boolean active) {}
 
     private String email(String value) {
         if (value == null || !value.trim().matches(EMAIL))
@@ -98,8 +98,9 @@ public class AdminUserController {
     @Transactional
     public Object create(@RequestBody Form f) {
         if (f.username() == null || f.username().trim().isBlank() || f.fullName() == null || f.fullName().trim().isBlank()
-            || f.password() == null || f.password().length() < 6)
-            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (6+ ký tự)");
+                || f.password() == null || f.password().length() < MIN_PASSWORD_LENGTH
+                || f.password().length() > MAX_PASSWORD_LENGTH)
+            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (8 đến 72 ký tự)");
         if (!ROLES.contains(f.role()))
             throw ErrorUtil.bad("Vai trò không hợp lệ");
         User u = new User();
@@ -127,7 +128,7 @@ public class AdminUserController {
         var before = audit.snapshot(u);
         boolean passwordReset = false;
         if (u.getId().equals(current.get().getId()) && (Boolean.FALSE.equals(f.active()) || f.role() != null
-            && !"ADMIN".equals(f.role())))
+                && !"ADMIN".equals(f.role())))
             throw ErrorUtil.bad("Admin không thể tự khóa hoặc hạ quyền tài khoản của mình");
         if (f.username() != null && !f.username().trim().isBlank())
             u.setUsername(f.username().trim());
