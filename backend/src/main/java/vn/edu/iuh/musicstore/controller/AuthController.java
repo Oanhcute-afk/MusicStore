@@ -206,7 +206,7 @@ public class AuthController {
 
     @GetMapping("/addresses")
     public Object addresses() {
-        return addresses.findAll().stream().filter(a -> a.getUserId().equals(current.get().getId())).toList();
+        return addresses.findByUserId(current.get().getId());
     }
 
     @PostMapping("/addresses")
