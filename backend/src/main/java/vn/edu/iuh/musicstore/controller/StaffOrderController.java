@@ -23,6 +23,7 @@ public class StaffOrderController {
 
     @GetMapping("/attention")
     public Object attention() {
+        // Fix logic: chỉ lấy đơn PENDING khi là COD hoặc đã thanh toán (PAID), tránh báo nhầm đơn thanh toán online chưa trả tiền
         return db.queryForList("SELECT o.id FROM orders o WHERE o.status IN ('PENDING','CANCEL_REQUESTED','INFO_INVALID') AND (o.payment_method='COD' OR o.status<>'PENDING' OR EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='PAID'))",
             Long.class);
     }
@@ -55,6 +56,7 @@ public class StaffOrderController {
 
     @PostMapping("/{id}/cancel-decision")
     public Object decideCancellation(@PathVariable Long id, @RequestBody CancellationDecision request) {
+        // Fix logic: bắt buộc kiểm tra approve != null trước khi gọi service để tránh NullPointerException khi unbox Boolean
         if (request.approve() == null) {
             throw vn.edu.iuh.musicstore.service.ErrorUtil.bad("Vui lòng chọn đồng ý hoặc từ chối");
         }
@@ -64,6 +66,7 @@ public class StaffOrderController {
     @PutMapping("/{id}/status")
     public Object status(@PathVariable Long id, @RequestBody Map<String, String> req) {
         String next = req.get("status");
+        // Fix logic: chặn đổi trực tiếp các trạng thái giao hàng tại tab Đơn hàng để bắt buộc đồng bộ với bảng shipments ở tab Giao hàng
         if (next != null && Set.of("SHIPPING", "DELIVERED", "DELIVERY_FAILED", "WAITING_REDELIVERY").contains(next))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "Vui lòng cập nhật trạng thái giao hàng tại tab Giao hàng để đồng bộ đơn vận chuyển và đơn hàng");
