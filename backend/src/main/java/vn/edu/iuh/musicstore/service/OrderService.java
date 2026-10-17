@@ -39,9 +39,9 @@ public class OrderService {
     private final CustomerNotificationService notifications;
     private final InventoryLedger ledger;
     public OrderService(OrderRepository orders, OrderItemRepository lines, PaymentRepository payments, OrderStatusHistoryRepository history,
-        ProductVariantRepository variants, ProductRepository products, CouponRepository coupons, ShipmentRepository shipments,
-        CartItemRepository carts, UserRepository users, CatalogService catalog, CurrentUser current,
-        CustomerNotificationService notifications, CouponWalletService wallet, InventoryLedger ledger) {
+                        ProductVariantRepository variants, ProductRepository products, CouponRepository coupons, ShipmentRepository shipments,
+                        CartItemRepository carts, UserRepository users, CatalogService catalog, CurrentUser current,
+                        CustomerNotificationService notifications, CouponWalletService wallet, InventoryLedger ledger) {
         this.orders = orders;
         this.lines = lines;
         this.payments = payments;
@@ -59,6 +59,61 @@ public class OrderService {
         this.ledger = ledger;
     }
 
+    private static final Set<String> ASSIGNABLE = Set.of("PENDING", "CONFIRMED", "PREPARING", "INFO_INVALID", "CANCEL_REQUESTED", "READY_TO_SHIP");
+
+    private void recordAssignment(Order o, Long target, User actor, String reason) {
+        Long previous = o.getProcessingStaffId();
+        if (Objects.equals(previous, target)) return;
+        o.setProcessingStaffId(target);
+        orders.save(o);
+        orderPagingDb.update("INSERT INTO order_assignment_history(order_id,previous_staff_id,staff_id,actor_id,reason) VALUES(?,?,?,?,?)",
+                o.getId(), previous, target, actor.getId(), reason);
+        notifications.employeeNotice(target, o.getId(), "orders", o.getId(), "Đơn hàng được phân công", o.getOrderCode() + " cần xử lý");
+    }
+
+    private void requireProcessingOwner(Order o, User actor) {
+        if (!"STAFF".equals(actor.getRole()) || !ASSIGNABLE.contains(o.getStatus())) return;
+        if (o.getProcessingStaffId() == null) {
+            // Backward compatible with the old UI: the first successful mutation claims the order under its row lock.
+            recordAssignment(o, actor.getId(), actor, "Tiếp nhận khi xử lý đơn");
+        } else if (!Objects.equals(o.getProcessingStaffId(), actor.getId())) {
+            throw ErrorUtil.forbidden();
+        }
+    }
+
+    @Transactional
+    public Object assign(Long id, Long staffId, String reason, Long expectedStaffId) {
+        User actor = current.get();
+        if (!Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(actor.getRole())) throw ErrorUtil.forbidden();
+        Order o = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy đơn"));
+        if (!ASSIGNABLE.contains(o.getStatus())) throw ErrorUtil.bad("Đơn đã qua giai đoạn xử lý");
+        if (!Objects.equals(o.getProcessingStaffId(), expectedStaffId)) throw ErrorUtil.bad("Phân công đã thay đổi, vui lòng tải lại");
+        if ("STAFF".equals(actor.getRole()) && (!Objects.equals(staffId, actor.getId()) || o.getProcessingStaffId() != null)) throw ErrorUtil.forbidden();
+        if (staffId != null) {
+            User target = users.findById(staffId).orElseThrow(() -> ErrorUtil.bad("Nhân viên không tồn tại"));
+            if (!"STAFF".equals(target.getRole()) || !Boolean.TRUE.equals(target.getIsActive())) throw ErrorUtil.bad("Chọn nhân viên đang hoạt động");
+        }
+        if (reason == null || reason.isBlank() || reason.length() > 400) throw ErrorUtil.bad("Nhập lý do tối đa 400 ký tự");
+        recordAssignment(o, staffId, actor, reason.trim());
+        return detail(o);
+    }
+
+    public Object assignmentHistory(Long id) {
+        if (!current.staff()) throw ErrorUtil.forbidden();
+        return orderPagingDb.queryForList("""
+            SELECT h.*,p.full_name AS previous_name,s.full_name AS staff_name,a.full_name AS actor_name
+            FROM order_assignment_history h LEFT JOIN users p ON p.id=h.previous_staff_id
+            LEFT JOIN users s ON s.id=h.staff_id JOIN users a ON a.id=h.actor_id
+            WHERE h.order_id=? ORDER BY h.id DESC
+            """, id);
+    }
+
+    public Object processingStaffOptions() {
+        if (!current.staff()) throw ErrorUtil.forbidden();
+        return users.findAll().stream().filter(u -> "STAFF".equals(u.getRole()) && Boolean.TRUE.equals(u.getIsActive()))
+                .map(u -> Map.of("id", u.getId(), "fullName", u.getFullName())).toList();
+    }
+
     private BigDecimal zero() {
         return BigDecimal.ZERO;
     }
@@ -68,7 +123,7 @@ public class OrderService {
         if (requested == null)
             return new ArrayList<>(owned);
         if (requested.isEmpty() || requested.stream().anyMatch(Objects::isNull)
-            || new HashSet<>(requested).size() != requested.size())
+                || new HashSet<>(requested).size() != requested.size())
             throw ErrorUtil.bad("Phải chọn ít nhất một món hợp lệ, không được lặp ID");
         Map<Long, CartItem> byId = new HashMap<>();
         for (CartItem item : owned)
@@ -102,21 +157,21 @@ public class OrderService {
             var v = variants.findById(item.getVariantId()).orElseThrow(() -> ErrorUtil.bad("Biến thể không tồn tại"));
             var p = products.findById(v.getProductId()).orElseThrow(() -> ErrorUtil.bad("Sản phẩm không tồn tại"));
             if (!catalog.isVisible(p) || !Boolean.TRUE.equals(v.getIsActive())
-                || item.getQuantity() > v.getStockQuantity())
+                    || item.getQuantity() > v.getStockQuantity())
                 throw ErrorUtil.bad("Sản phẩm trong giỏ không còn bán hoặc không đủ hàng");
             shippingLines.add(new ShippingRules.Line(p, item.getQuantity()));
             originalSubtotal = originalSubtotal.add(v.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
             subtotal = subtotal.add(catalog.effectivePrice(p, v).multiply(BigDecimal.valueOf(item.getQuantity())));
         }
         ShippingRules.Quote quote = province == null || province.isBlank() ? null : shippingRules.quote(province,
-            subtotal, shippingLines);
+                subtotal, shippingLines);
         BigDecimal shipping = quote == null ? (subtotal.compareTo(new BigDecimal("2000000")) >= 0 ? zero() : new BigDecimal("30000")) : quote.fee();
         Coupon coupon = wallet.validateOwned(code, subtotal, u.getId());
         BigDecimal discount = coupon == null ? zero() : CouponWalletService.discount(coupon, subtotal);
         return Map.of("originalSubtotal", originalSubtotal, "promotionDiscount", originalSubtotal.subtract(subtotal),
-            "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
-            "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
-            "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky());
+                "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
+                "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
+                "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky(), "loyaltyShippingDiscount", memberShipping);
     }
 
     @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -138,7 +193,7 @@ public class OrderService {
         if (previous.isPresent()) {
             if (!fingerprint.equals(previous.get().getCheckoutHash()))
                 throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,
-                    "Lần đặt hàng này đã được sử dụng với nội dung khác");
+                        "Lần đặt hàng này đã được sử dụng với nội dung khác");
             Map<String, Object> replay = detail(previous.get());
             replay.put("replayed", true);
             return replay;
@@ -146,7 +201,7 @@ public class OrderService {
         if (requireProvince && (req.province() == null || req.province().isBlank()))
             throw ErrorUtil.bad("Vui lòng chọn tỉnh/thành giao hàng");
         if (req.recipientName() == null || req.recipientName().isBlank() || req.recipientPhone() == null || req.recipientPhone()
-            .isBlank() || req.shippingAddress() == null || req.shippingAddress().isBlank())
+                .isBlank() || req.shippingAddress() == null || req.shippingAddress().isBlank())
             throw ErrorUtil.bad("Vui lòng nhập đủ thông tin giao hàng");
         if (req.province() != null)
             ShippingRules.validatedAddress(req.province(), req.shippingAddress());
@@ -156,14 +211,14 @@ public class OrderService {
         // Giữ kho tại thời điểm tạo đơn; giỏ online chỉ thay đổi sau thanh toán.
         List<CartItem> items = selectedCartItems(customer.getId(), req.cartItemIds());
         if (req.expectedQuantities() != null && (req.expectedQuantities().size() != items.size() || items.stream().anyMatch(i -> !Objects.equals(req.expectedQuantities()
-            .get(i.getId()), i.getQuantity()))))
+                .get(i.getId()), i.getQuantity()))))
             throw ErrorUtil.bad("Giỏ hàng đã thay đổi; vui lòng kiểm tra lại");
         return checkoutItems(customer, req, items, true, req.expectedTotal());
     }
     /** AI-assisted single product purchase; never changes other cart entries. */
     @Transactional
     public Map<String, Object> checkoutSingle(CheckoutRequest req, Long variantId, int quantity,
-        BigDecimal expectedTotal) {
+                                              BigDecimal expectedTotal) {
         User customer = current.get();
         if (!"CUSTOMER".equals(customer.getRole()))
             throw ErrorUtil.forbidden();
@@ -178,17 +233,21 @@ public class OrderService {
     }
 
     private Map<String, Object> checkoutItems(User customer, CheckoutRequest req,
-        List<CartItem> items, boolean clearCart, BigDecimal expectedTotal) {
+                                              List<CartItem> items, boolean clearCart, BigDecimal expectedTotal) {
         if (req == null || req.recipientName() == null || req.recipientName().isBlank()
-            || req.recipientPhone() == null || !req.recipientPhone().matches("[0-9+ .()-]{9,20}")
-            || req.shippingAddress() == null || req.shippingAddress().isBlank()) {
+                || req.recipientPhone() == null || !req.recipientPhone().matches("[0-9+ .()-]{9,20}")
+                || req.shippingAddress() == null || req.shippingAddress().isBlank()) {
             throw ErrorUtil.bad("Vui lòng nhập đủ thông tin giao hàng hợp lệ");
         }
+        if (req.recipientName().length() > 150)
+            throw ErrorUtil.bad("Tên người nhận quá dài (tối đa 150 ký tự)");
+        if (req.shippingAddress().length() > 500)
+            throw ErrorUtil.bad("Địa chỉ giao hàng quá dài (tối đa 500 ký tự)");
+        if (req.customerNote() != null && req.customerNote().length() > 1000)
+            throw ErrorUtil.bad("Ghi chú đơn hàng tối đa 1000 ký tự");
         if (req.province() != null) {
             ShippingRules.validatedAddress(req.province(), req.shippingAddress());
             PhoneNumbers.normalize(req.recipientPhone());
-            if (req.recipientName().length() > 150)
-                throw ErrorUtil.bad("Tên người nhận quá dài");
         }
         String method = req.paymentMethod() == null ? "COD" : req.paymentMethod().toUpperCase(Locale.ROOT);
         if (!Set.of("COD", "BANK_TRANSFER", "VNPAY", "MOMO").contains(method)) {
@@ -212,8 +271,12 @@ public class OrderService {
         Coupon coupon = wallet.validateOwnedForCheckout(req.couponCode(), subtotal, customer.getId());
         BigDecimal discount = coupon == null ? zero() : CouponWalletService.discount(coupon, subtotal);
         ShippingRules.Quote shippingQuote = req.province() == null ? null : shippingRules.quote(req.province(),
-            subtotal, snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).toList());
+                subtotal, snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).toList());
         BigDecimal shipping = shippingQuote == null ? (subtotal.compareTo(new BigDecimal("2000000")) >= 0 ? zero() : new BigDecimal("30000")) : shippingQuote.fee();
+        var membership = loyalty.tier(customer.getId());
+        BigDecimal memberShipping = LoyaltyLedger.shippingBenefit(membership, shippingQuote,
+                snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).allMatch(LoyaltyLedger::ordinary));
+        shipping = shipping.subtract(memberShipping);
         BigDecimal total = subtotal.subtract(discount).add(shipping);
         if (expectedTotal != null && total.compareTo(expectedTotal) != 0) {
             throw ErrorUtil.bad("Giá đã thay đổi. Hãy tạo lại bản xem trước trước khi xác nhận.");
@@ -225,7 +288,7 @@ public class OrderService {
         o.setRecipientName(req.recipientName());
         o.setRecipientPhone(req.province() == null ? req.recipientPhone() : PhoneNumbers.normalize(req.recipientPhone()));
         o.setShippingAddress(req.province() == null ? req.shippingAddress() : ShippingRules.validatedAddress(req.province(),
-            req.shippingAddress()));
+                req.shippingAddress()));
         o.setCustomerNote(req.customerNote());
         o.setSubtotal(subtotal);
         o.setDiscountAmount(discount);
@@ -267,7 +330,7 @@ public class OrderService {
             s.variant().setStockQuantity(before - s.qty());
             variants.save(s.variant());
             ledger.record(s.variant(), before, 0, "COD".equals(method) ? "ALLOCATE_COD" : "HOLD_ONLINE", o.getId(),
-                customer.getId(), "Đặt hàng " + o.getOrderCode());
+                    customer.getId(), "Đặt hàng " + o.getOrderCode());
             if (!clearCart && "COD".equals(method))
                 reconcileAiCart(customer.getId(), s.variant());
         }
@@ -280,8 +343,10 @@ public class OrderService {
         payments.save(pay);
         addHistory(o, null, "PENDING", customer.getId(), "Khách hàng đặt hàng");
         notifications.send(customer.getId(), o.getId(), "Đã tạo đơn hàng",
-            "Đơn " + o.getOrderCode() + ("COD".equals(method)
-            ? " đã được ghi nhận và đang chờ xử lý." : " đã được tạo. Vui lòng hoàn tất thanh toán trong thời hạn giữ hàng 10 phút."));
+                "Đơn " + o.getOrderCode() + ("COD".equals(method)
+                        ? " đã được ghi nhận và đang chờ xử lý." : " đã được tạo. Vui lòng hoàn tất thanh toán trong thời hạn giữ hàng 10 phút."));
+        if ("COD".equals(method))
+            notifications.staffNotice(o.getId(), "orders", o.getId(), "Đơn hàng mới", o.getOrderCode() + " đang chờ xác nhận", "STAFF", "STAFF_LEADER", "ADMIN");
         if (clearCart && "COD".equals(method))
             carts.deleteAll(items);
         return detail(o);
@@ -308,7 +373,7 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> mineCards(int page, int size, String status, String keyword, java.time.LocalDate from,
-        java.time.LocalDate to) {
+                                         java.time.LocalDate to) {
         page = Math.max(0, page);
         size = Math.max(1, Math.min(30, size));
         if (from != null && to != null && from.isAfter(to))
@@ -351,15 +416,15 @@ public class OrderService {
         args.add(size);
         args.add((long) page * size);
         List<Long> ids = orderPagingDb.queryForList("SELECT o.id" + where + " ORDER BY o.created_at DESC,o.id DESC LIMIT ? OFFSET ?",
-            Long.class, args.toArray());
+                Long.class, args.toArray());
         var byId = orders.findAllById(ids).stream().collect(java.util.stream.Collectors.toMap(Order::getId,
-            x -> x));
+                x -> x));
         var allItems = ids.isEmpty() ? List. < OrderItem > of() : lines.findByOrderIdInOrderByIdAsc(ids);
         var grouped = allItems.stream().collect(java.util.stream.Collectors.groupingBy(OrderItem::getOrderId));
         var vs = variants.findAllById(allItems.stream().map(OrderItem::getVariantId).distinct().toList()).stream().collect(java.util.stream.Collectors.toMap(ProductVariant::getId,
-            x -> x));
+                x -> x));
         var ps = products.findAllById(vs.values().stream().map(ProductVariant::getProductId).distinct().toList()).stream()
-            .collect(java.util.stream.Collectors.toMap(Product::getId, x -> x));
+                .collect(java.util.stream.Collectors.toMap(Product::getId, x -> x));
         List<Map<String, Object>> result = new ArrayList<>();
         for (Long id : ids) {
             var items = grouped.getOrDefault(id, List.of());
@@ -410,10 +475,10 @@ public class OrderService {
         }));
         result.put("productMediaByItem", media);
         result.put("paymentExpiresAt", o.getCreatedAt() == null ? null : o.getCreatedAt().plusMinutes(10).atZone(ZoneId.systemDefault())
-            .toInstant().toEpochMilli());
+                .toInstant().toEpochMilli());
         result.put("serverNow", System.currentTimeMillis());
         result.put("complaintDeadlineAt", o.getCompletedAt() == null ? null : o.getCompletedAt().plusDays(7).atZone(ZoneId.systemDefault())
-            .toInstant().toEpochMilli());
+                .toInstant().toEpochMilli());
         result.put("payments", payments.findByOrderIdOrderByCreatedAtDesc(o.getId()));
         result.put("timeline", history.findByOrderIdOrderByChangedAtAsc(o.getId()));
         return result;
@@ -424,15 +489,15 @@ public class OrderService {
     }
 
     private static final Map<String, Set<String>> FLOW = Map.ofEntries(Map.entry("PENDING", Set.of("CONFIRMED", "INFO_INVALID")),
-        Map.entry("CONFIRMED", Set.of("PREPARING", "INFO_INVALID")),
-        Map.entry("INFO_INVALID", Set.of("PENDING", "CONFIRMED")),
-        Map.entry("CANCEL_REQUESTED", Set.of()),
-        Map.entry("PREPARING", Set.of("READY_TO_SHIP")),
-        Map.entry("READY_TO_SHIP", Set.of("SHIPPING")),
-        Map.entry("SHIPPING", Set.of("DELIVERED", "DELIVERY_FAILED")),
-        Map.entry("DELIVERY_FAILED", Set.of("WAITING_REDELIVERY")),
-        Map.entry("WAITING_REDELIVERY", Set.of("SHIPPING")),
-        Map.entry("DELIVERED", Set.of()), Map.entry("CANCELLED", Set.of()));
+            Map.entry("CONFIRMED", Set.of("PREPARING", "INFO_INVALID")),
+            Map.entry("INFO_INVALID", Set.of("PENDING", "CONFIRMED")),
+            Map.entry("CANCEL_REQUESTED", Set.of()),
+            Map.entry("PREPARING", Set.of("READY_TO_SHIP")),
+            Map.entry("READY_TO_SHIP", Set.of("SHIPPING")),
+            Map.entry("SHIPPING", Set.of("DELIVERED", "DELIVERY_FAILED")),
+            Map.entry("DELIVERY_FAILED", Set.of("WAITING_REDELIVERY")),
+            Map.entry("WAITING_REDELIVERY", Set.of("SHIPPING")),
+            Map.entry("DELIVERED", Set.of()), Map.entry("CANCELLED", Set.of()));
     public static boolean canTransition(String from, String to) {
         return FLOW.getOrDefault(from, Set.of()).contains(to);
     }
@@ -444,7 +509,7 @@ public class OrderService {
             throw ErrorUtil.forbidden();
         Order o = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy đơn hàng"));
         if (Set.of("CANCELLED", "CANCEL_REQUESTED").contains(Objects.toString(to, "")) ||
-            "CANCEL_REQUESTED".equals(o.getStatus())) {
+                "CANCEL_REQUESTED".equals(o.getStatus())) {
             throw ErrorUtil.bad("Vui lòng sử dụng quy trình yêu cầu và xét duyệt hủy đơn");
         }
         return applyTransition(o, actor, to, note);
@@ -456,7 +521,7 @@ public class OrderService {
             requirePaymentWindow(o);
         String from = o.getStatus();
         boolean approvedCancellation = "CANCELLED".equals(to)
-            && Set.of("CANCEL_REQUESTED", "WAITING_REDELIVERY").contains(from);
+                && Set.of("CANCEL_REQUESTED", "WAITING_REDELIVERY").contains(from);
         if (to == null || (!approvedCancellation && !canTransition(from, to)))
             throw ErrorUtil.bad("Không được chuyển từ " + from + " sang " + to);
         if ("CONFIRMED".equals(to) && !"COD".equals(o.getPaymentMethod()) && payments.lockByOrderId(id).stream().noneMatch(p -> "PAID".equals(p.getStatus())))
@@ -473,7 +538,7 @@ public class OrderService {
             for (var item : lines.findByOrderId(id).stream().sorted(Comparator.comparing(OrderItem::getVariantId)).toList()) {
                 var v = variants.lockById(item.getVariantId()).orElseThrow(() -> ErrorUtil.bad("Không thấy biến thể"));
                 ledger.record(v, v.getStockQuantity(), 0, "SHIP_OUT", id, actor.getId(), "Xuất giao x" + item.getQuantity()
-                    + "; tồn khả dụng đã trừ khi tạo đơn");
+                        + "; tồn khả dụng đã trừ khi tạo đơn");
             }
         }
         if ("DELIVERED".equals(to)) {
@@ -498,18 +563,18 @@ public class OrderService {
                     p.setStatus("CANCELLED");
                 else if ("PAID".equals(p.getStatus()) && !"COD".equals(o.getPaymentMethod()))
                     p.setStatus("REFUND_PENDING");
-                // Chưa hoàn tiền thật.
+                    // Chưa hoàn tiền thật.
                 else
                     continue;
                 payments.save(p);
             }
             notifications.send(o.getCustomerId(), id, "Đơn hàng đã hủy",
-                "Đơn " + o.getOrderCode() + " đã hủy. Lý do: " + note
-                    + (hasRefundPending(id) ? "; tiền đang chờ hoàn (mô phỏng)." : ""));
+                    "Đơn " + o.getOrderCode() + " đã hủy. Lý do: " + note
+                            + (hasRefundPending(id) ? "; tiền đang chờ hoàn (mô phỏng)." : ""));
         }
         if ("INFO_INVALID".equals(to))
             notifications.send(o.getCustomerId(), id, "Thông tin nhận hàng chưa hợp lệ",
-                "Đơn " + o.getOrderCode() + ": " + note + ". Vui lòng liên hệ hỗ trợ để cập nhật.");
+                    "Đơn " + o.getOrderCode() + ": " + note + ". Vui lòng liên hệ hỗ trợ để cập nhật.");
         orders.save(o);
         addHistory(o, from, to, actor.getId(), note);
         // One notification for each successful transition. ShipmentService already handles failed/redelivery.
@@ -519,19 +584,19 @@ public class OrderService {
         }
         if (auditTrail != null)
             auditTrail.record("ORDER_STATUS", "orders", id, Map.of("status", from), Map.of("status", to, "reason",
-                Objects.toString(note, ""), "orderCode", o.getOrderCode()));
+                    Objects.toString(note, ""), "orderCode", o.getOrderCode()));
         return detail(o);
     }
 
     private boolean activeShipment(Long orderId) {
         return shipments.lockByOrderId(orderId)
-            .filter(s -> Set.of("WAITING", "SHIPPING", "WAITING_REDELIVERY", "DELIVERED").contains(s.getStatus()))
-            .isPresent();
+                .filter(s -> Set.of("WAITING", "SHIPPING", "WAITING_REDELIVERY", "DELIVERED").contains(s.getStatus()))
+                .isPresent();
     }
 
     private void restock(Order o, String kind, Long actor) {
         for (OrderItem item : lines.findByOrderId(o.getId()).stream().sorted(Comparator.comparing(OrderItem::getVariantId))
-            .toList()) {
+                .toList()) {
             var v = variants.lockById(item.getVariantId()).orElseThrow(() -> ErrorUtil.bad("Biến thể không tồn tại"));
             int before = v.getStockQuantity();
             v.setStockQuantity(Math.addExact(before, item.getQuantity()));
@@ -542,7 +607,7 @@ public class OrderService {
 
     private boolean hasPaidOnline(Order o) {
         return !"COD".equals(o.getPaymentMethod()) && payments.lockByOrderId(o.getId()).stream()
-            .anyMatch(p -> Set.of("PAID", "REFUND_PENDING", "REFUNDED").contains(p.getStatus()));
+                .anyMatch(p -> Set.of("PAID", "REFUND_PENDING", "REFUNDED").contains(p.getStatus()));
     }
 
     private boolean stockCommitted(Order o) {
@@ -555,17 +620,17 @@ public class OrderService {
 
     private static final Set<String> CUSTOMER_CANCEL_STATES = Set.of("CONFIRMED", "PREPARING");
     private static final Set<String> STAFF_CANCEL_STATES = Set.of(
-        "PENDING", "INFO_INVALID", "CONFIRMED", "PREPARING", "READY_TO_SHIP");
+            "PENDING", "INFO_INVALID", "CONFIRMED", "PREPARING", "READY_TO_SHIP");
 
     public static boolean canRequestCancellation(String origin, String status) {
         return status != null && ("CUSTOMER".equals(origin) ? CUSTOMER_CANCEL_STATES.contains(status)
-            : "STAFF".equals(origin) && STAFF_CANCEL_STATES.contains(status));
+                : "STAFF".equals(origin) && STAFF_CANCEL_STATES.contains(status));
     }
 
     public static boolean canDecideCancellation(String origin, String role) {
         return "CUSTOMER".equals(origin)
-            ? Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(role)
-            : "STAFF".equals(origin) && Set.of("STAFF_LEADER", "ADMIN").contains(role);
+                ? Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(role)
+                : "STAFF".equals(origin) && Set.of("STAFF_LEADER", "ADMIN").contains(role);
     }
 
     private String cancellationReason(String reason) {
@@ -620,12 +685,16 @@ public class OrderService {
         order.setStatus("CANCEL_REQUESTED");
         orders.save(order);
         addHistory(order, previous, "CANCEL_REQUESTED", actor.getId(),
-            ("CUSTOMER".equals(origin) ? "Customer yêu cầu hủy: " : "Staff đề nghị hủy: ") + explanation);
+                ("CUSTOMER".equals(origin) ? "Customer yêu cầu hủy: " : "Staff đề nghị hủy: ") + explanation);
         notifications.send(order.getCustomerId(), order.getId(), "Yêu cầu hủy đang chờ duyệt",
-            "Đơn " + order.getOrderCode() + " đang chờ xét duyệt hủy. Đơn chưa bị hủy.");
+                "Đơn " + order.getOrderCode() + " đang chờ xét duyệt hủy. Đơn chưa bị hủy.");
+        if ("CUSTOMER".equals(origin))
+            notifications.staffNotice(order.getId(), "orders", order.getId(), "Yêu cầu hủy đơn", order.getOrderCode() + " cần xét duyệt", "STAFF", "STAFF_LEADER", "ADMIN");
+        else
+            notifications.staffNotice(order.getId(), "orders", order.getId(), "Đề nghị hủy đơn", order.getOrderCode() + " cần xét duyệt", "STAFF_LEADER", "ADMIN");
         if (auditTrail != null) {
             auditTrail.record("ORDER_CANCEL_REQUEST", "orders", order.getId(), Map.of("status", previous),
-                Map.of("status", "CANCEL_REQUESTED", "reason", explanation, "origin", origin));
+                    Map.of("status", "CANCEL_REQUESTED", "reason", explanation, "origin", origin));
         }
         return detail(order);
     }
@@ -661,7 +730,7 @@ public class OrderService {
         order.setCancelDecidedAt(LocalDateTime.now());
         if (auditTrail != null) {
             auditTrail.record("ORDER_CANCEL_DECISION", "orders", id, Map.of("status", "CANCEL_REQUESTED"),
-                Map.of("decision", order.getCancelDecision(), "reason", order.getCancelRequestReason(), "note", decisionNote));
+                    Map.of("decision", order.getCancelDecision(), "reason", order.getCancelRequestReason(), "note", decisionNote));
         }
         if (approve) {
             return applyTransition(order, actor, "CANCELLED", order.getCancelRequestReason());
@@ -672,7 +741,7 @@ public class OrderService {
         orders.save(order);
         addHistory(order, "CANCEL_REQUESTED", previous, actor.getId(), "Từ chối hủy: " + decisionNote);
         notifications.send(order.getCustomerId(), id, "Yêu cầu hủy không được chấp nhận",
-            "Đơn " + order.getOrderCode() + " tiếp tục xử lý. Lý do: " + decisionNote);
+                "Đơn " + order.getOrderCode() + " tiếp tục xử lý. Lý do: " + decisionNote);
         return detail(order);
     }
 
@@ -685,7 +754,7 @@ public class OrderService {
         }
         Order order = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy đơn"));
         if (!"WAITING_REDELIVERY".equals(order.getStatus()) ||
-            shipments.lockByOrderId(id).filter(shipment -> "CANCELLED".equals(shipment.getStatus())).isEmpty()) {
+                shipments.lockByOrderId(id).filter(shipment -> "CANCELLED".equals(shipment.getStatus())).isEmpty()) {
             throw ErrorUtil.bad("Chuyến giao chưa được xác nhận hủy và trả kho");
         }
         return applyTransition(order, actor, "CANCELLED", cancellationReason(reason));
@@ -712,7 +781,7 @@ public class OrderService {
             order.setCustomerConfirmedAt(LocalDateTime.now());
             finalizeReceipt(order, customer.getId(), "Khách đã xác nhận nhận đủ hàng");
             notifications.send(customer.getId(), id, "Đã xác nhận nhận hàng", "Cảm ơn bạn đã xác nhận đơn "
-                + order.getOrderCode());
+                    + order.getOrderCode());
         }
         return detail(order);
     }
@@ -750,9 +819,9 @@ public class OrderService {
             return;
         }
         boolean pendingReview = "CANCEL_REQUESTED".equals(o.getStatus())
-            && Set.of("PENDING", "INFO_INVALID").contains(Objects.toString(o.getCancelPreviousStatus(), ""));
+                && Set.of("PENDING", "INFO_INVALID").contains(Objects.toString(o.getCancelPreviousStatus(), ""));
         if ((!pendingReview && !Set.of("PENDING", "INFO_INVALID").contains(o.getStatus()))
-            || !expired(o, LocalDateTime.now()) || hasPaidOnline(o)) {
+                || !expired(o, LocalDateTime.now()) || hasPaidOnline(o)) {
             return;
         }
         if (pendingReview && activeShipment(o.getId())) {
@@ -785,7 +854,7 @@ public class OrderService {
     public void autoFinalize(Long id) {
         Order o = orders.lockById(id).orElse(null);
         if (o == null || !"DELIVERED".equals(o.getStatus()) || o.getFinalizedAt() != null || complaintOpen(o)
-            || o.getCompletedAt() == null || LocalDateTime.now().isBefore(o.getCompletedAt().plusDays(7)))
+                || o.getCompletedAt() == null || LocalDateTime.now().isBefore(o.getCompletedAt().plusDays(7)))
             return;
         finalizeReceipt(o, null, "Hệ thống tự chốt đơn sau 7 ngày kể từ khi giao; kết thúc thời hạn khiếu nại");
         notifications.send(o.getCustomerId(), id, "Đơn đã hoàn tất", "Đơn " + o.getOrderCode() + " đã tự chốt sau thời hạn 7 ngày.");
@@ -798,7 +867,7 @@ public class OrderService {
         if (!customer.getId().equals(o.getCustomerId()) || !"CUSTOMER".equals(customer.getRole()))
             throw ErrorUtil.forbidden();
         if (!"DELIVERED".equals(o.getStatus()) || o.getFinalizedAt() != null || o.getCompletedAt() == null
-            || !LocalDateTime.now().isBefore(o.getCompletedAt().plusDays(7)))
+                || !LocalDateTime.now().isBefore(o.getCompletedAt().plusDays(7)))
             throw ErrorUtil.bad("Đã hết thời hạn khiếu nại hoặc đơn chưa giao");
         if (complaintOpen(o))
             throw ErrorUtil.bad("Đã có khiếu nại đang xử lý");
@@ -809,7 +878,7 @@ public class OrderService {
         o.setComplaintResolvedAt(null);
         orders.save(o);
         addHistory(o, "DELIVERED", "DELIVERED", customer.getId(), "Khiếu nại: " + reason.trim().substring(0,
-            Math.min(480, reason.trim().length())));
+                Math.min(480, reason.trim().length())));
         return detail(o);
     }
 
@@ -848,7 +917,7 @@ public class OrderService {
     // Order lock is acquired by ComplaintCaseService before this method; original order totals remain immutable.
     @Transactional
     public BigDecimal finishItemCase(Long id, String decision, Long itemId, int quantity, boolean sellable,
-        String note, boolean lastOpenComplaint) {
+                                     String note, boolean lastOpenComplaint) {
         User actor = current.get();
         if (!Set.of("STAFF_LEADER", "ADMIN").contains(actor.getRole()))
             throw ErrorUtil.forbidden();
@@ -868,13 +937,13 @@ public class OrderService {
                 v.setStockQuantity(before - quantity + (sellable ? quantity : 0));
                 variants.save(v);
                 ledger.record(v, before, sellable ? 0 : quantity, "EXCHANGE", o.getId(), actor.getId(), "Đổi dòng #"
-                    + itemId + " x" + quantity + (sellable ? "; hàng trả bán được" : "; hàng trả cách ly"));
+                        + itemId + " x" + quantity + (sellable ? "; hàng trả bán được" : "; hàng trả cách ly"));
                 // Replacement is an extra cost, with recovery of the original only if saleable.
                 if (v.getUnitCost() == null || line.getUnitCostAtSale() == null)
                     line.setCostUnknown(true);
                 else
                     line.setCostAdjustment(line.getCostAdjustment().add(v.getUnitCost().multiply(BigDecimal.valueOf(quantity)))
-                        .subtract(sellable ? line.getUnitCostAtSale().multiply(BigDecimal.valueOf(quantity)) : BigDecimal.ZERO));
+                            .subtract(sellable ? line.getUnitCostAtSale().multiply(BigDecimal.valueOf(quantity)) : BigDecimal.ZERO));
                 lines.save(line);
             } else if ("REFUND".equals(decision)) {
                 if (!stockCommitted(o))
@@ -884,9 +953,9 @@ public class OrderService {
                     throw ErrorUtil.bad("Cần đối soát thanh toán trước khi hoàn tiền");
                 int newQty = line.getRefundedQuantity() + quantity;
                 boolean allReturned = lines.lockByOrderId(id).stream().allMatch(x -> x.getId().equals(line.getId())
-                    ? newQty == x.getQuantity() : x.getRefundedQuantity().equals(x.getQuantity()));
+                        ? newQty == x.getQuantity() : x.getRefundedQuantity().equals(x.getQuantity()));
                 refund = RefundMath.cumulative(line.getLineTotal(), o.getSubtotal(), o.getDiscountAmount(),
-                    line.getQuantity(), newQty).subtract(line.getRefundedAmount());
+                        line.getQuantity(), newQty).subtract(line.getRefundedAmount());
                 BigDecimal remaining = o.getTotalAmount().subtract(o.getRefundedAmount());
                 // Last returned item receives remaining rounding difference and original delivery fee.
                 if (allReturned)
@@ -901,7 +970,7 @@ public class OrderService {
                         line.setCostAdjustment(line.getCostAdjustment().subtract(line.getUnitCostAtSale().multiply(BigDecimal.valueOf(quantity))));
                 }
                 ledger.record(v, before, sellable ? 0 : quantity, "RETURN", o.getId(), actor.getId(), "Hoàn dòng #"
-                    + itemId + " x" + quantity + (sellable ? "; hàng trả bán được" : "; hàng trả cách ly"));
+                        + itemId + " x" + quantity + (sellable ? "; hàng trả bán được" : "; hàng trả cách ly"));
                 line.setRefundedQuantity(newQty);
                 line.setRefundedAmount(line.getRefundedAmount().add(refund));
                 lines.save(line);
@@ -910,7 +979,7 @@ public class OrderService {
                     int newPoints = LoyaltyLedger.points(remaining.subtract(refund), o.getLoyaltySpendPerPoint());
                     if (oldPoints > newPoints)
                         loyalty.change(o.getCustomerId(), newPoints - oldPoints, "REFUND", o.getOrderCode(),
-                            null);
+                                null);
                 }
                 o.setRefundedAmount(o.getRefundedAmount().add(refund));
                 if (allReturned) {
@@ -930,8 +999,8 @@ public class OrderService {
             o.setComplaintResolvedAt(LocalDateTime.now());
         orders.save(o);
         addHistory(o, "DELIVERED", o.getStatus(), actor.getId(), "Xử lý " + decision + " cho dòng #" + itemId
-            + " x" + quantity + (refund.signum() > 0 ? "; hoàn mô phỏng " + refund.toPlainString() + " đ" : "")
-            + "; " + note);
+                + " x" + quantity + (refund.signum() > 0 ? "; hoàn mô phỏng " + refund.toPlainString() + " đ" : "")
+                + "; " + note);
         // Do not finalize early: other products may still need a complaint before the original deadline.
         return refund;
     }
@@ -950,17 +1019,17 @@ public class OrderService {
             // Lock variants by id to avoid selling the same item twice.
             for (OrderItem line : orderItems) {
                 ProductVariant variant = variants.lockById(line.getVariantId())
-                    .orElseThrow(() -> ErrorUtil.bad("Biến thể sản phẩm không tồn tại"));
+                        .orElseThrow(() -> ErrorUtil.bad("Biến thể sản phẩm không tồn tại"));
                 Product product = products.findById(variant.getProductId())
-                    .orElseThrow(() -> ErrorUtil.bad("Sản phẩm không còn tồn tại"));
+                        .orElseThrow(() -> ErrorUtil.bad("Sản phẩm không còn tồn tại"));
                 if (!Boolean.TRUE.equals(variant.getIsActive()) || !catalog.isVisible(product)
-                    || variant.getStockQuantity() < line.getQuantity())
+                        || variant.getStockQuantity() < line.getQuantity())
                     throw ErrorUtil.bad("Không đủ tồn kho cho " + line.getProductName() + "; chưa ghi nhận thanh toán mô phỏng");
                 int before = variant.getStockQuantity();
                 variant.setStockQuantity(before - line.getQuantity());
                 variants.save(variant);
                 ledger.record(variant, before, 0, "ALLOCATE_ONLINE", order.getId(), current.get().getId(),
-                    "Thanh toán đơn cũ chưa giữ hàng");
+                        "Thanh toán đơn cũ chưa giữ hàng");
             }
             order.setInventoryDeducted(true);
             orders.save(order);
@@ -972,7 +1041,7 @@ public class OrderService {
         for (OrderItem line : orderItems) {
             var v = variants.lockById(line.getVariantId()).orElseThrow(() -> ErrorUtil.bad("Không thấy biến thể"));
             ledger.record(v, v.getStockQuantity(), 0, "ONLINE_PAID", order.getId(), current.get().getId(),
-                "Chuyển hàng giữ chỗ sang phân bổ; không trừ kho lần hai");
+                    "Chuyển hàng giữ chỗ sang phân bổ; không trừ kho lần hai");
         }
         // Remove only the ordered quantity; do not delete later cart additions blindly.
         for (OrderItem line : orderItems) {
@@ -991,16 +1060,17 @@ public class OrderService {
             });
         }
         addHistory(order, order.getStatus(), order.getStatus(), order.getCustomerId(),
-            "Đã thanh toán mô phỏng qua " + payment.getMethod() + " (không phát sinh tiền thật)");
+                "Đã thanh toán mô phỏng qua " + payment.getMethod() + " (không phát sinh tiền thật)");
         notifications.send(order.getCustomerId(), order.getId(), "Thanh toán mô phỏng thành công",
-            "Đơn " + order.getOrderCode() + " đã xác nhận thanh toán trong môi trường demo.");
+                "Đơn " + order.getOrderCode() + " đã xác nhận thanh toán trong môi trường demo.");
+        notifications.staffNotice(order.getId(), "orders", order.getId(), "Đơn đã thanh toán", order.getOrderCode() + " đang chờ xác nhận", "STAFF", "STAFF_LEADER", "ADMIN");
         return detail(order);
     }
 
     private Payment pendingPayment(Long orderId) {
         return payments.lockByOrderId(orderId).stream()
-            .filter(p -> "PENDING".equals(p.getStatus())).findFirst()
-            .orElseThrow(() -> ErrorUtil.bad("Không có giao dịch chờ thanh toán; hãy tạo lần thanh toán mới"));
+                .filter(p -> "PENDING".equals(p.getStatus())).findFirst()
+                .orElseThrow(() -> ErrorUtil.bad("Không có giao dịch chờ thanh toán; hãy tạo lần thanh toán mới"));
     }
 
     @Transactional
@@ -1093,13 +1163,13 @@ public class OrderService {
         if (!"CANCELLED".equals(o.getStatus()))
             throw ErrorUtil.bad("Đơn chưa hủy");
         Payment p = payments.lockByOrderId(id).stream()
-            .filter(x -> "REFUND_PENDING".equals(x.getStatus())).findFirst()
-            .orElseThrow(() -> ErrorUtil.bad("Không có giao dịch chờ hoàn tiền"));
+                .filter(x -> "REFUND_PENDING".equals(x.getStatus())).findFirst()
+                .orElseThrow(() -> ErrorUtil.bad("Không có giao dịch chờ hoàn tiền"));
         p.setStatus("REFUNDED");
         p.setRefundedAt(LocalDateTime.now());
         payments.save(p);
         notifications.send(o.getCustomerId(), id, "Hoàn tiền mô phỏng đã hoàn tất",
-            "Giao dịch của đơn " + o.getOrderCode() + " được đánh dấu REFUNDED (không chuyển tiền thật).");
+                "Giao dịch của đơn " + o.getOrderCode() + " được đánh dấu REFUNDED (không chuyển tiền thật).");
         return detail(o);
     }
 
@@ -1109,7 +1179,7 @@ public class OrderService {
         if (!Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(actor.getRole()))
             throw ErrorUtil.forbidden();
         if (name == null || name.isBlank() || phone == null || !phone.matches("^(?:0[35789][0-9]{8}|\\+84[35789][0-9]{8})$")
-            || address == null || address.isBlank())
+                || address == null || address.isBlank())
             throw ErrorUtil.bad("Tên/SĐT/địa chỉ chưa hợp lệ");
         Order o = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
         if (!"INFO_INVALID".equals(o.getStatus()))
@@ -1128,10 +1198,10 @@ public class OrderService {
         orders.save(o);
         addHistory(o, old, next, actor.getId(), "Đã sửa thông tin nhận hàng và kiểm tra lại");
         notifications.send(o.getCustomerId(), id, "Đã cập nhật thông tin nhận hàng",
-            "Nhân viên đã cập nhật thông tin đơn " + o.getOrderCode() + ".");
+                "Nhân viên đã cập nhật thông tin đơn " + o.getOrderCode() + ".");
         if (auditTrail != null)
             auditTrail.record("ORDER_RECIPIENT", "orders", id, Map.of("status", old), Map.of("status", next,
-                "orderCode", o.getOrderCode()));
+                    "orderCode", o.getOrderCode()));
         return detail(o);
     }
 
@@ -1176,7 +1246,7 @@ public class OrderService {
         if (added == 0)
             throw ErrorUtil.bad("Không có sản phẩm nào còn kinh doanh và đủ tồn kho để mua lại");
         return Map.of("message", "Đã thêm " + added + " sản phẩm vào giỏ" + (skipped > 0 ? "; bỏ qua " + skipped
-            + " sản phẩm ngừng bán hoặc hết hàng" : ""),
-            "added", added, "skipped", skipped);
+                        + " sản phẩm ngừng bán hoặc hết hàng" : ""),
+                "added", added, "skipped", skipped);
     }
 }
