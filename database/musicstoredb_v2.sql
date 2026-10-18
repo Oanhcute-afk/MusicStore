@@ -18,239 +18,239 @@ SET NAMES utf8mb4;
 -- A. USER & PROFILE -----------------------------------------------------------
 -- 1. TaiKhoan -> users: role VARCHAR gom CUSTOMER, STAFF, STAFF_LEADER, ADMIN.
 CREATE TABLE users (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    username VARCHAR(60) NOT NULL UNIQUE,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    password_hash VARCHAR(100) NOT NULL,
-    full_name VARCHAR(150) NOT NULL,
-    phone VARCHAR(20) UNIQUE,
-    employee_code VARCHAR(30) UNIQUE,
-    role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
-    loyalty_points INT NOT NULL DEFAULT 0,
-    avatar_url VARCHAR(500),
-    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    email_verification_token_hash CHAR(64),
-    email_verification_expires_at DATETIME(6),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6),
-    CONSTRAINT ck_users_role CHECK (role IN ('CUSTOMER','STAFF','STAFF_LEADER','ADMIN')),
-    CONSTRAINT ck_users_points CHECK (loyalty_points >= 0)
+                       id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                       username VARCHAR(60) NOT NULL UNIQUE,
+                       email VARCHAR(150) NOT NULL UNIQUE,
+                       password_hash VARCHAR(100) NOT NULL,
+                       full_name VARCHAR(150) NOT NULL,
+                       phone VARCHAR(20) UNIQUE,
+                       employee_code VARCHAR(30) UNIQUE,
+                       role VARCHAR(20) NOT NULL DEFAULT 'CUSTOMER',
+                       loyalty_points INT NOT NULL DEFAULT 0,
+                       avatar_url VARCHAR(500),
+                       email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+                       email_verification_token_hash CHAR(64),
+                       email_verification_expires_at DATETIME(6),
+                       is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                       created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                       updated_at DATETIME(6),
+                       CONSTRAINT ck_users_role CHECK (role IN ('CUSTOMER','STAFF','STAFF_LEADER','ADMIN')),
+                       CONSTRAINT ck_users_points CHECK (loyalty_points >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_users_role_active ON users(role,is_active);
 
 -- 2. Dia chi giao hang luu nhieu dia chi cho mot tai khoan.
 CREATE TABLE user_addresses (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT NOT NULL,
-    recipient_name VARCHAR(150) NOT NULL,
-    recipient_phone VARCHAR(20) NOT NULL,
-    province VARCHAR(120) NOT NULL,
-    district VARCHAR(120),
-    ward VARCHAR(120),
-    address_line VARCHAR(300) NOT NULL,
-    is_default BOOLEAN NOT NULL DEFAULT FALSE,
-    CONSTRAINT fk_addresses_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                user_id BIGINT NOT NULL,
+                                recipient_name VARCHAR(150) NOT NULL,
+                                recipient_phone VARCHAR(20) NOT NULL,
+                                province VARCHAR(120) NOT NULL,
+                                district VARCHAR(120),
+                                ward VARCHAR(120),
+                                address_line VARCHAR(300) NOT NULL,
+                                is_default BOOLEAN NOT NULL DEFAULT FALSE,
+                                CONSTRAINT fk_addresses_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_addresses_user ON user_addresses(user_id);
 
 -- B. NHAC CU, DANH MUC, THUONG HIEU -----------------------------------------
 -- 3. LoaiNhacCu
 CREATE TABLE categories (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL UNIQUE,
-    slug VARCHAR(180) NOT NULL UNIQUE,
-    description VARCHAR(1000),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE
+                            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                            name VARCHAR(150) NOT NULL UNIQUE,
+                            slug VARCHAR(180) NOT NULL UNIQUE,
+                            description VARCHAR(1000),
+                            is_active BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. ThuongHieu
 CREATE TABLE brands (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL UNIQUE,
-    country VARCHAR(100),
-    logo_url VARCHAR(500),
-    is_active BOOLEAN NOT NULL DEFAULT TRUE
+                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                        name VARCHAR(150) NOT NULL UNIQUE,
+                        country VARCHAR(100),
+                        logo_url VARCHAR(500),
+                        is_active BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Gan thuong hieu cho danh muc (yeu cau Chương 2).
 CREATE TABLE category_brands (
-    category_id BIGINT NOT NULL,
-    brand_id BIGINT NOT NULL,
-    PRIMARY KEY (category_id,brand_id),
-    CONSTRAINT fk_cb_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
-    CONSTRAINT fk_cb_brand FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
+                                 category_id BIGINT NOT NULL,
+                                 brand_id BIGINT NOT NULL,
+                                 PRIMARY KEY (category_id,brand_id),
+                                 CONSTRAINT fk_cb_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE,
+                                 CONSTRAINT fk_cb_brand FOREIGN KEY (brand_id) REFERENCES brands(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. KhuyenMai (tao truoc products vi products chua FK promotion_id).
 CREATE TABLE promotions (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(200) NOT NULL,
-    description VARCHAR(1000),
-    discount_type VARCHAR(10) NOT NULL,
-    discount_value DECIMAL(15,2) NOT NULL,
-    start_at DATETIME(6) NOT NULL,
-    end_at DATETIME(6) NOT NULL,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    CONSTRAINT ck_promotions_type CHECK (discount_type IN ('PERCENT','FIXED')),
-    CONSTRAINT ck_promotions_value CHECK (discount_value > 0 AND (discount_type <> 'PERCENT' OR discount_value <= 100)),
-    CONSTRAINT ck_promotions_dates CHECK (end_at > start_at)
+                            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                            name VARCHAR(200) NOT NULL,
+                            description VARCHAR(1000),
+                            discount_type VARCHAR(10) NOT NULL,
+                            discount_value DECIMAL(15,2) NOT NULL,
+                            start_at DATETIME(6) NOT NULL,
+                            end_at DATETIME(6) NOT NULL,
+                            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                            CONSTRAINT ck_promotions_type CHECK (discount_type IN ('PERCENT','FIXED')),
+                            CONSTRAINT ck_promotions_value CHECK (discount_value > 0 AND (discount_type <> 'PERCENT' OR discount_value <= 100)),
+                            CONSTRAINT ck_promotions_dates CHECK (end_at > start_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 7. NhacCu: gia mac dinh; kho thuc te nam o product_variants.
 -- Khi moi product chi co 1 mau, van tao 1 variant ten "Mac dinh".
 CREATE TABLE products (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    category_id BIGINT NOT NULL,
-    brand_id BIGINT,
-    promotion_id BIGINT,
-    sku_code VARCHAR(60) NOT NULL UNIQUE,
-    name VARCHAR(250) NOT NULL,
-    slug VARCHAR(300) NOT NULL UNIQUE,
-    description TEXT,
-    material VARCHAR(150),
-    origin VARCHAR(100),
-    skill_level VARCHAR(80),
-    base_price DECIMAL(15,2) NOT NULL,
-    main_image_url VARCHAR(500),
-    audio_demo_url VARCHAR(500),
-    is_featured BOOLEAN NOT NULL DEFAULT FALSE,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6),
-    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id),
-    CONSTRAINT fk_products_brand FOREIGN KEY (brand_id) REFERENCES brands(id),
-    CONSTRAINT fk_products_promotion FOREIGN KEY (promotion_id) REFERENCES promotions(id),
-    CONSTRAINT ck_products_price CHECK (base_price >= 0)
+                          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                          category_id BIGINT NOT NULL,
+                          brand_id BIGINT,
+                          promotion_id BIGINT,
+                          sku_code VARCHAR(60) NOT NULL UNIQUE,
+                          name VARCHAR(250) NOT NULL,
+                          slug VARCHAR(300) NOT NULL UNIQUE,
+                          description TEXT,
+                          material VARCHAR(150),
+                          origin VARCHAR(100),
+                          skill_level VARCHAR(80),
+                          base_price DECIMAL(15,2) NOT NULL,
+                          main_image_url VARCHAR(500),
+                          audio_demo_url VARCHAR(500),
+                          is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+                          is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                          created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                          updated_at DATETIME(6),
+                          CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories(id),
+                          CONSTRAINT fk_products_brand FOREIGN KEY (brand_id) REFERENCES brands(id),
+                          CONSTRAINT fk_products_promotion FOREIGN KEY (promotion_id) REFERENCES promotions(id),
+                          CONSTRAINT ck_products_price CHECK (base_price >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_products_filter ON products(category_id,brand_id,is_active,base_price);
 CREATE INDEX idx_products_name ON products(name);
 
 -- 8. Bien the nhac cu: moi SKU co gia/ton kho rieng.
 CREATE TABLE product_variants (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    product_id BIGINT NOT NULL,
-    sku VARCHAR(80) NOT NULL UNIQUE,
-    variant_name VARCHAR(150) NOT NULL DEFAULT 'Mặc định',
-    color VARCHAR(80),
-    price DECIMAL(15,2) NOT NULL,
-    stock_quantity INT NOT NULL DEFAULT 0,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    CONSTRAINT fk_variants_product FOREIGN KEY (product_id) REFERENCES products(id),
-    CONSTRAINT ck_variants_price CHECK (price >= 0),
-    CONSTRAINT ck_variants_stock CHECK (stock_quantity >= 0)
+                                  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                  product_id BIGINT NOT NULL,
+                                  sku VARCHAR(80) NOT NULL UNIQUE,
+                                  variant_name VARCHAR(150) NOT NULL DEFAULT 'Mặc định',
+                                  color VARCHAR(80),
+                                  price DECIMAL(15,2) NOT NULL,
+                                  stock_quantity INT NOT NULL DEFAULT 0,
+                                  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                                  CONSTRAINT fk_variants_product FOREIGN KEY (product_id) REFERENCES products(id),
+                                  CONSTRAINT ck_variants_price CHECK (price >= 0),
+                                  CONSTRAINT ck_variants_stock CHECK (stock_quantity >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_variants_product ON product_variants(product_id,is_active);
 
 -- 9. Nhieu anh cho mot nhac cu (anh chinh o products.main_image_url).
 CREATE TABLE product_images (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    product_id BIGINT NOT NULL,
-    image_url VARCHAR(500) NOT NULL,
-    sort_order INT NOT NULL DEFAULT 0,
-    CONSTRAINT fk_images_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
+                                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                product_id BIGINT NOT NULL,
+                                image_url VARCHAR(500) NOT NULL,
+                                sort_order INT NOT NULL DEFAULT 0,
+                                CONSTRAINT fk_images_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 10-11. Quan ly thuoc tinh (so phim, so day, kich thuoc...).
 CREATE TABLE product_attributes (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
-    unit VARCHAR(30)
+                                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                    name VARCHAR(100) NOT NULL UNIQUE,
+                                    unit VARCHAR(30)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE product_attribute_values (
-    product_id BIGINT NOT NULL,
-    attribute_id BIGINT NOT NULL,
-    attribute_value VARCHAR(250) NOT NULL,
-    PRIMARY KEY (product_id,attribute_id),
-    CONSTRAINT fk_pav_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
-    CONSTRAINT fk_pav_attribute FOREIGN KEY (attribute_id) REFERENCES product_attributes(id)
+                                          product_id BIGINT NOT NULL,
+                                          attribute_id BIGINT NOT NULL,
+                                          attribute_value VARCHAR(250) NOT NULL,
+                                          PRIMARY KEY (product_id,attribute_id),
+                                          CONSTRAINT fk_pav_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+                                          CONSTRAINT fk_pav_attribute FOREIGN KEY (attribute_id) REFERENCES product_attributes(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- C. UU DAI, GIO HANG, YEU THICH --------------------------------------------
 -- 12. Ma giam gia (ap dung mot coupon/ don).
 CREATE TABLE coupons (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    code VARCHAR(40) NOT NULL UNIQUE,
-    description VARCHAR(300),
-    discount_type VARCHAR(10) NOT NULL,
-    discount_value DECIMAL(15,2) NOT NULL,
-    max_discount DECIMAL(15,2),
-    min_order_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
-    usage_limit INT,
-    start_at DATETIME(6) NOT NULL,
-    end_at DATETIME(6) NOT NULL,
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    CONSTRAINT ck_coupons_type CHECK (discount_type IN ('PERCENT','FIXED')),
-    CONSTRAINT ck_coupons_value CHECK (discount_value > 0 AND (discount_type <> 'PERCENT' OR discount_value <= 100)),
-    CONSTRAINT ck_coupons_dates CHECK (end_at > start_at),
-    CONSTRAINT ck_coupons_min CHECK (min_order_amount >= 0 AND (max_discount IS NULL OR max_discount >= 0)),
-    CONSTRAINT ck_coupons_limit CHECK (usage_limit IS NULL OR usage_limit > 0)
+                         id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                         code VARCHAR(40) NOT NULL UNIQUE,
+                         description VARCHAR(300),
+                         discount_type VARCHAR(10) NOT NULL,
+                         discount_value DECIMAL(15,2) NOT NULL,
+                         max_discount DECIMAL(15,2),
+                         min_order_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+                         usage_limit INT,
+                         start_at DATETIME(6) NOT NULL,
+                         end_at DATETIME(6) NOT NULL,
+                         is_active BOOLEAN NOT NULL DEFAULT TRUE,
+                         CONSTRAINT ck_coupons_type CHECK (discount_type IN ('PERCENT','FIXED')),
+                         CONSTRAINT ck_coupons_value CHECK (discount_value > 0 AND (discount_type <> 'PERCENT' OR discount_value <= 100)),
+                         CONSTRAINT ck_coupons_dates CHECK (end_at > start_at),
+                         CONSTRAINT ck_coupons_min CHECK (min_order_amount >= 0 AND (max_discount IS NULL OR max_discount >= 0)),
+                         CONSTRAINT ck_coupons_limit CHECK (usage_limit IS NULL OR usage_limit > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 13. GioHang: toi gian mot bang. Moi record la mot dong hang.
 -- Customer su dung user_id; Guest su dung guest_token duoc tao ngau nhien tai backend.
 -- Login thi merge du lieu guest vao user trong Service (kiem tra ton kho).
 CREATE TABLE cart_items (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    user_id BIGINT,
-    guest_token VARCHAR(100),
-    variant_id BIGINT NOT NULL,
-    quantity INT NOT NULL DEFAULT 1,
-    added_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_cart_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
-    CONSTRAINT uq_cart_user_variant UNIQUE (user_id,variant_id),
-    CONSTRAINT uq_cart_guest_variant UNIQUE (guest_token,variant_id),
-    CONSTRAINT ck_cart_owner CHECK (
-      (user_id IS NOT NULL AND guest_token IS NULL) OR
-      (user_id IS NULL AND guest_token IS NOT NULL)
-    ),
-    CONSTRAINT ck_cart_qty CHECK (quantity > 0)
+                            id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                            user_id BIGINT,
+                            guest_token VARCHAR(100),
+                            variant_id BIGINT NOT NULL,
+                            quantity INT NOT NULL DEFAULT 1,
+                            added_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                            CONSTRAINT fk_cart_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                            CONSTRAINT fk_cart_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+                            CONSTRAINT uq_cart_user_variant UNIQUE (user_id,variant_id),
+                            CONSTRAINT uq_cart_guest_variant UNIQUE (guest_token,variant_id),
+                            CONSTRAINT ck_cart_owner CHECK (
+                                (user_id IS NOT NULL AND guest_token IS NULL) OR
+                                (user_id IS NULL AND guest_token IS NOT NULL)
+                                ),
+                            CONSTRAINT ck_cart_qty CHECK (quantity > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 14. San pham yeu thich
 CREATE TABLE wishlists (
-    user_id BIGINT NOT NULL,
-    product_id BIGINT NOT NULL,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    PRIMARY KEY (user_id,product_id),
-    CONSTRAINT fk_wish_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_wish_product FOREIGN KEY (product_id) REFERENCES products(id)
+                           user_id BIGINT NOT NULL,
+                           product_id BIGINT NOT NULL,
+                           created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                           PRIMARY KEY (user_id,product_id),
+                           CONSTRAINT fk_wish_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                           CONSTRAINT fk_wish_product FOREIGN KEY (product_id) REFERENCES products(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- D. DON HANG, CHI TIET, THANH TOAN, VAN CHUYEN -------------------------------
 -- 15. DonHang: dia chi/ten nguoi nhan LUU SNAPSHOT, khong phu thuoc user_addresses.
 CREATE TABLE orders (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_code VARCHAR(40) NOT NULL UNIQUE,
-    customer_id BIGINT NOT NULL,
-    coupon_id BIGINT,
-    handled_by BIGINT,
-    recipient_name VARCHAR(150) NOT NULL,
-    recipient_phone VARCHAR(20) NOT NULL,
-    shipping_address VARCHAR(500) NOT NULL,
-    customer_note VARCHAR(1000),
-    subtotal DECIMAL(15,2) NOT NULL,
-    discount_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
-    shipping_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
-    total_amount DECIMAL(15,2) NOT NULL,
-    status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
-    payment_method VARCHAR(20) NOT NULL DEFAULT 'COD',
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    completed_at DATETIME(6),
-    cancelled_at DATETIME(6),
-    cancel_reason VARCHAR(500),
-    CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_orders_coupon FOREIGN KEY (coupon_id) REFERENCES coupons(id),
-    CONSTRAINT fk_orders_handler FOREIGN KEY (handled_by) REFERENCES users(id),
-    CONSTRAINT ck_orders_amounts CHECK (
-      subtotal >= 0 AND discount_amount >= 0 AND shipping_fee >= 0 AND
-      discount_amount <= subtotal AND total_amount = subtotal - discount_amount + shipping_fee
-    ),
-    CONSTRAINT ck_orders_status CHECK (status IN
-      ('PENDING','CONFIRMED','PREPARING','READY_TO_SHIP','SHIPPING','DELIVERED',
-       'DELIVERY_FAILED','WAITING_REDELIVERY','CANCELLED')),
-    CONSTRAINT ck_orders_payment_method CHECK (payment_method IN ('COD','VNPAY','MOMO','BANK_TRANSFER'))
+                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                        order_code VARCHAR(40) NOT NULL UNIQUE,
+                        customer_id BIGINT NOT NULL,
+                        coupon_id BIGINT,
+                        handled_by BIGINT,
+                        recipient_name VARCHAR(150) NOT NULL,
+                        recipient_phone VARCHAR(20) NOT NULL,
+                        shipping_address VARCHAR(500) NOT NULL,
+                        customer_note VARCHAR(1000),
+                        subtotal DECIMAL(15,2) NOT NULL,
+                        discount_amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+                        shipping_fee DECIMAL(15,2) NOT NULL DEFAULT 0,
+                        total_amount DECIMAL(15,2) NOT NULL,
+                        status VARCHAR(25) NOT NULL DEFAULT 'PENDING',
+                        payment_method VARCHAR(20) NOT NULL DEFAULT 'COD',
+                        created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                        completed_at DATETIME(6),
+                        cancelled_at DATETIME(6),
+                        cancel_reason VARCHAR(500),
+                        CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users(id),
+                        CONSTRAINT fk_orders_coupon FOREIGN KEY (coupon_id) REFERENCES coupons(id),
+                        CONSTRAINT fk_orders_handler FOREIGN KEY (handled_by) REFERENCES users(id),
+                        CONSTRAINT ck_orders_amounts CHECK (
+                            subtotal >= 0 AND discount_amount >= 0 AND shipping_fee >= 0 AND
+                            discount_amount <= subtotal AND total_amount = subtotal - discount_amount + shipping_fee
+                            ),
+                        CONSTRAINT ck_orders_status CHECK (status IN
+                                                           ('PENDING','CONFIRMED','PREPARING','READY_TO_SHIP','SHIPPING','DELIVERED',
+                                                            'DELIVERY_FAILED','WAITING_REDELIVERY','CANCELLED')),
+                        CONSTRAINT ck_orders_payment_method CHECK (payment_method IN ('COD','VNPAY','MOMO','BANK_TRANSFER'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_orders_customer_date ON orders(customer_id,created_at);
 CREATE INDEX idx_orders_status_date ON orders(status,created_at);
@@ -258,176 +258,176 @@ CREATE INDEX idx_orders_handler ON orders(handled_by);
 
 -- 16. ChiTietDonHang: luu gia/ten/sku tai thoi diem mua, KHONG doc gia moi tu san pham.
 CREATE TABLE order_items (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_id BIGINT NOT NULL,
-    variant_id BIGINT NOT NULL,
-    product_name VARCHAR(250) NOT NULL,
-    sku VARCHAR(80) NOT NULL,
-    unit_price DECIMAL(15,2) NOT NULL,
-    quantity INT NOT NULL,
-    line_total DECIMAL(15,2) NOT NULL,
-    CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-    CONSTRAINT fk_oi_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
-    CONSTRAINT uq_oi_variant UNIQUE (order_id,variant_id),
-    CONSTRAINT ck_oi_qty CHECK (quantity > 0),
-    CONSTRAINT ck_oi_total CHECK (unit_price >= 0 AND line_total = unit_price * quantity)
+                             id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                             order_id BIGINT NOT NULL,
+                             variant_id BIGINT NOT NULL,
+                             product_name VARCHAR(250) NOT NULL,
+                             sku VARCHAR(80) NOT NULL,
+                             unit_price DECIMAL(15,2) NOT NULL,
+                             quantity INT NOT NULL,
+                             line_total DECIMAL(15,2) NOT NULL,
+                             CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+                             CONSTRAINT fk_oi_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+                             CONSTRAINT uq_oi_variant UNIQUE (order_id,variant_id),
+                             CONSTRAINT ck_oi_qty CHECK (quantity > 0),
+                             CONSTRAINT ck_oi_total CHECK (unit_price >= 0 AND line_total = unit_price * quantity)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_oi_variant ON order_items(variant_id);
 
 -- 17. ThanhToan: cho phep nhieu lan thu thanh toan, luu ma giao dich, khong luu thong tin the.
 CREATE TABLE payments (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_id BIGINT NOT NULL,
-    method VARCHAR(20) NOT NULL,
-    status VARCHAR(15) NOT NULL DEFAULT 'PENDING',
-    amount DECIMAL(15,2) NOT NULL,
-    transaction_code VARCHAR(120) UNIQUE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    paid_at DATETIME(6),
-    CONSTRAINT fk_pay_order FOREIGN KEY (order_id) REFERENCES orders(id),
-    CONSTRAINT ck_pay_method CHECK (method IN ('COD','VNPAY','MOMO','BANK_TRANSFER')),
-    CONSTRAINT ck_pay_status CHECK (status IN ('PENDING','PAID','FAILED','CANCELLED','REFUNDED')),
-    CONSTRAINT ck_pay_amount CHECK (amount >= 0)
+                          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                          order_id BIGINT NOT NULL,
+                          method VARCHAR(20) NOT NULL,
+                          status VARCHAR(15) NOT NULL DEFAULT 'PENDING',
+                          amount DECIMAL(15,2) NOT NULL,
+                          transaction_code VARCHAR(120) UNIQUE,
+                          created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                          paid_at DATETIME(6),
+                          CONSTRAINT fk_pay_order FOREIGN KEY (order_id) REFERENCES orders(id),
+                          CONSTRAINT ck_pay_method CHECK (method IN ('COD','VNPAY','MOMO','BANK_TRANSFER')),
+                          CONSTRAINT ck_pay_status CHECK (status IN ('PENDING','PAID','FAILED','CANCELLED','REFUNDED')),
+                          CONSTRAINT ck_pay_amount CHECK (amount >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_pay_order_status ON payments(order_id,status);
 
 -- 18. LichSuTrangThaiDon: timeline UC008/UC016.
 CREATE TABLE order_status_history (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_id BIGINT NOT NULL,
-    old_status VARCHAR(25),
-    new_status VARCHAR(25) NOT NULL,
-    changed_by BIGINT,
-    note VARCHAR(500),
-    changed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_history_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
-    CONSTRAINT fk_history_user FOREIGN KEY (changed_by) REFERENCES users(id),
-    CONSTRAINT ck_history_status CHECK (new_status IN
-      ('PENDING','CONFIRMED','PREPARING','READY_TO_SHIP','SHIPPING','DELIVERED',
-       'DELIVERY_FAILED','WAITING_REDELIVERY','CANCELLED'))
+                                      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                      order_id BIGINT NOT NULL,
+                                      old_status VARCHAR(25),
+                                      new_status VARCHAR(25) NOT NULL,
+                                      changed_by BIGINT,
+                                      note VARCHAR(500),
+                                      changed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                                      CONSTRAINT fk_history_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+                                      CONSTRAINT fk_history_user FOREIGN KEY (changed_by) REFERENCES users(id),
+                                      CONSTRAINT ck_history_status CHECK (new_status IN
+                                                                          ('PENDING','CONFIRMED','PREPARING','READY_TO_SHIP','SHIPPING','DELIVERED',
+                                                                           'DELIVERY_FAILED','WAITING_REDELIVERY','CANCELLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_history_order_time ON order_status_history(order_id,changed_at);
 
 -- 19. Tao don van chuyen: Staff Leader tao, Staff/Staff Leader cap nhat (KHONG SHIPPER).
 CREATE TABLE shipments (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_id BIGINT NOT NULL UNIQUE,
-    created_by BIGINT NOT NULL,
-    assigned_staff_id BIGINT,
-    tracking_code VARCHAR(100) UNIQUE,
-    status VARCHAR(25) NOT NULL DEFAULT 'WAITING',
-    failure_reason VARCHAR(500),
-    shipped_at DATETIME(6),
-    delivered_at DATETIME(6),
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_ship_order FOREIGN KEY (order_id) REFERENCES orders(id),
-    CONSTRAINT fk_ship_creator FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT fk_ship_staff FOREIGN KEY (assigned_staff_id) REFERENCES users(id),
-    CONSTRAINT ck_ship_status CHECK (status IN ('WAITING','SHIPPING','DELIVERED','FAILED','WAITING_REDELIVERY'))
+                           id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                           order_id BIGINT NOT NULL UNIQUE,
+                           created_by BIGINT NOT NULL,
+                           assigned_staff_id BIGINT,
+                           tracking_code VARCHAR(100) UNIQUE,
+                           status VARCHAR(25) NOT NULL DEFAULT 'WAITING',
+                           failure_reason VARCHAR(500),
+                           shipped_at DATETIME(6),
+                           delivered_at DATETIME(6),
+                           created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                           CONSTRAINT fk_ship_order FOREIGN KEY (order_id) REFERENCES orders(id),
+                           CONSTRAINT fk_ship_creator FOREIGN KEY (created_by) REFERENCES users(id),
+                           CONSTRAINT fk_ship_staff FOREIGN KEY (assigned_staff_id) REFERENCES users(id),
+                           CONSTRAINT ck_ship_status CHECK (status IN ('WAITING','SHIPPING','DELIVERED','FAILED','WAITING_REDELIVERY'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- E. DANH GIA, BINH LUAN, BAI VIET -------------------------------------------
 -- 20. DanhGia: 1 danh gia / 1 chi tiet don da giao; check quyen o Service.
 CREATE TABLE reviews (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    order_item_id BIGINT NOT NULL UNIQUE,
-    customer_id BIGINT NOT NULL,
-    product_id BIGINT NOT NULL,
-    rating TINYINT NOT NULL,
-    content VARCHAR(2000),
-    image_url VARCHAR(500),
-    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    updated_at DATETIME(6),
-    CONSTRAINT fk_review_order_item FOREIGN KEY (order_item_id) REFERENCES order_items(id),
-    CONSTRAINT fk_review_customer FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES products(id),
-    CONSTRAINT ck_review_rating CHECK (rating BETWEEN 1 AND 5)
+                         id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                         order_item_id BIGINT NOT NULL UNIQUE,
+                         customer_id BIGINT NOT NULL,
+                         product_id BIGINT NOT NULL,
+                         rating TINYINT NOT NULL,
+                         content VARCHAR(2000),
+                         image_url VARCHAR(500),
+                         is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+                         created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                         updated_at DATETIME(6),
+                         CONSTRAINT fk_review_order_item FOREIGN KEY (order_item_id) REFERENCES order_items(id),
+                         CONSTRAINT fk_review_customer FOREIGN KEY (customer_id) REFERENCES users(id),
+                         CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES products(id),
+                         CONSTRAINT ck_review_rating CHECK (rating BETWEEN 1 AND 5)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_reviews_product ON reviews(product_id,is_visible);
 
 -- 21. Binh luan hoi dap san pham; Staff co the tra loi bang parent_id.
 CREATE TABLE product_comments (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    product_id BIGINT NOT NULL,
-    author_id BIGINT NOT NULL,
-    parent_id BIGINT,
-    content VARCHAR(2000) NOT NULL,
-    is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_comment_product FOREIGN KEY (product_id) REFERENCES products(id),
-    CONSTRAINT fk_comment_author FOREIGN KEY (author_id) REFERENCES users(id),
-    CONSTRAINT fk_comment_parent FOREIGN KEY (parent_id) REFERENCES product_comments(id)
+                                  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                  product_id BIGINT NOT NULL,
+                                  author_id BIGINT NOT NULL,
+                                  parent_id BIGINT,
+                                  content VARCHAR(2000) NOT NULL,
+                                  is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+                                  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                                  CONSTRAINT fk_comment_product FOREIGN KEY (product_id) REFERENCES products(id),
+                                  CONSTRAINT fk_comment_author FOREIGN KEY (author_id) REFERENCES users(id),
+                                  CONSTRAINT fk_comment_parent FOREIGN KEY (parent_id) REFERENCES product_comments(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_comments_product ON product_comments(product_id,created_at);
 
 -- 22. Danh muc bai viet
 CREATE TABLE article_categories (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(150) NOT NULL UNIQUE,
-    slug VARCHAR(180) NOT NULL UNIQUE
+                                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                    name VARCHAR(150) NOT NULL UNIQUE,
+                                    slug VARCHAR(180) NOT NULL UNIQUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 23. Bai viet
 CREATE TABLE articles (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    category_id BIGINT NOT NULL,
-    author_id BIGINT NOT NULL,
-    title VARCHAR(250) NOT NULL,
-    slug VARCHAR(300) NOT NULL UNIQUE,
-    summary VARCHAR(1000),
-    content LONGTEXT NOT NULL,
-    thumbnail_url VARCHAR(500),
-    status VARCHAR(15) NOT NULL DEFAULT 'DRAFT',
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    published_at DATETIME(6),
-    CONSTRAINT fk_article_category FOREIGN KEY (category_id) REFERENCES article_categories(id),
-    CONSTRAINT fk_article_author FOREIGN KEY (author_id) REFERENCES users(id),
-    CONSTRAINT ck_article_status CHECK (status IN ('DRAFT','PUBLISHED','HIDDEN'))
+                          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                          category_id BIGINT NOT NULL,
+                          author_id BIGINT NOT NULL,
+                          title VARCHAR(250) NOT NULL,
+                          slug VARCHAR(300) NOT NULL UNIQUE,
+                          summary VARCHAR(1000),
+                          content LONGTEXT NOT NULL,
+                          thumbnail_url VARCHAR(500),
+                          status VARCHAR(15) NOT NULL DEFAULT 'DRAFT',
+                          created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                          published_at DATETIME(6),
+                          CONSTRAINT fk_article_category FOREIGN KEY (category_id) REFERENCES article_categories(id),
+                          CONSTRAINT fk_article_author FOREIGN KEY (author_id) REFERENCES users(id),
+                          CONSTRAINT ck_article_status CHECK (status IN ('DRAFT','PUBLISHED','HIDDEN'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_articles_status ON articles(status,published_at);
 
 -- F. NHAP KHO KHONG CO NHA CUNG CAP -----------------------------------------
 -- 24. Phieu nhap
 CREATE TABLE stock_receipts (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    receipt_code VARCHAR(40) NOT NULL UNIQUE,
-    created_by BIGINT NOT NULL,
-    status VARCHAR(15) NOT NULL DEFAULT 'DRAFT',
-    note VARCHAR(500),
-    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    completed_at DATETIME(6),
-    CONSTRAINT fk_receipt_creator FOREIGN KEY (created_by) REFERENCES users(id),
-    CONSTRAINT ck_receipt_status CHECK (status IN ('DRAFT','COMPLETED','CANCELLED'))
+                                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                receipt_code VARCHAR(40) NOT NULL UNIQUE,
+                                created_by BIGINT NOT NULL,
+                                status VARCHAR(15) NOT NULL DEFAULT 'DRAFT',
+                                note VARCHAR(500),
+                                created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                                completed_at DATETIME(6),
+                                CONSTRAINT fk_receipt_creator FOREIGN KEY (created_by) REFERENCES users(id),
+                                CONSTRAINT ck_receipt_status CHECK (status IN ('DRAFT','COMPLETED','CANCELLED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 25. Chi tiet phieu nhap
 CREATE TABLE stock_receipt_items (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    receipt_id BIGINT NOT NULL,
-    variant_id BIGINT NOT NULL,
-    quantity INT NOT NULL,
-    unit_cost DECIMAL(15,2) NOT NULL DEFAULT 0,
-    CONSTRAINT fk_receipt_item_receipt FOREIGN KEY (receipt_id) REFERENCES stock_receipts(id) ON DELETE CASCADE,
-    CONSTRAINT fk_receipt_item_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
-    CONSTRAINT uq_receipt_variant UNIQUE (receipt_id,variant_id),
-    CONSTRAINT ck_receipt_item_qty CHECK (quantity > 0),
-    CONSTRAINT ck_receipt_item_cost CHECK (unit_cost >= 0)
+                                     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                     receipt_id BIGINT NOT NULL,
+                                     variant_id BIGINT NOT NULL,
+                                     quantity INT NOT NULL,
+                                     unit_cost DECIMAL(15,2) NOT NULL DEFAULT 0,
+                                     CONSTRAINT fk_receipt_item_receipt FOREIGN KEY (receipt_id) REFERENCES stock_receipts(id) ON DELETE CASCADE,
+                                     CONSTRAINT fk_receipt_item_variant FOREIGN KEY (variant_id) REFERENCES product_variants(id),
+                                     CONSTRAINT uq_receipt_variant UNIQUE (receipt_id,variant_id),
+                                     CONSTRAINT ck_receipt_item_qty CHECK (quantity > 0),
+                                     CONSTRAINT ck_receipt_item_cost CHECK (unit_cost >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- G. CHAT HO TRO (tinh gon: khong can bang conversation rieng) ----------------
 -- 26. Chat giua 1 customer va 1 staff, truy van theo (customer_id, staff_id).
 CREATE TABLE chat_messages (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    customer_id BIGINT NOT NULL,
-    staff_id BIGINT NOT NULL,
-    sender_id BIGINT NOT NULL,
-    content TEXT NOT NULL,
-    is_read BOOLEAN NOT NULL DEFAULT FALSE,
-    sent_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-    CONSTRAINT fk_chat_customer FOREIGN KEY (customer_id) REFERENCES users(id),
-    CONSTRAINT fk_chat_staff FOREIGN KEY (staff_id) REFERENCES users(id),
-    CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES users(id)
+                               id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                               customer_id BIGINT NOT NULL,
+                               staff_id BIGINT NOT NULL,
+                               sender_id BIGINT NOT NULL,
+                               content TEXT NOT NULL,
+                               is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                               sent_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                               CONSTRAINT fk_chat_customer FOREIGN KEY (customer_id) REFERENCES users(id),
+                               CONSTRAINT fk_chat_staff FOREIGN KEY (staff_id) REFERENCES users(id),
+                               CONSTRAINT fk_chat_sender FOREIGN KEY (sender_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE INDEX idx_chat_thread ON chat_messages(customer_id,staff_id,sent_at);
 
@@ -438,68 +438,68 @@ CREATE INDEX idx_chat_thread ON chat_messages(customer_id,staff_id,sent_at);
 
 INSERT INTO users(id,username,email,password_hash,full_name,phone,employee_code,role,email_verified,is_active,loyalty_points)
 VALUES
-(1,'admin','admin@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Quản trị viên','0901000001','NV001','ADMIN',TRUE,TRUE,0),
-(2,'leader1','leader1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Trưởng nhóm bán hàng','0901000002','NV002','STAFF_LEADER',TRUE,TRUE,0),
-(3,'staff1','staff1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Nhân viên bán hàng','0901000003','NV003','STAFF',TRUE,TRUE,0),
-(4,'customer1','customer1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Nguyễn Minh Anh','0901000004',NULL,'CUSTOMER',TRUE,TRUE,120),
-(5,'customer2','customer2@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Trần Gia Huy','0901000005',NULL,'CUSTOMER',TRUE,TRUE,40);
+    (1,'admin','admin@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Quản trị viên','0901000001','NV001','ADMIN',TRUE,TRUE,0),
+    (2,'leader1','leader1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Trưởng nhóm bán hàng','0901000002','NV002','STAFF_LEADER',TRUE,TRUE,0),
+    (3,'staff1','staff1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Nhân viên bán hàng','0901000003','NV003','STAFF',TRUE,TRUE,0),
+    (4,'customer1','customer1@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Nguyễn Minh Anh','0901000004',NULL,'CUSTOMER',TRUE,TRUE,120),
+    (5,'customer2','customer2@musicstore.test','$2y$10$C.ptEgO/8s.uwJRqIMsnZuJrfbdXH/xkd.yZo8dOkZH24UtBv8wBq','Trần Gia Huy','0901000005',NULL,'CUSTOMER',TRUE,TRUE,40);
 
 INSERT INTO user_addresses(user_id,recipient_name,recipient_phone,province,district,ward,address_line,is_default) VALUES
-(4,'Nguyễn Minh Anh','0901000004','TP. Hồ Chí Minh','Gò Vấp','Phường 3','12 Nguyễn Kiệm',TRUE),
-(5,'Trần Gia Huy','0901000005','TP. Hồ Chí Minh','Bình Thạnh','Phường 25','35 Điện Biên Phủ',TRUE);
+                                                                                                                      (4,'Nguyễn Minh Anh','0901000004','TP. Hồ Chí Minh','Gò Vấp','Phường 3','12 Nguyễn Kiệm',TRUE),
+                                                                                                                      (5,'Trần Gia Huy','0901000005','TP. Hồ Chí Minh','Bình Thạnh','Phường 25','35 Điện Biên Phủ',TRUE);
 
 INSERT INTO categories(id,name,slug,description) VALUES
-(1,'Guitar','guitar','Guitar acoustic, classic, electric'),
-(2,'Piano','piano','Piano điện và piano cơ'),
-(3,'Keyboard & Organ','keyboard-organ','Keyboard và đàn organ'),
-(4,'Trống','trong','Trống điện và trống cơ'),
-(5,'Violin','violin','Đàn violin và phụ kiện'),
-(6,'Ukulele','ukulele','Ukulele soprano, concert, tenor'),
-(7,'Nhạc cụ hơi','nhac-cu-hoi','Sáo, harmonica, saxophone'),
-(8,'Nhạc cụ dân tộc','nhac-cu-dan-toc','Nhạc cụ truyền thống'),
-(9,'Phụ kiện','phu-kien','Dây đàn, pedal, bao đàn'),
-(10,'Audio & thiết bị','audio','Ampli, thiết bị biểu diễn');
+                                                     (1,'Guitar','guitar','Guitar acoustic, classic, electric'),
+                                                     (2,'Piano','piano','Piano điện và piano cơ'),
+                                                     (3,'Keyboard & Organ','keyboard-organ','Keyboard và đàn organ'),
+                                                     (4,'Trống','trong','Trống điện và trống cơ'),
+                                                     (5,'Violin','violin','Đàn violin và phụ kiện'),
+                                                     (6,'Ukulele','ukulele','Ukulele soprano, concert, tenor'),
+                                                     (7,'Nhạc cụ hơi','nhac-cu-hoi','Sáo, harmonica, saxophone'),
+                                                     (8,'Nhạc cụ dân tộc','nhac-cu-dan-toc','Nhạc cụ truyền thống'),
+                                                     (9,'Phụ kiện','phu-kien','Dây đàn, pedal, bao đàn'),
+                                                     (10,'Audio & thiết bị','audio','Ampli, thiết bị biểu diễn');
 
 INSERT INTO brands(id,name,country) VALUES
-(1,'Yamaha','Nhật Bản'),
-(2,'Fender','Hoa Kỳ'),
-(3,'Casio','Nhật Bản'),
-(4,'Roland','Nhật Bản'),
-(5,'Pearl','Nhật Bản'),
-(6,'Kala','Hoa Kỳ'),
-(7,'Suzuki','Nhật Bản'),
-(8,'Ibanez','Nhật Bản'),
-(9,'DAddario','Hoa Kỳ'),
-(10,'Cordoba','Hoa Kỳ');
+                                        (1,'Yamaha','Nhật Bản'),
+                                        (2,'Fender','Hoa Kỳ'),
+                                        (3,'Casio','Nhật Bản'),
+                                        (4,'Roland','Nhật Bản'),
+                                        (5,'Pearl','Nhật Bản'),
+                                        (6,'Kala','Hoa Kỳ'),
+                                        (7,'Suzuki','Nhật Bản'),
+                                        (8,'Ibanez','Nhật Bản'),
+                                        (9,'DAddario','Hoa Kỳ'),
+                                        (10,'Cordoba','Hoa Kỳ');
 
 INSERT INTO promotions(id,name,description,discount_type,discount_value,start_at,end_at) VALUES
-(1,'Khuyến mãi Guitar mùa thu','Giảm 5% một số mẫu guitar','PERCENT',5,'2026-10-01 00:00:00','2026-12-31 23:59:59'),
-(2,'Ưu đãi phụ kiện','Giảm 20.000đ một số phụ kiện','FIXED',20000,'2026-10-01 00:00:00','2026-12-31 23:59:59');
+                                                                                             (1,'Khuyến mãi Guitar mùa thu','Giảm 5% một số mẫu guitar','PERCENT',5,'2026-10-01 00:00:00','2026-12-31 23:59:59'),
+                                                                                             (2,'Ưu đãi phụ kiện','Giảm 20.000đ một số phụ kiện','FIXED',20000,'2026-10-01 00:00:00','2026-12-31 23:59:59');
 
 -- Dung anh placeholder de de test ReactJS; thay bang anh that sau.
 INSERT INTO products
 (id,category_id,brand_id,promotion_id,sku_code,name,slug,description,material,origin,skill_level,base_price,main_image_url,is_featured)
 VALUES
-(1,1,1,1,'GTR001','Guitar Acoustic Yamaha F310','guitar-yamaha-f310','Guitar acoustic phù hợp người mới','Gỗ','Indonesia','Mới bắt đầu',3200000,'https://placehold.co/600x400?text=Yamaha+F310',TRUE),
-(2,1,2,1,'GTR002','Guitar Fender FA-125','guitar-fender-fa125','Guitar acoustic dáng dreadnought','Gỗ','Indonesia','Mới bắt đầu',3690000,'https://placehold.co/600x400?text=Fender+FA125',TRUE),
-(3,1,8,NULL,'GTR003','Guitar Điện Ibanez GRX70QA','guitar-ibanez-grx70qa','Đàn guitar điện có nhiều màu','Gỗ','Indonesia','Trung cấp',6800000,'https://placehold.co/600x400?text=Ibanez+GRX70QA',TRUE),
-(4,1,10,NULL,'GTR004','Guitar Classic Cordoba C1M','guitar-cordoba-c1m','Guitar classic dây nylon','Gỗ','Trung Quốc','Mới bắt đầu',3950000,'https://placehold.co/600x400?text=Cordoba+C1M',FALSE),
-(5,2,1,NULL,'PNO001','Piano Điện Yamaha P-145','piano-yamaha-p145','Piano điện 88 phím','Nhựa, kim loại','Nhật Bản','Mọi trình độ',13900000,'https://placehold.co/600x400?text=Yamaha+P145',TRUE),
-(6,2,3,NULL,'PNO002','Piano Điện Casio CDP-S110','piano-casio-cdps110','Piano điện cho người mới','Nhựa','Nhật Bản','Mới bắt đầu',10800000,'https://placehold.co/600x400?text=Casio+CDP',TRUE),
-(7,2,4,NULL,'PNO003','Piano Điện Roland FP-10','piano-roland-fp10','Piano 88 phím','Nhựa','Nhật Bản','Trung cấp',14900000,'https://placehold.co/600x400?text=Roland+FP10',FALSE),
-(8,3,1,NULL,'KBD001','Keyboard Yamaha PSR-E383','keyboard-yamaha-psre383','Keyboard 61 phím','Nhựa','Nhật Bản','Mới bắt đầu',5400000,'https://placehold.co/600x400?text=Yamaha+PSR',TRUE),
-(9,3,3,NULL,'KBD002','Keyboard Casio CT-S300','keyboard-casio-cts300','Keyboard di động','Nhựa','Nhật Bản','Mới bắt đầu',4200000,'https://placehold.co/600x400?text=Casio+CTS300',FALSE),
-(10,4,4,NULL,'DRM001','Trống Điện Roland TD-02K','trong-roland-td02k','Bộ trống điện tập luyện','Nhựa, kim loại','Nhật Bản','Mới bắt đầu',12600000,'https://placehold.co/600x400?text=Roland+TD02K',TRUE),
-(11,4,5,NULL,'DRM002','Bộ Trống Pearl Roadshow','trong-pearl-roadshow','Bộ trống acoustic','Gỗ, kim loại','Nhật Bản','Trung cấp',15900000,'https://placehold.co/600x400?text=Pearl+Roadshow',FALSE),
-(12,5,1,NULL,'VLN001','Violin Yamaha V5SC 4/4','violin-yamaha-v5sc','Violin cỡ 4/4','Gỗ','Nhật Bản','Mới bắt đầu',9800000,'https://placehold.co/600x400?text=Yamaha+Violin',TRUE),
-(13,5,7,NULL,'VLN002','Violin Suzuki NS-20','violin-suzuki-ns20','Violin học tập','Gỗ','Nhật Bản','Mới bắt đầu',6700000,'https://placehold.co/600x400?text=Suzuki+Violin',FALSE),
-(14,6,6,NULL,'UKL001','Ukulele Kala KA-15S','ukulele-kala-ka15s','Ukulele soprano','Gỗ mahogany','Hoa Kỳ','Mới bắt đầu',1650000,'https://placehold.co/600x400?text=Kala+15S',TRUE),
-(15,6,6,NULL,'UKL002','Ukulele Kala KA-C','ukulele-kala-kac','Ukulele concert','Gỗ mahogany','Hoa Kỳ','Mới bắt đầu',2450000,'https://placehold.co/600x400?text=Kala+Concert',FALSE),
-(16,7,1,NULL,'WND001','Sáo Recorder Yamaha YRS-24B','sao-yamaha-yrs24b','Sáo recorder học sinh','Nhựa ABS','Nhật Bản','Mới bắt đầu',220000,'https://placehold.co/600x400?text=Recorder',FALSE),
-(17,7,7,NULL,'WND002','Harmonica Suzuki Folkmaster','harmonica-suzuki','Kèn harmonica 10 lỗ','Kim loại','Nhật Bản','Mới bắt đầu',450000,'https://placehold.co/600x400?text=Harmonica',FALSE),
-(18,8,NULL,NULL,'TRD001','Đàn Tranh 17 Dây','dan-tranh-17-day','Nhạc cụ truyền thống Việt Nam','Gỗ','Việt Nam','Trung cấp',4300000,'https://placehold.co/600x400?text=Dan+Tranh',FALSE),
-(19,9,9,2,'ACC001','Dây Guitar DAddario EJ16','day-guitar-ej16','Dây guitar acoustic','Kim loại','Hoa Kỳ','Mọi trình độ',220000,'https://placehold.co/600x400?text=Day+Guitar',TRUE),
-(20,10,1,NULL,'AUD001','Ampli Guitar Yamaha THR10II','ampli-yamaha-thr10ii','Ampli guitar nhỏ gọn','Kim loại','Nhật Bản','Trung cấp',7900000,'https://placehold.co/600x400?text=Yamaha+Ampli',TRUE);
+    (1,1,1,1,'GTR001','Guitar Acoustic Yamaha F310','guitar-yamaha-f310','Guitar acoustic phù hợp người mới','Gỗ','Indonesia','Mới bắt đầu',3200000,'https://placehold.co/600x400?text=Yamaha+F310',TRUE),
+    (2,1,2,1,'GTR002','Guitar Fender FA-125','guitar-fender-fa125','Guitar acoustic dáng dreadnought','Gỗ','Indonesia','Mới bắt đầu',3690000,'https://placehold.co/600x400?text=Fender+FA125',TRUE),
+    (3,1,8,NULL,'GTR003','Guitar Điện Ibanez GRX70QA','guitar-ibanez-grx70qa','Đàn guitar điện có nhiều màu','Gỗ','Indonesia','Trung cấp',6800000,'https://placehold.co/600x400?text=Ibanez+GRX70QA',TRUE),
+    (4,1,10,NULL,'GTR004','Guitar Classic Cordoba C1M','guitar-cordoba-c1m','Guitar classic dây nylon','Gỗ','Trung Quốc','Mới bắt đầu',3950000,'https://placehold.co/600x400?text=Cordoba+C1M',FALSE),
+    (5,2,1,NULL,'PNO001','Piano Điện Yamaha P-145','piano-yamaha-p145','Piano điện 88 phím','Nhựa, kim loại','Nhật Bản','Mọi trình độ',13900000,'https://placehold.co/600x400?text=Yamaha+P145',TRUE),
+    (6,2,3,NULL,'PNO002','Piano Điện Casio CDP-S110','piano-casio-cdps110','Piano điện cho người mới','Nhựa','Nhật Bản','Mới bắt đầu',10800000,'https://placehold.co/600x400?text=Casio+CDP',TRUE),
+    (7,2,4,NULL,'PNO003','Piano Điện Roland FP-10','piano-roland-fp10','Piano 88 phím','Nhựa','Nhật Bản','Trung cấp',14900000,'https://placehold.co/600x400?text=Roland+FP10',FALSE),
+    (8,3,1,NULL,'KBD001','Keyboard Yamaha PSR-E383','keyboard-yamaha-psre383','Keyboard 61 phím','Nhựa','Nhật Bản','Mới bắt đầu',5400000,'https://placehold.co/600x400?text=Yamaha+PSR',TRUE),
+    (9,3,3,NULL,'KBD002','Keyboard Casio CT-S300','keyboard-casio-cts300','Keyboard di động','Nhựa','Nhật Bản','Mới bắt đầu',4200000,'https://placehold.co/600x400?text=Casio+CTS300',FALSE),
+    (10,4,4,NULL,'DRM001','Trống Điện Roland TD-02K','trong-roland-td02k','Bộ trống điện tập luyện','Nhựa, kim loại','Nhật Bản','Mới bắt đầu',12600000,'https://placehold.co/600x400?text=Roland+TD02K',TRUE),
+    (11,4,5,NULL,'DRM002','Bộ Trống Pearl Roadshow','trong-pearl-roadshow','Bộ trống acoustic','Gỗ, kim loại','Nhật Bản','Trung cấp',15900000,'https://placehold.co/600x400?text=Pearl+Roadshow',FALSE),
+    (12,5,1,NULL,'VLN001','Violin Yamaha V5SC 4/4','violin-yamaha-v5sc','Violin cỡ 4/4','Gỗ','Nhật Bản','Mới bắt đầu',9800000,'https://placehold.co/600x400?text=Yamaha+Violin',TRUE),
+    (13,5,7,NULL,'VLN002','Violin Suzuki NS-20','violin-suzuki-ns20','Violin học tập','Gỗ','Nhật Bản','Mới bắt đầu',6700000,'https://placehold.co/600x400?text=Suzuki+Violin',FALSE),
+    (14,6,6,NULL,'UKL001','Ukulele Kala KA-15S','ukulele-kala-ka15s','Ukulele soprano','Gỗ mahogany','Hoa Kỳ','Mới bắt đầu',1650000,'https://placehold.co/600x400?text=Kala+15S',TRUE),
+    (15,6,6,NULL,'UKL002','Ukulele Kala KA-C','ukulele-kala-kac','Ukulele concert','Gỗ mahogany','Hoa Kỳ','Mới bắt đầu',2450000,'https://placehold.co/600x400?text=Kala+Concert',FALSE),
+    (16,7,1,NULL,'WND001','Sáo Recorder Yamaha YRS-24B','sao-yamaha-yrs24b','Sáo recorder học sinh','Nhựa ABS','Nhật Bản','Mới bắt đầu',220000,'https://placehold.co/600x400?text=Recorder',FALSE),
+    (17,7,7,NULL,'WND002','Harmonica Suzuki Folkmaster','harmonica-suzuki','Kèn harmonica 10 lỗ','Kim loại','Nhật Bản','Mới bắt đầu',450000,'https://placehold.co/600x400?text=Harmonica',FALSE),
+    (18,8,NULL,NULL,'TRD001','Đàn Tranh 17 Dây','dan-tranh-17-day','Nhạc cụ truyền thống Việt Nam','Gỗ','Việt Nam','Trung cấp',4300000,'https://placehold.co/600x400?text=Dan+Tranh',FALSE),
+    (19,9,9,2,'ACC001','Dây Guitar DAddario EJ16','day-guitar-ej16','Dây guitar acoustic','Kim loại','Hoa Kỳ','Mọi trình độ',220000,'https://placehold.co/600x400?text=Day+Guitar',TRUE),
+    (20,10,1,NULL,'AUD001','Ampli Guitar Yamaha THR10II','ampli-yamaha-thr10ii','Ampli guitar nhỏ gọn','Kim loại','Nhật Bản','Trung cấp',7900000,'https://placehold.co/600x400?text=Yamaha+Ampli',TRUE);
 
 INSERT INTO category_brands(category_id,brand_id)
 SELECT DISTINCT category_id,brand_id FROM products WHERE brand_id IS NOT NULL;
@@ -507,111 +507,111 @@ SELECT DISTINCT category_id,brand_id FROM products WHERE brand_id IS NOT NULL;
 -- 20 SKU mac dinh + 2 SKU mau khac cua Ibanez.
 INSERT INTO product_variants(id,product_id,sku,variant_name,price,stock_quantity)
 SELECT id,id,CONCAT(sku_code,'-STD'),'Mặc định',base_price,
-CASE WHEN base_price >= 10000000 THEN 8 WHEN base_price >= 3000000 THEN 20 ELSE 40 END
+       CASE WHEN base_price >= 10000000 THEN 8 WHEN base_price >= 3000000 THEN 20 ELSE 40 END
 FROM products;
 INSERT INTO product_variants(id,product_id,sku,variant_name,color,price,stock_quantity) VALUES
-(21,3,'GTR003-BL','Màu xanh','Xanh',7000000,9),
-(22,3,'GTR003-RD','Màu đỏ','Đỏ',7000000,11);
+                                                                                            (21,3,'GTR003-BL','Màu xanh','Xanh',7000000,9),
+                                                                                            (22,3,'GTR003-RD','Màu đỏ','Đỏ',7000000,11);
 
 INSERT INTO product_images(product_id,image_url,sort_order) VALUES
-(1,'https://placehold.co/600x400?text=Yamaha+F310+Goc+2',1),
-(3,'https://placehold.co/600x400?text=Ibanez+Goc+2',1),
-(5,'https://placehold.co/600x400?text=Piano+Goc+2',1);
+                                                                (1,'https://placehold.co/600x400?text=Yamaha+F310+Goc+2',1),
+                                                                (3,'https://placehold.co/600x400?text=Ibanez+Goc+2',1),
+                                                                (5,'https://placehold.co/600x400?text=Piano+Goc+2',1);
 
 INSERT INTO product_attributes(id,name,unit) VALUES
-(1,'Số phím','phím'),(2,'Số dây','dây'),(3,'Chất liệu',NULL),(4,'Kích thước',NULL);
+                                                 (1,'Số phím','phím'),(2,'Số dây','dây'),(3,'Chất liệu',NULL),(4,'Kích thước',NULL);
 INSERT INTO product_attribute_values(product_id,attribute_id,attribute_value) VALUES
-(1,2,'6'),(2,2,'6'),(3,2,'6'),(4,2,'6'),
-(5,1,'88'),(6,1,'88'),(7,1,'88'),(8,1,'61'),(9,1,'61'),
-(14,2,'4'),(15,2,'4'),(18,2,'17'),(12,4,'4/4');
+                                                                                  (1,2,'6'),(2,2,'6'),(3,2,'6'),(4,2,'6'),
+                                                                                  (5,1,'88'),(6,1,'88'),(7,1,'88'),(8,1,'61'),(9,1,'61'),
+                                                                                  (14,2,'4'),(15,2,'4'),(18,2,'17'),(12,4,'4/4');
 
 INSERT INTO coupons(id,code,description,discount_type,discount_value,max_discount,min_order_amount,usage_limit,start_at,end_at) VALUES
-(1,'WELCOME10','Giảm 10%, tối đa 200.000đ','PERCENT',10,200000,1000000,100,'2026-01-01','2026-12-31'),
-(2,'MUSIC50','Giảm 50.000đ đơn từ 500.000đ','FIXED',50000,NULL,500000,500,'2026-01-01','2026-12-31');
+                                                                                                                                    (1,'WELCOME10','Giảm 10%, tối đa 200.000đ','PERCENT',10,200000,1000000,100,'2026-01-01','2026-12-31'),
+                                                                                                                                    (2,'MUSIC50','Giảm 50.000đ đơn từ 500.000đ','FIXED',50000,NULL,500000,500,'2026-01-01','2026-12-31');
 
 INSERT INTO cart_items(user_id,variant_id,quantity) VALUES (4,2,1),(4,19,2);
 INSERT INTO cart_items(guest_token,variant_id,quantity) VALUES ('DEMO-GUEST-TOKEN-001',1,1);
 INSERT INTO wishlists(user_id,product_id) VALUES (4,5),(4,3),(5,14);
 
 INSERT INTO article_categories(id,name,slug) VALUES
-(1,'Hướng dẫn','huong-dan'),(2,'Kiến thức âm nhạc','kien-thuc-am-nhac'),(3,'Tin tức','tin-tuc');
+                                                 (1,'Hướng dẫn','huong-dan'),(2,'Kiến thức âm nhạc','kien-thuc-am-nhac'),(3,'Tin tức','tin-tuc');
 INSERT INTO articles(category_id,author_id,title,slug,summary,content,status,published_at) VALUES
-(1,1,'Cách chọn guitar cho người mới','cach-chon-guitar','Các tiêu chí chọn guitar','Nên cân nhắc ngân sách, kích cỡ, chất liệu và cảm giác cầm đàn.','PUBLISHED',NOW(6)),
-(2,1,'Piano điện khác Keyboard ra sao?','piano-dien-va-keyboard','So sánh hai loại nhạc cụ','Piano điện mô phỏng cảm giác phím piano, trong khi keyboard có nhiều âm sắc và tiết tấu.','PUBLISHED',NOW(6));
+                                                                                               (1,1,'Cách chọn guitar cho người mới','cach-chon-guitar','Các tiêu chí chọn guitar','Nên cân nhắc ngân sách, kích cỡ, chất liệu và cảm giác cầm đàn.','PUBLISHED',NOW(6)),
+                                                                                               (2,1,'Piano điện khác Keyboard ra sao?','piano-dien-va-keyboard','So sánh hai loại nhạc cụ','Piano điện mô phỏng cảm giác phím piano, trong khi keyboard có nhiều âm sắc và tiết tấu.','PUBLISHED',NOW(6));
 
 -- 4 don hang: DELIVERED, SHIPPING, PENDING, CANCELLED.
 INSERT INTO orders(id,order_code,customer_id,coupon_id,handled_by,recipient_name,recipient_phone,shipping_address,
                    subtotal,discount_amount,shipping_fee,total_amount,status,payment_method,created_at,completed_at,cancelled_at,cancel_reason)
 VALUES
-(1,'ORD-DEMO-0001',4,NULL,3,'Nguyễn Minh Anh','0901000004','12 Nguyễn Kiệm, Gò Vấp, TP.HCM',
- 3420000,0,30000,3450000,'DELIVERED','COD',DATE_SUB(NOW(6), INTERVAL 13 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY),NULL,NULL),
-(2,'ORD-DEMO-0002',4,NULL,3,'Nguyễn Minh Anh','0901000004','12 Nguyễn Kiệm, Gò Vấp, TP.HCM',
- 5400000,0,0,5400000,'SHIPPING','VNPAY',DATE_SUB(NOW(6), INTERVAL 2 DAY),NULL,NULL,NULL),
-(3,'ORD-DEMO-0003',5,2,NULL,'Trần Gia Huy','0901000005','35 Điện Biên Phủ, Bình Thạnh, TP.HCM',
- 1650000,50000,30000,1630000,'PENDING','COD',DATE_SUB(NOW(6), INTERVAL 4 HOUR),NULL,NULL,NULL),
-(4,'ORD-DEMO-0004',5,NULL,NULL,'Trần Gia Huy','0901000005','35 Điện Biên Phủ, Bình Thạnh, TP.HCM',
- 220000,0,30000,250000,'CANCELLED','COD',DATE_SUB(NOW(6), INTERVAL 5 DAY),NULL,DATE_SUB(NOW(6), INTERVAL 4 DAY),'Khách yêu cầu hủy đơn');
+    (1,'ORD-DEMO-0001',4,NULL,3,'Nguyễn Minh Anh','0901000004','12 Nguyễn Kiệm, Gò Vấp, TP.HCM',
+     3420000,0,30000,3450000,'DELIVERED','COD',DATE_SUB(NOW(6), INTERVAL 13 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY),NULL,NULL),
+    (2,'ORD-DEMO-0002',4,NULL,3,'Nguyễn Minh Anh','0901000004','12 Nguyễn Kiệm, Gò Vấp, TP.HCM',
+     5400000,0,0,5400000,'SHIPPING','VNPAY',DATE_SUB(NOW(6), INTERVAL 2 DAY),NULL,NULL,NULL),
+    (3,'ORD-DEMO-0003',5,2,NULL,'Trần Gia Huy','0901000005','35 Điện Biên Phủ, Bình Thạnh, TP.HCM',
+     1650000,50000,30000,1630000,'PENDING','COD',DATE_SUB(NOW(6), INTERVAL 4 HOUR),NULL,NULL,NULL),
+    (4,'ORD-DEMO-0004',5,NULL,NULL,'Trần Gia Huy','0901000005','35 Điện Biên Phủ, Bình Thạnh, TP.HCM',
+     220000,0,30000,250000,'CANCELLED','COD',DATE_SUB(NOW(6), INTERVAL 5 DAY),NULL,DATE_SUB(NOW(6), INTERVAL 4 DAY),'Khách yêu cầu hủy đơn');
 
 INSERT INTO order_items(id,order_id,variant_id,product_name,sku,unit_price,quantity,line_total) VALUES
-(1,1,1,'Guitar Acoustic Yamaha F310','GTR001-STD',3200000,1,3200000),
-(2,1,19,'Dây Guitar DAddario EJ16','ACC001-STD',220000,1,220000),
-(3,2,8,'Keyboard Yamaha PSR-E383','KBD001-STD',5400000,1,5400000),
-(4,3,14,'Ukulele Kala KA-15S','UKL001-STD',1650000,1,1650000),
-(5,4,16,'Sáo Recorder Yamaha YRS-24B','WND001-STD',220000,1,220000);
+                                                                                                    (1,1,1,'Guitar Acoustic Yamaha F310','GTR001-STD',3200000,1,3200000),
+                                                                                                    (2,1,19,'Dây Guitar DAddario EJ16','ACC001-STD',220000,1,220000),
+                                                                                                    (3,2,8,'Keyboard Yamaha PSR-E383','KBD001-STD',5400000,1,5400000),
+                                                                                                    (4,3,14,'Ukulele Kala KA-15S','UKL001-STD',1650000,1,1650000),
+                                                                                                    (5,4,16,'Sáo Recorder Yamaha YRS-24B','WND001-STD',220000,1,220000);
 
 -- Cap nhat ton kho mau theo don dang con hieu luc; don CANCELLED khong tru kho.
 -- Khi chay backend, thao tac nay can nam trong transaction tao don/hoan kho.
 UPDATE product_variants v
-JOIN (
+    JOIN (
     SELECT oi.variant_id, SUM(oi.quantity) AS quantity_ordered
     FROM order_items oi JOIN orders o ON o.id = oi.order_id
     WHERE o.status <> 'CANCELLED'
     GROUP BY oi.variant_id
-) x ON x.variant_id = v.id
-SET v.stock_quantity = v.stock_quantity - x.quantity_ordered;
+    ) x ON x.variant_id = v.id
+    SET v.stock_quantity = v.stock_quantity - x.quantity_ordered;
 
 INSERT INTO payments(order_id,method,status,amount,transaction_code,created_at,paid_at) VALUES
-(1,'COD','PAID',3450000,NULL,DATE_SUB(NOW(6), INTERVAL 13 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY)),
-(2,'VNPAY','PAID',5400000,'DEMO-VNPAY-0002',DATE_SUB(NOW(6), INTERVAL 2 DAY),DATE_SUB(NOW(6), INTERVAL 2 DAY)),
-(3,'COD','PENDING',1630000,NULL,DATE_SUB(NOW(6), INTERVAL 4 HOUR),NULL),
-(4,'COD','CANCELLED',250000,NULL,DATE_SUB(NOW(6), INTERVAL 5 DAY),NULL);
+                                                                                            (1,'COD','PAID',3450000,NULL,DATE_SUB(NOW(6), INTERVAL 13 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY)),
+                                                                                            (2,'VNPAY','PAID',5400000,'DEMO-VNPAY-0002',DATE_SUB(NOW(6), INTERVAL 2 DAY),DATE_SUB(NOW(6), INTERVAL 2 DAY)),
+                                                                                            (3,'COD','PENDING',1630000,NULL,DATE_SUB(NOW(6), INTERVAL 4 HOUR),NULL),
+                                                                                            (4,'COD','CANCELLED',250000,NULL,DATE_SUB(NOW(6), INTERVAL 5 DAY),NULL);
 
 -- Lich su trang thai theo thu tu thoi gian. changed_by NULL = hanh dong tu dong/khach tao don.
 INSERT INTO order_status_history(order_id,old_status,new_status,changed_by,note,changed_at) VALUES
-(1,NULL,'PENDING',NULL,'Khách tạo đơn',DATE_SUB(NOW(6), INTERVAL 13 DAY)),
-(1,'PENDING','CONFIRMED',3,'Staff xác nhận',DATE_SUB(NOW(6), INTERVAL 12 DAY)),
-(1,'CONFIRMED','PREPARING',3,'Đang chuẩn bị',DATE_SUB(NOW(6), INTERVAL 11 DAY)),
-(1,'PREPARING','READY_TO_SHIP',2,'Chuẩn bị hoàn tất',DATE_SUB(NOW(6), INTERVAL 10 DAY)),
-(1,'READY_TO_SHIP','SHIPPING',3,'Đang giao hàng',DATE_SUB(NOW(6), INTERVAL 9 DAY)),
-(1,'SHIPPING','DELIVERED',3,'Đã giao thành công',DATE_SUB(NOW(6), INTERVAL 9 DAY)),
-(2,NULL,'PENDING',NULL,'Khách tạo đơn',DATE_SUB(NOW(6), INTERVAL 2 DAY)),
-(2,'PENDING','CONFIRMED',3,'Đã xác nhận',DATE_SUB(NOW(6), INTERVAL 1 DAY)),
-(2,'CONFIRMED','PREPARING',3,'Đang chuẩn bị',DATE_SUB(NOW(6), INTERVAL 20 HOUR)),
-(2,'PREPARING','READY_TO_SHIP',2,'Sẵn sàng giao',DATE_SUB(NOW(6), INTERVAL 12 HOUR)),
-(2,'READY_TO_SHIP','SHIPPING',3,'Đang giao',DATE_SUB(NOW(6), INTERVAL 8 HOUR)),
-(3,NULL,'PENDING',NULL,'Khách đặt hàng',DATE_SUB(NOW(6), INTERVAL 4 HOUR)),
-(4,NULL,'PENDING',NULL,'Khách đặt hàng',DATE_SUB(NOW(6), INTERVAL 5 DAY)),
-(4,'PENDING','CANCELLED',3,'Khách yêu cầu hủy',DATE_SUB(NOW(6), INTERVAL 4 DAY));
+                                                                                                (1,NULL,'PENDING',NULL,'Khách tạo đơn',DATE_SUB(NOW(6), INTERVAL 13 DAY)),
+                                                                                                (1,'PENDING','CONFIRMED',3,'Staff xác nhận',DATE_SUB(NOW(6), INTERVAL 12 DAY)),
+                                                                                                (1,'CONFIRMED','PREPARING',3,'Đang chuẩn bị',DATE_SUB(NOW(6), INTERVAL 11 DAY)),
+                                                                                                (1,'PREPARING','READY_TO_SHIP',2,'Chuẩn bị hoàn tất',DATE_SUB(NOW(6), INTERVAL 10 DAY)),
+                                                                                                (1,'READY_TO_SHIP','SHIPPING',3,'Đang giao hàng',DATE_SUB(NOW(6), INTERVAL 9 DAY)),
+                                                                                                (1,'SHIPPING','DELIVERED',3,'Đã giao thành công',DATE_SUB(NOW(6), INTERVAL 9 DAY)),
+                                                                                                (2,NULL,'PENDING',NULL,'Khách tạo đơn',DATE_SUB(NOW(6), INTERVAL 2 DAY)),
+                                                                                                (2,'PENDING','CONFIRMED',3,'Đã xác nhận',DATE_SUB(NOW(6), INTERVAL 1 DAY)),
+                                                                                                (2,'CONFIRMED','PREPARING',3,'Đang chuẩn bị',DATE_SUB(NOW(6), INTERVAL 20 HOUR)),
+                                                                                                (2,'PREPARING','READY_TO_SHIP',2,'Sẵn sàng giao',DATE_SUB(NOW(6), INTERVAL 12 HOUR)),
+                                                                                                (2,'READY_TO_SHIP','SHIPPING',3,'Đang giao',DATE_SUB(NOW(6), INTERVAL 8 HOUR)),
+                                                                                                (3,NULL,'PENDING',NULL,'Khách đặt hàng',DATE_SUB(NOW(6), INTERVAL 4 HOUR)),
+                                                                                                (4,NULL,'PENDING',NULL,'Khách đặt hàng',DATE_SUB(NOW(6), INTERVAL 5 DAY)),
+                                                                                                (4,'PENDING','CANCELLED',3,'Khách yêu cầu hủy',DATE_SUB(NOW(6), INTERVAL 4 DAY));
 
 INSERT INTO shipments(order_id,created_by,assigned_staff_id,tracking_code,status,shipped_at,delivered_at) VALUES
-(1,2,3,'TRACK-DEMO-0001','DELIVERED',DATE_SUB(NOW(6), INTERVAL 9 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY)),
-(2,2,3,'TRACK-DEMO-0002','SHIPPING',DATE_SUB(NOW(6), INTERVAL 8 HOUR),NULL);
+                                                                                                              (1,2,3,'TRACK-DEMO-0001','DELIVERED',DATE_SUB(NOW(6), INTERVAL 9 DAY),DATE_SUB(NOW(6), INTERVAL 9 DAY)),
+                                                                                                              (2,2,3,'TRACK-DEMO-0002','SHIPPING',DATE_SUB(NOW(6), INTERVAL 8 HOUR),NULL);
 
 INSERT INTO reviews(order_item_id,customer_id,product_id,rating,content) VALUES
-(1,4,1,5,'Đàn dễ chơi, chất lượng tốt và phù hợp với người mới.');
+    (1,4,1,5,'Đàn dễ chơi, chất lượng tốt và phù hợp với người mới.');
 INSERT INTO product_comments(id,product_id,author_id,parent_id,content) VALUES
-(1,2,4,NULL,'Guitar Fender FA-125 có phù hợp người mới không?'),
-(2,2,3,1,'Chào bạn, mẫu này phù hợp cho người mới học guitar nhé.');
+                                                                            (1,2,4,NULL,'Guitar Fender FA-125 có phù hợp người mới không?'),
+                                                                            (2,2,3,1,'Chào bạn, mẫu này phù hợp cho người mới học guitar nhé.');
 
 -- Phieu nhap DRAFT, chua cong kho. Khi "hoan thanh" phai dung transaction trong Service.
 INSERT INTO stock_receipts(id,receipt_code,created_by,status,note) VALUES
-(1,'NK-DEMO-0001',2,'DRAFT','Nhập bổ sung nhạc cụ, không quản lý nhà cung cấp');
+    (1,'NK-DEMO-0001',2,'DRAFT','Nhập bổ sung nhạc cụ, không quản lý nhà cung cấp');
 INSERT INTO stock_receipt_items(receipt_id,variant_id,quantity,unit_cost) VALUES
-(1,1,10,2300000),(1,19,20,140000);
+                                                                              (1,1,10,2300000),(1,19,20,140000);
 
 INSERT INTO chat_messages(customer_id,staff_id,sender_id,content,is_read) VALUES
-(4,3,4,'Mình muốn tìm guitar phù hợp với người mới học.',TRUE),
-(4,3,3,'Bạn có thể tham khảo Yamaha F310 nhé.',FALSE);
+                                                                              (4,3,4,'Mình muốn tìm guitar phù hợp với người mới học.',TRUE),
+                                                                              (4,3,3,'Bạn có thể tham khảo Yamaha F310 nhé.',FALSE);
 
 -- ==================== 4 VIEWS THONG KE ======================================
 -- Ton kho theo san pham, tong hop cac bien the
@@ -622,9 +622,9 @@ SELECT p.id AS product_id, p.sku_code, p.name AS product_name,
        COALESCE(SUM(v.stock_quantity),0) AS total_stock,
        COUNT(v.id) AS variant_count
 FROM products p
-JOIN categories c ON c.id=p.category_id
-LEFT JOIN brands b ON b.id=p.brand_id
-LEFT JOIN product_variants v ON v.product_id=p.id
+         JOIN categories c ON c.id=p.category_id
+         LEFT JOIN brands b ON b.id=p.brand_id
+         LEFT JOIN product_variants v ON v.product_id=p.id
 GROUP BY p.id,p.sku_code,p.name,c.name,b.name,p.base_price,p.is_active;
 
 -- Doanh thu chi tinh don DELIVERED va co giao dich PAID.
@@ -644,9 +644,9 @@ SELECT p.id AS product_id,p.name AS product_name,
        SUM(oi.quantity) AS sold_quantity,
        SUM(oi.line_total) AS sold_amount
 FROM order_items oi
-JOIN orders o ON o.id=oi.order_id
-JOIN product_variants v ON v.id=oi.variant_id
-JOIN products p ON p.id=v.product_id
+         JOIN orders o ON o.id=oi.order_id
+         JOIN product_variants v ON v.id=oi.variant_id
+         JOIN products p ON p.id=v.product_id
 WHERE o.status='DELIVERED'
 GROUP BY p.id,p.name;
 
@@ -671,8 +671,8 @@ SELECT * FROM vw_monthly_revenue;
 -- ============================================================================
 
 ALTER TABLE users
-MODIFY COLUMN email_verification_token_hash
-VARCHAR(255) NULL;
+    MODIFY COLUMN email_verification_token_hash
+    VARCHAR(255) NULL;
 
 -- Không DROP bảng, không xóa đơn hàng / khách hàng.
 -- Dùng khi dữ liệu hiện tại vẫn là bộ 20 sản phẩm mẫu musicstoredb_v2.sql.
@@ -695,28 +695,28 @@ WHERE product_id BETWEEN 1 AND 20
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT p.id, CONCAT('/images/products/',p.id,'-',num.seq,'.svg'), num.seq
 FROM products p
-CROSS JOIN (SELECT 1 AS seq UNION ALL SELECT 2 UNION ALL SELECT 3) AS num
+         CROSS JOIN (SELECT 1 AS seq UNION ALL SELECT 2 UNION ALL SELECT 3) AS num
 WHERE p.id BETWEEN 1 AND 20
   AND NOT EXISTS (
     SELECT 1 FROM product_images pi
     WHERE pi.product_id=p.id
       AND pi.image_url=CONCAT('/images/products/',p.id,'-',num.seq,'.svg')
-  );
+);
 
 -- Chỉ gán file demo cho sản phẩm chưa có audio riêng.
 UPDATE products
 SET audio_demo_url = CASE id
- WHEN 1 THEN '/audio/guitar.wav' WHEN 2 THEN '/audio/guitar.wav'
- WHEN 3 THEN '/audio/electric.wav' WHEN 4 THEN '/audio/guitar.wav'
- WHEN 5 THEN '/audio/piano.wav' WHEN 6 THEN '/audio/piano.wav'
- WHEN 7 THEN '/audio/piano.wav' WHEN 8 THEN '/audio/keyboard.wav'
- WHEN 9 THEN '/audio/keyboard.wav' WHEN 10 THEN '/audio/drum.wav'
- WHEN 11 THEN '/audio/drum.wav' WHEN 12 THEN '/audio/violin.wav'
- WHEN 13 THEN '/audio/violin.wav' WHEN 14 THEN '/audio/ukulele.wav'
- WHEN 15 THEN '/audio/ukulele.wav' WHEN 16 THEN '/audio/flute.wav'
- WHEN 17 THEN '/audio/harmonica.wav' WHEN 18 THEN '/audio/tranh.wav'
- WHEN 19 THEN '/audio/strings.wav' WHEN 20 THEN '/audio/amplifier.wav'
- END
+                         WHEN 1 THEN '/audio/guitar.wav' WHEN 2 THEN '/audio/guitar.wav'
+                         WHEN 3 THEN '/audio/electric.wav' WHEN 4 THEN '/audio/guitar.wav'
+                         WHEN 5 THEN '/audio/piano.wav' WHEN 6 THEN '/audio/piano.wav'
+                         WHEN 7 THEN '/audio/piano.wav' WHEN 8 THEN '/audio/keyboard.wav'
+                         WHEN 9 THEN '/audio/keyboard.wav' WHEN 10 THEN '/audio/drum.wav'
+                         WHEN 11 THEN '/audio/drum.wav' WHEN 12 THEN '/audio/violin.wav'
+                         WHEN 13 THEN '/audio/violin.wav' WHEN 14 THEN '/audio/ukulele.wav'
+                         WHEN 15 THEN '/audio/ukulele.wav' WHEN 16 THEN '/audio/flute.wav'
+                         WHEN 17 THEN '/audio/harmonica.wav' WHEN 18 THEN '/audio/tranh.wav'
+                         WHEN 19 THEN '/audio/strings.wav' WHEN 20 THEN '/audio/amplifier.wav'
+    END
 WHERE id BETWEEN 1 AND 20 AND (audio_demo_url IS NULL OR audio_demo_url='');
 
 SELECT id,name,main_image_url,audio_demo_url FROM products ORDER BY id;
@@ -728,16 +728,16 @@ SELECT product_id,COUNT(*) AS so_anh FROM product_images GROUP BY product_id ORD
 USE musicstoredb_v2;
 
 CREATE TABLE IF NOT EXISTS product_views (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    product_id BIGINT NOT NULL,
-    visitor_token VARCHAR(64) NOT NULL,
+                                             id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                             product_id BIGINT NOT NULL,
+                                             visitor_token VARCHAR(64) NOT NULL,
     viewed_on DATE NOT NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     CONSTRAINT fk_product_views_product
-        FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     UNIQUE KEY uq_product_view_daily (product_id, visitor_token, viewed_on),
     INDEX idx_product_views_date (viewed_on, product_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Verification (initially empty; the React detail page inserts visits):
 SELECT COUNT(*) AS recorded_product_views FROM product_views;
@@ -751,9 +751,9 @@ GROUP BY p.id, p.name ORDER BY views_30d DESC;
 -- Best sellers by DELIVERED orders (last 30 days), NOT by mere cart additions:
 SELECT p.id, p.name, SUM(oi.quantity) AS sold_30d
 FROM products p
-JOIN product_variants v ON v.product_id = p.id
-JOIN order_items oi ON oi.variant_id = v.id
-JOIN orders o ON o.id = oi.order_id
+         JOIN product_variants v ON v.product_id = p.id
+         JOIN order_items oi ON oi.variant_id = v.id
+         JOIN orders o ON o.id = oi.order_id
 WHERE o.status = 'DELIVERED'
   AND o.completed_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
 GROUP BY p.id, p.name ORDER BY sold_30d DESC;
@@ -761,22 +761,22 @@ GROUP BY p.id, p.name ORDER BY sold_30d DESC;
 -- SAFE migration for existing musicstoredb_v2. Do NOT rerun the original seed SQL.
 USE musicstoredb_v2;
 CREATE TABLE IF NOT EXISTS user_behavior_events (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT NULL,
-  visitor_hash CHAR(64) NULL,
-  event_type VARCHAR(25) NOT NULL,
-  product_id BIGINT NULL,
-  quantity INT NULL,
-  search_keyword VARCHAR(120) NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  CONSTRAINT fk_behavior_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_behavior_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
-  CONSTRAINT ck_behavior_event CHECK (event_type IN
-       ('SEARCH','PRODUCT_VIEW','ADD_TO_CART','ORDER_PLACED','REVIEW_CREATED')),
-  INDEX idx_behavior_user_time(user_id,created_at),
-  INDEX idx_behavior_visitor_time(visitor_hash,created_at),
-  INDEX idx_behavior_product_time(product_id,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                                    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                                    user_id BIGINT NULL,
+                                                    visitor_hash CHAR(64) NULL,
+    event_type VARCHAR(25) NOT NULL,
+    product_id BIGINT NULL,
+    quantity INT NULL,
+    search_keyword VARCHAR(120) NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_behavior_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_behavior_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL,
+    CONSTRAINT ck_behavior_event CHECK (event_type IN
+('SEARCH','PRODUCT_VIEW','ADD_TO_CART','ORDER_PLACED','REVIEW_CREATED')),
+    INDEX idx_behavior_user_time(user_id,created_at),
+    INDEX idx_behavior_visitor_time(visitor_hash,created_at),
+    INDEX idx_behavior_product_time(product_id,created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SELECT COUNT(*) AS behavior_events FROM user_behavior_events;
 -- Old 27 tables + this one = 28 tables. Qdrant vectors are stored OUTSIDE MariaDB.
@@ -786,22 +786,22 @@ SELECT COUNT(*) AS behavior_events FROM user_behavior_events;
 USE musicstoredb_v2;
 
 CREATE TABLE IF NOT EXISTS ai_order_drafts (
-  draft_token CHAR(36) PRIMARY KEY,
-  user_id BIGINT NOT NULL,
-  variant_id BIGINT NOT NULL,
-  quantity INT NOT NULL,
-  quoted_total DECIMAL(15,2) NOT NULL,
-  status VARCHAR(12) NOT NULL DEFAULT 'DRAFT',
-  order_id BIGINT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  expires_at DATETIME(6) NOT NULL,
-  CONSTRAINT fk_ai_draft_user FOREIGN KEY(user_id) REFERENCES users(id),
-  CONSTRAINT fk_ai_draft_variant FOREIGN KEY(variant_id) REFERENCES product_variants(id),
-  CONSTRAINT fk_ai_draft_order FOREIGN KEY(order_id) REFERENCES orders(id),
-  CONSTRAINT ck_ai_draft_qty CHECK (quantity BETWEEN 1 AND 20),
-  CONSTRAINT ck_ai_draft_status CHECK (status IN ('DRAFT', 'PLACED')),
-  INDEX idx_ai_drafts_user_created(user_id,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                               draft_token CHAR(36) PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    variant_id BIGINT NOT NULL,
+    quantity INT NOT NULL,
+    quoted_total DECIMAL(15,2) NOT NULL,
+    status VARCHAR(12) NOT NULL DEFAULT 'DRAFT',
+    order_id BIGINT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    expires_at DATETIME(6) NOT NULL,
+    CONSTRAINT fk_ai_draft_user FOREIGN KEY(user_id) REFERENCES users(id),
+    CONSTRAINT fk_ai_draft_variant FOREIGN KEY(variant_id) REFERENCES product_variants(id),
+    CONSTRAINT fk_ai_draft_order FOREIGN KEY(order_id) REFERENCES orders(id),
+    CONSTRAINT ck_ai_draft_qty CHECK (quantity BETWEEN 1 AND 20),
+    CONSTRAINT ck_ai_draft_status CHECK (status IN ('DRAFT', 'PLACED')),
+    INDEX idx_ai_drafts_user_created(user_id,created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SELECT COUNT(*) AS drafts FROM ai_order_drafts;
 
@@ -814,43 +814,43 @@ USE musicstoredb_v2;
 -- Legacy orders (được tạo trước bản nâng cấp) đã trừ kho khi tạo, kể cả thanh toán online.
 -- Đánh dấu inventory_deducted=1 cho các đơn cũ; đơn mới do Java chủ động gán true/false.
 ALTER TABLE orders
-  ADD COLUMN IF NOT EXISTS inventory_deducted BOOLEAN NOT NULL DEFAULT TRUE;
+    ADD COLUMN IF NOT EXISTS inventory_deducted BOOLEAN NOT NULL DEFAULT TRUE;
 UPDATE orders SET inventory_deducted = FALSE WHERE status = 'CANCELLED';
 
 -- Trạng thái riêng cho thông tin không hợp lệ và hủy đơn online đã thanh toán.
 ALTER TABLE orders DROP CONSTRAINT IF EXISTS ck_orders_status;
 ALTER TABLE orders ADD CONSTRAINT ck_orders_status CHECK (status IN (
-  'PENDING', 'CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPING', 'DELIVERED',
-  'DELIVERY_FAILED', 'WAITING_REDELIVERY', 'CANCELLED', 'INFO_INVALID', 'CANCEL_REQUESTED'
-));
+                                                                     'PENDING', 'CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPING', 'DELIVERED',
+                                                                     'DELIVERY_FAILED', 'WAITING_REDELIVERY', 'CANCELLED', 'INFO_INVALID', 'CANCEL_REQUESTED'
+    ));
 ALTER TABLE order_status_history DROP CONSTRAINT IF EXISTS ck_history_status;
 ALTER TABLE order_status_history ADD CONSTRAINT ck_history_status CHECK (new_status IN (
-  'PENDING', 'CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPING', 'DELIVERED',
-  'DELIVERY_FAILED', 'WAITING_REDELIVERY', 'CANCELLED', 'INFO_INVALID', 'CANCEL_REQUESTED'
-));
+                                                                                        'PENDING', 'CONFIRMED', 'PREPARING', 'READY_TO_SHIP', 'SHIPPING', 'DELIVERED',
+                                                                                        'DELIVERY_FAILED', 'WAITING_REDELIVERY', 'CANCELLED', 'INFO_INVALID', 'CANCEL_REQUESTED'
+    ));
 -- REFUND_PENDING/REFUNDED chỉ là trạng thái xử lý HOÀN TIỀN MÔ PHỎNG, không chuyển tiền.
 ALTER TABLE payments DROP CONSTRAINT IF EXISTS ck_pay_status;
 ALTER TABLE payments ADD CONSTRAINT ck_pay_status CHECK (status IN (
-  'PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'
-));
+                                                                    'PENDING', 'PAID', 'FAILED', 'CANCELLED', 'REFUND_PENDING', 'REFUNDED'
+    ));
 
 -- Thông báo nội bộ trong web cho Customer (không tuyên bố gửi SMS/email thật).
 CREATE TABLE IF NOT EXISTS customer_notifications (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  user_id BIGINT NOT NULL,
-  order_id BIGINT NULL,
-  title VARCHAR(180) NOT NULL,
-  message VARCHAR(1000) NOT NULL,
-  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  read_at DATETIME(6) NULL,
-  CONSTRAINT fk_cnotify_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_cnotify_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
-  INDEX idx_cnotify_user_date(user_id,created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                                      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                                      user_id BIGINT NOT NULL,
+                                                      order_id BIGINT NULL,
+                                                      title VARCHAR(180) NOT NULL,
+    message VARCHAR(1000) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    read_at DATETIME(6) NULL,
+    CONSTRAINT fk_cnotify_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cnotify_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE SET NULL,
+    INDEX idx_cnotify_user_date(user_id,created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Verification
 SELECT COUNT(*) AS total_tables FROM information_schema.tables
- WHERE table_schema = DATABASE() AND table_type='BASE TABLE';
+WHERE table_schema = DATABASE() AND table_type='BASE TABLE';
 SHOW COLUMNS FROM orders LIKE 'inventory_deducted';
 SHOW CREATE TABLE customer_notifications;
 
@@ -874,50 +874,50 @@ WHERE (id = 1 AND name = 'Khuyến mãi Guitar mùa thu')
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Guitar giảm 5%', 'Giảm 5% các mẫu guitar đang kinh doanh.', 'PERCENT', 5,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Guitar giảm 5%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Guitar giảm 5%');
 
 -- 2. Piano giam 10%
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Piano giảm 10%', 'Giảm 10% các mẫu piano điện và piano cơ.', 'PERCENT', 10,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Piano giảm 10%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Piano giảm 10%');
 
 -- 3. Ukulele giam 20%
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Ukulele giảm 20%', 'Giảm 20% các loại ukulele.', 'PERCENT', 20,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Ukulele giảm 20%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Ukulele giảm 20%');
 
 -- 4. Keyboard / Organ giam 8%
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Keyboard & Organ giảm 8%', 'Ưu đãi 8% các mẫu đàn keyboard và organ.', 'PERCENT', 8,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Keyboard & Organ giảm 8%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Keyboard & Organ giảm 8%');
 
 -- 5. Violin giam 12%
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Violin giảm 12%', 'Giảm 12% các mẫu violin.', 'PERCENT', 12,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Violin giảm 12%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Violin giảm 12%');
 
 -- 6. Phu kien giam 10%
 INSERT INTO promotions (name, description, discount_type, discount_value, start_at, end_at, is_active)
 SELECT 'MusicStore - Phụ kiện giảm 10%', 'Giảm 10% dây đàn và các phụ kiện.', 'PERCENT', 10,
        '2026-11-01 00:00:00', '2027-12-31 23:59:59', TRUE
-WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Phụ kiện giảm 10%');
+    WHERE NOT EXISTS (SELECT 1 FROM promotions WHERE name = 'MusicStore - Phụ kiện giảm 10%');
 
 -- Gan chuong trinh theo danh muc. Khong ghi de khuyen mai KHAC do Admin da gan.
 -- Hai chuong trinh demo cu la truong hop duoc phep thay the.
 UPDATE products AS p
-JOIN categories AS c ON c.id = p.category_id
-JOIN promotions AS pr ON pr.name = CASE c.slug
-  WHEN 'guitar' THEN 'MusicStore - Guitar giảm 5%'
-  WHEN 'piano' THEN 'MusicStore - Piano giảm 10%'
-  WHEN 'ukulele' THEN 'MusicStore - Ukulele giảm 20%'
-  WHEN 'keyboard-organ' THEN 'MusicStore - Keyboard & Organ giảm 8%'
-  WHEN 'violin' THEN 'MusicStore - Violin giảm 12%'
-  WHEN 'phu-kien' THEN 'MusicStore - Phụ kiện giảm 10%'
-  ELSE '' END
+    JOIN categories AS c ON c.id = p.category_id
+    JOIN promotions AS pr ON pr.name = CASE c.slug
+    WHEN 'guitar' THEN 'MusicStore - Guitar giảm 5%'
+    WHEN 'piano' THEN 'MusicStore - Piano giảm 10%'
+    WHEN 'ukulele' THEN 'MusicStore - Ukulele giảm 20%'
+    WHEN 'keyboard-organ' THEN 'MusicStore - Keyboard & Organ giảm 8%'
+    WHEN 'violin' THEN 'MusicStore - Violin giảm 12%'
+    WHEN 'phu-kien' THEN 'MusicStore - Phụ kiện giảm 10%'
+    ELSE '' END
 SET p.promotion_id = pr.id
 WHERE p.is_active = TRUE
   AND c.slug IN ('guitar','piano','ukulele','keyboard-organ','violin','phu-kien')
@@ -938,7 +938,7 @@ SELECT pr.id, pr.name, pr.discount_value AS phan_tram_giam,
        pr.is_active, pr.start_at, pr.end_at,
        COUNT(p.id) AS so_san_pham
 FROM promotions pr
-LEFT JOIN products p ON p.promotion_id = pr.id
+         LEFT JOIN products p ON p.promotion_id = pr.id
 WHERE pr.name LIKE 'MusicStore - %'
 GROUP BY pr.id, pr.name, pr.discount_value, pr.is_active, pr.start_at, pr.end_at
 ORDER BY pr.id;
@@ -948,8 +948,8 @@ SELECT p.id, p.name, pv.variant_name, pv.price AS gia_goc,
        pr.discount_value AS phan_tram_giam,
        ROUND(pv.price * (1 - pr.discount_value / 100), 2) AS gia_sau_giam
 FROM products p
-JOIN product_variants pv ON pv.product_id = p.id AND pv.is_active = TRUE
-JOIN promotions pr ON pr.id = p.promotion_id
+         JOIN product_variants pv ON pv.product_id = p.id AND pv.is_active = TRUE
+         JOIN promotions pr ON pr.id = p.promotion_id
 WHERE pr.is_active = TRUE AND NOW() BETWEEN pr.start_at AND pr.end_at
 ORDER BY p.id, pv.id;
 
@@ -966,367 +966,367 @@ START TRANSACTION;
 -- Bai moi 1/8: Lộ trình 30 ngày học guitar: từ hợp âm đầu tiên đến bài hát trọn vẹn
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Lộ trình 30 ngày học guitar: từ hợp âm đầu tiên đến bài hát trọn vẹn', 'lo-trinh-30-ngay-hoc-guitar',
-  'Hướng dẫn tập guitar từng tuần, kết hợp hợp âm, giữ nhịp, chọn đàn và tránh những lỗi khiến người mới bỏ cuộc.',
-  '## Học guitar trong 30 ngày: mục tiêu là chơi được một bài hát
+       'Hướng dẫn tập guitar từng tuần, kết hợp hợp âm, giữ nhịp, chọn đàn và tránh những lỗi khiến người mới bỏ cuộc.',
+       '## Học guitar trong 30 ngày: mục tiêu là chơi được một bài hát
 
-Nhiều người mua đàn với quyết tâm rất lớn nhưng lại bỏ dở vì tập quá nhiều thứ trong một tuần. Cách tiếp cận dễ bền vững hơn là chia thời gian thành các bước nhỏ: lên dây, giữ nhịp, bấm hợp âm và cuối cùng ghép thành một bài hát hoàn chỉnh. **30 ngày không biến bạn thành nghệ sĩ**, nhưng đủ để xây dựng thói quen và nhận ra mình hợp với phong cách nào.
+     Nhiều người mua đàn với quyết tâm rất lớn nhưng lại bỏ dở vì tập quá nhiều thứ trong một tuần. Cách tiếp cận dễ bền vững hơn là chia thời gian thành các bước nhỏ: lên dây, giữ nhịp, bấm hợp âm và cuối cùng ghép thành một bài hát hoàn chỉnh. **30 ngày không biến bạn thành nghệ sĩ**, nhưng đủ để xây dựng thói quen và nhận ra mình hợp với phong cách nào.
 
-### Tuần 1: làm bạn với cây đàn
+     ### Tuần 1: làm bạn với cây đàn
 
-- Ngày 1–2: làm quen tên sáu dây, tư thế ngồi, cách giữ cổ tay thả lỏng và sử dụng máy lên dây. Luôn lên dây trước khi tập.
-- Ngày 3–4: tập gảy từng dây bằng ngón hoặc pick, giữ âm rõ và đều. Không cần chơi nhanh.
-- Ngày 5–7: tập hai hợp âm dễ như Em và Am. Chuyển qua lại thật chậm; chỉ tăng tốc khi ngón tay không còn bị rối.
+     - Ngày 1–2: làm quen tên sáu dây, tư thế ngồi, cách giữ cổ tay thả lỏng và sử dụng máy lên dây. Luôn lên dây trước khi tập.
+     - Ngày 3–4: tập gảy từng dây bằng ngón hoặc pick, giữ âm rõ và đều. Không cần chơi nhanh.
+     - Ngày 5–7: tập hai hợp âm dễ như Em và Am. Chuyển qua lại thật chậm; chỉ tăng tốc khi ngón tay không còn bị rối.
 
-Nếu tay đau bất thường, tê hoặc căng kéo dài, nên nghỉ và kiểm tra tư thế. Đau nhẹ ở đầu ngón khi mới tập dây thép là hiện tượng có thể gặp, nhưng không nên cố chịu đau ở cổ tay hoặc khớp.
+     Nếu tay đau bất thường, tê hoặc căng kéo dài, nên nghỉ và kiểm tra tư thế. Đau nhẹ ở đầu ngón khi mới tập dây thép là hiện tượng có thể gặp, nhưng không nên cố chịu đau ở cổ tay hoặc khớp.
 
-### Tuần 2: nhịp điệu quan trọng hơn tốc độ
+     ### Tuần 2: nhịp điệu quan trọng hơn tốc độ
 
-Bổ sung C, G và D khi đã chuyển Em–Am tương đối ổn. Mở metronome ở nhịp chậm, chẳng hạn 60 nhịp/phút. Hãy gảy hoặc quạt chả sao cho đều bốn phách: **1 – 2 – 3 – 4**. Bạn có thể thay đổi kiểu quạt sau, nhưng trước tiên đừng để tay đánh mất nhịp.
+     Bổ sung C, G và D khi đã chuyển Em–Am tương đối ổn. Mở metronome ở nhịp chậm, chẳng hạn 60 nhịp/phút. Hãy gảy hoặc quạt chả sao cho đều bốn phách: **1 – 2 – 3 – 4**. Bạn có thể thay đổi kiểu quạt sau, nhưng trước tiên đừng để tay đánh mất nhịp.
 
-Mỗi buổi dành khoảng 20–25 phút: 5 phút lên dây và khởi động; 10 phút chuyển hợp âm; 5 phút tập tiết tấu; 5 phút chơi tự do. Cách chia này giảm cảm giác tập một động tác quá lâu.
+     Mỗi buổi dành khoảng 20–25 phút: 5 phút lên dây và khởi động; 10 phút chuyển hợp âm; 5 phút tập tiết tấu; 5 phút chơi tự do. Cách chia này giảm cảm giác tập một động tác quá lâu.
 
-### Tuần 3: ghép hợp âm thành câu nhạc
+     ### Tuần 3: ghép hợp âm thành câu nhạc
 
-Chọn một ca khúc có 3–4 hợp âm và tiết tấu chậm. Viết vòng hợp âm ra giấy, đánh dấu vị trí đổi hợp âm theo từng câu. Nếu chưa hát được, chỉ cần vừa gảy vừa đếm phách. Thu âm 30 giây bằng điện thoại để nghe lại: đoạn nào chậm nhịp, tiếng nào bị rè, hợp âm nào chưa sạch.
+     Chọn một ca khúc có 3–4 hợp âm và tiết tấu chậm. Viết vòng hợp âm ra giấy, đánh dấu vị trí đổi hợp âm theo từng câu. Nếu chưa hát được, chỉ cần vừa gảy vừa đếm phách. Thu âm 30 giây bằng điện thoại để nghe lại: đoạn nào chậm nhịp, tiếng nào bị rè, hợp âm nào chưa sạch.
 
-Khi âm bị rè, đừng bấm mạnh hơn ngay. Kiểm tra vị trí ngón nằm đủ gần phím đàn, tránh chạm dây bên cạnh và giữ bàn tay không gập cứng. Một cây đàn có action quá cao cũng làm người mới mỏi tay; bạn có thể nhờ kỹ thuật viên kiểm tra thiết lập đàn.
+     Khi âm bị rè, đừng bấm mạnh hơn ngay. Kiểm tra vị trí ngón nằm đủ gần phím đàn, tránh chạm dây bên cạnh và giữ bàn tay không gập cứng. Một cây đàn có action quá cao cũng làm người mới mỏi tay; bạn có thể nhờ kỹ thuật viên kiểm tra thiết lập đàn.
 
-### Tuần 4: hoàn thành một màn trình diễn ngắn
+     ### Tuần 4: hoàn thành một màn trình diễn ngắn
 
-Tập mở đầu, vòng điệp khúc và kết thúc. Chơi trọn bài hai lần liên tục mà không dừng giữa chừng, kể cả khi có một nốt sai nhỏ. Sau đó thu âm lại và so với bản ghi tuần thứ hai. Mục tiêu là nghe rõ sự tiến bộ về nhịp và độ sạch của hợp âm, không phải chơi nhanh nhất.
+     Tập mở đầu, vòng điệp khúc và kết thúc. Chơi trọn bài hai lần liên tục mà không dừng giữa chừng, kể cả khi có một nốt sai nhỏ. Sau đó thu âm lại và so với bản ghi tuần thứ hai. Mục tiêu là nghe rõ sự tiến bộ về nhịp và độ sạch của hợp âm, không phải chơi nhanh nhất.
 
-## Chọn đàn và phụ kiện để khởi đầu nhẹ nhàng
+     ## Chọn đàn và phụ kiện để khởi đầu nhẹ nhàng
 
-Guitar acoustic dây thép phù hợp người thích đệm hát và âm sắc vang; guitar classic dây nylon thường tạo cảm giác khác ở đầu ngón và có cách chơi riêng. Quan trọng nhất là **dáng đàn vừa người**, cần đàn dễ cầm và thiết lập tốt. Trước khi mua, hãy thử ngồi giữ đàn vài phút; nhờ cửa hàng kiểm tra action, khóa lên dây, độ ổn định âm và phụ kiện thực tế trong hộp.
+     Guitar acoustic dây thép phù hợp người thích đệm hát và âm sắc vang; guitar classic dây nylon thường tạo cảm giác khác ở đầu ngón và có cách chơi riêng. Quan trọng nhất là **dáng đàn vừa người**, cần đàn dễ cầm và thiết lập tốt. Trước khi mua, hãy thử ngồi giữ đàn vài phút; nhờ cửa hàng kiểm tra action, khóa lên dây, độ ổn định âm và phụ kiện thực tế trong hộp.
 
-Một máy lên dây, bao đàn và metronome là bộ dụng cụ cơ bản. Bạn có thể dùng ứng dụng metronome miễn phí, chưa cần đầu tư thiết bị thu âm đắt tiền.
+     Một máy lên dây, bao đàn và metronome là bộ dụng cụ cơ bản. Bạn có thể dùng ứng dụng metronome miễn phí, chưa cần đầu tư thiết bị thu âm đắt tiền.
 
-## Ba sai lầm dễ khiến người mới bỏ cuộc
+     ## Ba sai lầm dễ khiến người mới bỏ cuộc
 
-- Đổi bài liên tục mà không hoàn thiện bài nào.
-- Luyện quá nhanh khiến nhịp sai thành thói quen.
-- Chọn đàn chỉ theo hình ảnh mà bỏ qua kích thước, âm thanh và cảm giác bấm.
+     - Đổi bài liên tục mà không hoàn thiện bài nào.
+     - Luyện quá nhanh khiến nhịp sai thành thói quen.
+     - Chọn đàn chỉ theo hình ảnh mà bỏ qua kích thước, âm thanh và cảm giác bấm.
 
-**Gợi ý áp dụng ngay:** chọn một bài hát bạn yêu thích, đặt mục tiêu luyện 20 phút mỗi ngày trong bảy ngày liên tiếp, rồi tự ghi nhận đoạn mình đã chơi tốt hơn hôm trước.
+     **Gợi ý áp dụng ngay:** chọn một bài hát bạn yêu thích, đặt mục tiêu luyện 20 phút mỗi ngày trong bảy ngày liên tiếp, rồi tự ghi nhận đoạn mình đã chơi tốt hơn hôm trước.
 
-Nguồn tham khảo: Fender – Beginner’s Guide to Buying an Acoustic Guitar; Fender – What Is a Setup and Why Is It so Crucial?
-',
-  '/images/products/1-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 0 DAY)
+     Nguồn tham khảo: Fender – Beginner’s Guide to Buying an Acoustic Guitar; Fender – What Is a Setup and Why Is It so Crucial?
+     ',
+       '/images/products/1-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 0 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'huong-dan' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'lo-trinh-30-ngay-hoc-guitar');
 
 -- Bai moi 2/8: Đọc thông số piano điện: 88 phím, phím nặng, polyphony và MIDI
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Đọc thông số piano điện: 88 phím, phím nặng, polyphony và MIDI', 'doc-thong-so-piano-dien',
-  'Giải thích từng thông số kỹ thuật quan trọng để chọn piano điện đúng mục tiêu học và ngân sách, không chạy theo con số.',
-  '## Đừng chọn piano điện chỉ bằng số phím và giá bán
+       'Giải thích từng thông số kỹ thuật quan trọng để chọn piano điện đúng mục tiêu học và ngân sách, không chạy theo con số.',
+       '## Đừng chọn piano điện chỉ bằng số phím và giá bán
 
-Khi tìm mua piano điện, bạn thường thấy những thông số như **88 phím, weighted keys, touch response, polyphony, voices, USB MIDI**. Chúng mô tả những khía cạnh khác nhau của đàn; một con số cao chưa chắc phù hợp với mọi người. Cách đọc đúng là liên hệ từng thông số với mục tiêu học, không gian đặt đàn và ngân sách.
+     Khi tìm mua piano điện, bạn thường thấy những thông số như **88 phím, weighted keys, touch response, polyphony, voices, USB MIDI**. Chúng mô tả những khía cạnh khác nhau của đàn; một con số cao chưa chắc phù hợp với mọi người. Cách đọc đúng là liên hệ từng thông số với mục tiêu học, không gian đặt đàn và ngân sách.
 
-### 1. Số phím: 61, 76 hay 88?
+     ### 1. Số phím: 61, 76 hay 88?
 
-Đàn piano tiêu chuẩn có 88 phím. Người muốn học theo giáo trình piano lâu dài thường nên cân nhắc 88 phím để không phải đổi đàn khi bản nhạc mở rộng quãng âm. Keyboard 61 phím gọn hơn, phù hợp nhu cầu giải trí, học hợp âm đệm hát hoặc di chuyển thường xuyên. Số phím ít không đồng nghĩa nhạc cụ kém chất lượng; đó là lựa chọn cho mục tiêu khác.
+     Đàn piano tiêu chuẩn có 88 phím. Người muốn học theo giáo trình piano lâu dài thường nên cân nhắc 88 phím để không phải đổi đàn khi bản nhạc mở rộng quãng âm. Keyboard 61 phím gọn hơn, phù hợp nhu cầu giải trí, học hợp âm đệm hát hoặc di chuyển thường xuyên. Số phím ít không đồng nghĩa nhạc cụ kém chất lượng; đó là lựa chọn cho mục tiêu khác.
 
-### 2. Bàn phím có trọng lượng: cảm giác chạm quan trọng
+     ### 2. Bàn phím có trọng lượng: cảm giác chạm quan trọng
 
-Thuật ngữ **weighted keys** mô tả cơ chế tạo lực cản ở phím, giúp người chơi tập kiểm soát độ nhấn gần với piano cơ hơn. Một số dòng có phím nặng theo vùng: âm trầm nặng hơn âm cao. Hãy thử chơi một đoạn thật nhẹ, rồi tăng lực để xem phím có phản hồi tự nhiên không; đừng chỉ bấm nhanh một hợp âm ở cửa hàng.
+     Thuật ngữ **weighted keys** mô tả cơ chế tạo lực cản ở phím, giúp người chơi tập kiểm soát độ nhấn gần với piano cơ hơn. Một số dòng có phím nặng theo vùng: âm trầm nặng hơn âm cao. Hãy thử chơi một đoạn thật nhẹ, rồi tăng lực để xem phím có phản hồi tự nhiên không; đừng chỉ bấm nhanh một hợp âm ở cửa hàng.
 
-**Touch sensitivity** hay velocity sensitivity nói đến việc âm lượng hoặc sắc thái tiếng có thay đổi theo lực nhấn. Hai khái niệm này liên quan nhưng không giống nhau: có phím cảm ứng lực chưa chắc đã có bộ cơ phím nặng.
+     **Touch sensitivity** hay velocity sensitivity nói đến việc âm lượng hoặc sắc thái tiếng có thay đổi theo lực nhấn. Hai khái niệm này liên quan nhưng không giống nhau: có phím cảm ứng lực chưa chắc đã có bộ cơ phím nặng.
 
-### 3. Polyphony: vì sao 64, 128 hay 192 nốt?
+     ### 3. Polyphony: vì sao 64, 128 hay 192 nốt?
 
-Polyphony thường chỉ **số nốt tối đa được bộ máy âm thanh xử lý đồng thời**. Khi giữ pedal, chơi hòa âm dày hoặc sử dụng tiếng nhạc chồng lớp, nhu cầu đa âm có thể tăng. Không nên suy luận máy có polyphony 192 nốt thì lúc nào cũng nghe hay hơn máy 128 nốt; chất lượng mẫu âm, loa và cách chơi cũng tác động rất lớn.
+     Polyphony thường chỉ **số nốt tối đa được bộ máy âm thanh xử lý đồng thời**. Khi giữ pedal, chơi hòa âm dày hoặc sử dụng tiếng nhạc chồng lớp, nhu cầu đa âm có thể tăng. Không nên suy luận máy có polyphony 192 nốt thì lúc nào cũng nghe hay hơn máy 128 nốt; chất lượng mẫu âm, loa và cách chơi cũng tác động rất lớn.
 
-### 4. Âm sắc, loa và tai nghe
+     ### 4. Âm sắc, loa và tai nghe
 
-Một cây đàn có hàng trăm âm sắc có thể rất thú vị nếu bạn thích phối khí; người học piano cổ điển đôi khi chỉ cần một vài tiếng piano tốt. Hãy thử nghe ở mức âm lượng vừa, kiểm tra tiếng bass có bị ù trong phòng nhỏ không, và thử tai nghe riêng để đánh giá sự khác nhau giữa bộ tiếng và hệ loa tích hợp.
+     Một cây đàn có hàng trăm âm sắc có thể rất thú vị nếu bạn thích phối khí; người học piano cổ điển đôi khi chỉ cần một vài tiếng piano tốt. Hãy thử nghe ở mức âm lượng vừa, kiểm tra tiếng bass có bị ù trong phòng nhỏ không, và thử tai nghe riêng để đánh giá sự khác nhau giữa bộ tiếng và hệ loa tích hợp.
 
-Nếu đặt đàn sát tường, trong phòng nhỏ hoặc ở chung cư, cổng tai nghe và điều chỉnh âm lượng dễ quan trọng hơn số lượng tiếng nhạc cụ. Khi dùng tai nghe, nên giữ âm lượng an toàn và nghỉ tai định kỳ.
+     Nếu đặt đàn sát tường, trong phòng nhỏ hoặc ở chung cư, cổng tai nghe và điều chỉnh âm lượng dễ quan trọng hơn số lượng tiếng nhạc cụ. Khi dùng tai nghe, nên giữ âm lượng an toàn và nghỉ tai định kỳ.
 
-### 5. USB MIDI và Audio: không phải một loại kết nối
+     ### 5. USB MIDI và Audio: không phải một loại kết nối
 
-**MIDI** gửi thông tin như nốt nhạc, lực nhấn, thời điểm nhấn và nhả phím để phần mềm điều khiển nhạc cụ ảo. MIDI tự nó không phải là bản ghi âm thanh. **Audio** chuyển tiếng đàn thực tế vào thiết bị ghi âm; không phải đàn nào có USB MIDI cũng có tính năng USB Audio. Hãy xem tài liệu của đúng model trước khi mua dây hoặc thiết bị thu.
+     **MIDI** gửi thông tin như nốt nhạc, lực nhấn, thời điểm nhấn và nhả phím để phần mềm điều khiển nhạc cụ ảo. MIDI tự nó không phải là bản ghi âm thanh. **Audio** chuyển tiếng đàn thực tế vào thiết bị ghi âm; không phải đàn nào có USB MIDI cũng có tính năng USB Audio. Hãy xem tài liệu của đúng model trước khi mua dây hoặc thiết bị thu.
 
-### 6. Pedal và giá đỡ có đi kèm hay không?
+     ### 6. Pedal và giá đỡ có đi kèm hay không?
 
-Một số sản phẩm bán dạng thân đàn di động; chân đàn, ghế, pedal ba chân hay pedal sustain có thể là phụ kiện mua thêm. Chỉ dựa vào hình quảng cáo rất dễ hiểu lầm. Hãy yêu cầu cửa hàng xác nhận rõ danh sách phụ kiện theo đúng SKU được bán.
+     Một số sản phẩm bán dạng thân đàn di động; chân đàn, ghế, pedal ba chân hay pedal sustain có thể là phụ kiện mua thêm. Chỉ dựa vào hình quảng cáo rất dễ hiểu lầm. Hãy yêu cầu cửa hàng xác nhận rõ danh sách phụ kiện theo đúng SKU được bán.
 
-## Checklist trước khi quyết định
+     ## Checklist trước khi quyết định
 
-- Chơi thử đoạn nhẹ và mạnh trên toàn bộ bàn phím.
-- Kiểm tra cảm giác phím, tiếng loa và tai nghe.
-- Xác nhận chiều rộng, chiều sâu và độ chắc của chân đàn.
-- Đọc kỹ cổng MIDI/Audio, khả năng kết nối điện thoại hoặc máy tính.
-- So sánh **giá trọn bộ** thay vì chỉ nhìn giá thân đàn.
+     - Chơi thử đoạn nhẹ và mạnh trên toàn bộ bàn phím.
+     - Kiểm tra cảm giác phím, tiếng loa và tai nghe.
+     - Xác nhận chiều rộng, chiều sâu và độ chắc của chân đàn.
+     - Đọc kỹ cổng MIDI/Audio, khả năng kết nối điện thoại hoặc máy tính.
+     - So sánh **giá trọn bộ** thay vì chỉ nhìn giá thân đàn.
 
-**Kết luận:** học piano bài bản thường ưu tiên bàn phím và cảm giác chơi; làm nhạc điện tử có thể ưu tiên kết nối, âm sắc và khả năng mang theo. Chọn theo hành trình sử dụng giúp tiết kiệm hơn chạy theo thông số cao nhất.
+     **Kết luận:** học piano bài bản thường ưu tiên bàn phím và cảm giác chơi; làm nhạc điện tử có thể ưu tiên kết nối, âm sắc và khả năng mang theo. Chọn theo hành trình sử dụng giúp tiết kiệm hơn chạy theo thông số cao nhất.
 
-Nguồn tham khảo: Yamaha – A Quick Guide to Weighted Keys; Yamaha – What’s the Difference Between a Digital Keyboard and a Digital Piano?
-',
-  '/images/products/5-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 1 DAY)
+     Nguồn tham khảo: Yamaha – A Quick Guide to Weighted Keys; Yamaha – What’s the Difference Between a Digital Keyboard and a Digital Piano?
+     ',
+       '/images/products/5-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 1 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'kien-thuc-am-nhac' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'doc-thong-so-piano-dien');
 
 -- Bai moi 3/8: Ukulele soprano và concert: chọn cỡ nào để dễ học, dễ đệm hát?
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Ukulele soprano và concert: chọn cỡ nào để dễ học, dễ đệm hát?', 'ukulele-soprano-concert',
-  'So sánh hai kích thước ukulele phổ biến, cách lên dây G–C–E–A và lộ trình hợp âm cho người mới.',
-  '## Ukulele nhỏ nhưng không hề chỉ là món đồ chơi
+       'So sánh hai kích thước ukulele phổ biến, cách lên dây G–C–E–A và lộ trình hợp âm cho người mới.',
+       '## Ukulele nhỏ nhưng không hề chỉ là món đồ chơi
 
-Ukulele có bốn dây, dáng gọn và rất dễ mang theo. Nhiều người chọn ukulele để học đệm hát, đưa âm nhạc vào các hoạt động gia đình hoặc luyện nhịp trước khi thử những nhạc cụ khác. Dù vậy, một cây đàn dễ học không có nghĩa cây nào cũng giống nhau. Hai kích thước phổ biến với người mới là **soprano** và **concert**.
+     Ukulele có bốn dây, dáng gọn và rất dễ mang theo. Nhiều người chọn ukulele để học đệm hát, đưa âm nhạc vào các hoạt động gia đình hoặc luyện nhịp trước khi thử những nhạc cụ khác. Dù vậy, một cây đàn dễ học không có nghĩa cây nào cũng giống nhau. Hai kích thước phổ biến với người mới là **soprano** và **concert**.
 
-### Soprano và concert khác nhau thế nào?
+     ### Soprano và concert khác nhau thế nào?
 
-Soprano thường có thân và chiều dài dây ngắn hơn, tạo cảm giác gọn nhẹ. Concert lớn hơn một chút, mặt phím rộng và khoảng cách giữa các phím thoáng hơn, có thể dễ chịu hơn với người bàn tay lớn. Âm thanh còn phụ thuộc gỗ, dây, cấu trúc và kỹ thuật người chơi nên không nên khẳng định rằng mọi cây concert đều lớn tiếng hoặc hay hơn soprano.
+     Soprano thường có thân và chiều dài dây ngắn hơn, tạo cảm giác gọn nhẹ. Concert lớn hơn một chút, mặt phím rộng và khoảng cách giữa các phím thoáng hơn, có thể dễ chịu hơn với người bàn tay lớn. Âm thanh còn phụ thuộc gỗ, dây, cấu trúc và kỹ thuật người chơi nên không nên khẳng định rằng mọi cây concert đều lớn tiếng hoặc hay hơn soprano.
 
-Nếu bạn có bàn tay nhỏ hoặc muốn mang đàn đi du lịch, soprano là lựa chọn đáng thử. Nếu thường xuyên đệm hát, thích nhiều khoảng trống cho ngón tay và không ngại thân đàn nhỉnh hơn, hãy thử concert trước khi quyết định.
+     Nếu bạn có bàn tay nhỏ hoặc muốn mang đàn đi du lịch, soprano là lựa chọn đáng thử. Nếu thường xuyên đệm hát, thích nhiều khoảng trống cho ngón tay và không ngại thân đàn nhỉnh hơn, hãy thử concert trước khi quyết định.
 
-### Lên dây đúng trước khi tập
+     ### Lên dây đúng trước khi tập
 
-Cách lên dây thông dụng của ukulele soprano/concert là **G–C–E–A**. Dây G trong kiểu lên dây high-G không phải lúc nào cũng là dây trầm nhất. Người mới có thể sử dụng máy lên dây chromatic hoặc ứng dụng, nhưng nên kiểm tra nhạc cụ ở nơi yên tĩnh để tránh điện thoại nhận nhầm âm.
+     Cách lên dây thông dụng của ukulele soprano/concert là **G–C–E–A**. Dây G trong kiểu lên dây high-G không phải lúc nào cũng là dây trầm nhất. Người mới có thể sử dụng máy lên dây chromatic hoặc ứng dụng, nhưng nên kiểm tra nhạc cụ ở nơi yên tĩnh để tránh điện thoại nhận nhầm âm.
 
-Khi thay dây mới, đàn có thể cần được lên dây lại thường xuyên trong những ngày đầu do dây đang ổn định độ giãn. Đừng vặn khóa quá nhanh nếu không chắc dây nào cần chỉnh.
+     Khi thay dây mới, đàn có thể cần được lên dây lại thường xuyên trong những ngày đầu do dây đang ổn định độ giãn. Đừng vặn khóa quá nhanh nếu không chắc dây nào cần chỉnh.
 
-### Ba hợp âm để bắt đầu đệm hát
+     ### Ba hợp âm để bắt đầu đệm hát
 
-Thử luyện C, Am và F trong thời gian đầu. Tập đặt ngón chính xác, quạt thật chậm từng nhịp, rồi chuyển hợp âm mà không dừng tay. Khi quen, bổ sung G7 hoặc G để mở rộng bài hát. Bạn không cần học hết sơ đồ hợp âm trong một ngày: điều quan trọng là nghe được tiếng trong, không có dây bị tịt.
+     Thử luyện C, Am và F trong thời gian đầu. Tập đặt ngón chính xác, quạt thật chậm từng nhịp, rồi chuyển hợp âm mà không dừng tay. Khi quen, bổ sung G7 hoặc G để mở rộng bài hát. Bạn không cần học hết sơ đồ hợp âm trong một ngày: điều quan trọng là nghe được tiếng trong, không có dây bị tịt.
 
-Một buổi tập 15 phút có thể gồm 3 phút lên dây và khởi động, 5 phút chuyển hợp âm, 5 phút tập nhịp và 2 phút chơi lại một đoạn yêu thích. Cách học này phù hợp cả với người bận rộn.
+     Một buổi tập 15 phút có thể gồm 3 phút lên dây và khởi động, 5 phút chuyển hợp âm, 5 phút tập nhịp và 2 phút chơi lại một đoạn yêu thích. Cách học này phù hợp cả với người bận rộn.
 
-### Lưu ý khi mua cho trẻ nhỏ
+     ### Lưu ý khi mua cho trẻ nhỏ
 
-Kích cỡ đàn chỉ là một yếu tố. Cần kiểm tra cạnh phím có sắc không, lực bấm có quá nặng không, khóa lên dây có ổn định không và trẻ có tự giữ đàn ở tư thế thoải mái không. Sự hỗ trợ của người lớn hoặc giáo viên giúp trẻ học đúng tư thế và tránh nản.
+     Kích cỡ đàn chỉ là một yếu tố. Cần kiểm tra cạnh phím có sắc không, lực bấm có quá nặng không, khóa lên dây có ổn định không và trẻ có tự giữ đàn ở tư thế thoải mái không. Sự hỗ trợ của người lớn hoặc giáo viên giúp trẻ học đúng tư thế và tránh nản.
 
-### Giữ ukulele bền trong khí hậu nóng ẩm
+     ### Giữ ukulele bền trong khí hậu nóng ẩm
 
-Lau tay trước khi chơi, lau dây sau khi chơi, cất đàn trong bao khi không sử dụng. Tránh đặt sát cửa kính có nắng gắt hoặc trong ô tô đóng kín. Nếu đàn bị cong cần, bung keo, rè bất thường hay mốc, nên nhờ kỹ thuật viên kiểm tra; không cố tự chỉnh ty cần với model không có thông số rõ ràng.
+     Lau tay trước khi chơi, lau dây sau khi chơi, cất đàn trong bao khi không sử dụng. Tránh đặt sát cửa kính có nắng gắt hoặc trong ô tô đóng kín. Nếu đàn bị cong cần, bung keo, rè bất thường hay mốc, nên nhờ kỹ thuật viên kiểm tra; không cố tự chỉnh ty cần với model không có thông số rõ ràng.
 
-**Gợi ý cuối:** khi so sánh hai mẫu ukulele, hãy chơi cùng một vòng hợp âm trên cả hai. Cây đàn khiến bạn muốn cầm lên tập mỗi ngày thường có giá trị hơn lựa chọn chỉ dựa vào màu sắc ảnh quảng cáo.
-',
-  '/images/products/14-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 2 DAY)
+     **Gợi ý cuối:** khi so sánh hai mẫu ukulele, hãy chơi cùng một vòng hợp âm trên cả hai. Cây đàn khiến bạn muốn cầm lên tập mỗi ngày thường có giá trị hơn lựa chọn chỉ dựa vào màu sắc ảnh quảng cáo.
+     ',
+       '/images/products/14-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 2 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'huong-dan' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'ukulele-soprano-concert');
 
 -- Bai moi 4/8: Trống điện hay trống cơ? Chọn bộ trống phù hợp không gian nhà bạn
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Trống điện hay trống cơ? Chọn bộ trống phù hợp không gian nhà bạn', 'trong-dien-va-trong-co',
-  'Phân biệt cảm giác chơi, âm lượng, pad, MIDI, pedal và cách luyện nhịp cho người mới.',
-  '## Trống cơ hay trống điện: cùng học nhịp, khác trải nghiệm
+       'Phân biệt cảm giác chơi, âm lượng, pad, MIDI, pedal và cách luyện nhịp cho người mới.',
+       '## Trống cơ hay trống điện: cùng học nhịp, khác trải nghiệm
 
-Bộ trống cơ sử dụng mặt trống và cymbal tạo âm thanh trực tiếp bằng dao động vật lý. Bộ trống điện dùng pad cảm biến và bộ xử lý âm thanh để phát tiếng qua loa hoặc tai nghe. Cả hai đều hỗ trợ luyện phối hợp tay chân, giữ nhịp, học groove và khả năng nghe, nhưng cách cảm nhận lực đánh và không gian sử dụng khác nhau.
+     Bộ trống cơ sử dụng mặt trống và cymbal tạo âm thanh trực tiếp bằng dao động vật lý. Bộ trống điện dùng pad cảm biến và bộ xử lý âm thanh để phát tiếng qua loa hoặc tai nghe. Cả hai đều hỗ trợ luyện phối hợp tay chân, giữ nhịp, học groove và khả năng nghe, nhưng cách cảm nhận lực đánh và không gian sử dụng khác nhau.
 
-### Trống cơ: cảm giác phản hồi và âm lượng thật
+     ### Trống cơ: cảm giác phản hồi và âm lượng thật
 
-Trống cơ phù hợp người muốn cảm nhận độ nảy của da trống, cách cymbal rung và sự thay đổi âm thanh theo vị trí đánh. Tiếng trống phụ thuộc mặt trống, cách lên dây, dùi, lực và căn phòng. Đổi lại, trống cơ khá ồn, cần diện tích đặt, bảo dưỡng mặt trống và có thể khiến hàng xóm khó chịu nếu không xử lý không gian.
+     Trống cơ phù hợp người muốn cảm nhận độ nảy của da trống, cách cymbal rung và sự thay đổi âm thanh theo vị trí đánh. Tiếng trống phụ thuộc mặt trống, cách lên dây, dùi, lực và căn phòng. Đổi lại, trống cơ khá ồn, cần diện tích đặt, bảo dưỡng mặt trống và có thể khiến hàng xóm khó chịu nếu không xử lý không gian.
 
-### Trống điện: linh hoạt cho luyện tập tại nhà
+     ### Trống điện: linh hoạt cho luyện tập tại nhà
 
-Bộ trống điện thường cho phép chọn nhiều bộ âm thanh, chơi với metronome và luyện theo bài nhạc. Tai nghe có thể giảm đáng kể tiếng phát ra loa, nhưng **lực gõ vào pad và bàn đạp vẫn tạo tiếng cơ học** truyền qua sàn. Ở căn hộ, người chơi nên dùng thảm chống rung và hỏi ý kiến gia đình hoặc hàng xóm về khung giờ luyện tập.
+     Bộ trống điện thường cho phép chọn nhiều bộ âm thanh, chơi với metronome và luyện theo bài nhạc. Tai nghe có thể giảm đáng kể tiếng phát ra loa, nhưng **lực gõ vào pad và bàn đạp vẫn tạo tiếng cơ học** truyền qua sàn. Ở căn hộ, người chơi nên dùng thảm chống rung và hỏi ý kiến gia đình hoặc hàng xóm về khung giờ luyện tập.
 
-Điều cần thử trực tiếp là độ trễ, độ nhạy pad, khả năng nhận ghost note và cách bộ chân đạp mô phỏng hi-hat hoặc bass drum. Đừng chỉ so sánh số bộ tiếng được ghi trên hộp.
+     Điều cần thử trực tiếp là độ trễ, độ nhạy pad, khả năng nhận ghost note và cách bộ chân đạp mô phỏng hi-hat hoặc bass drum. Đừng chỉ so sánh số bộ tiếng được ghi trên hộp.
 
-### Bốn thông số đáng quan tâm
+     ### Bốn thông số đáng quan tâm
 
-- **Số lượng pad và cymbal:** có đủ snare, tom, hi-hat, crash, ride cho bài tập của bạn không?
-- **Kết nối tai nghe và audio:** âm lượng có dễ kiểm soát, có chơi cùng nhạc nền được không?
-- **USB MIDI:** một số bộ cho phép gửi dữ liệu nhịp sang máy tính để thu bằng phần mềm; cần kiểm tra đúng model.
-- **Khung và pedal:** có chắc chắn, điều chỉnh được theo chiều cao và bàn chân người chơi không?
+     - **Số lượng pad và cymbal:** có đủ snare, tom, hi-hat, crash, ride cho bài tập của bạn không?
+     - **Kết nối tai nghe và audio:** âm lượng có dễ kiểm soát, có chơi cùng nhạc nền được không?
+     - **USB MIDI:** một số bộ cho phép gửi dữ liệu nhịp sang máy tính để thu bằng phần mềm; cần kiểm tra đúng model.
+     - **Khung và pedal:** có chắc chắn, điều chỉnh được theo chiều cao và bàn chân người chơi không?
 
-### Kế hoạch luyện tập cho người mới
+     ### Kế hoạch luyện tập cho người mới
 
-Bắt đầu với nhịp 4/4 ở tốc độ chậm. Dùng chân đạp bass drum ở phách 1 và 3, snare ở 2 và 4, hi-hat đều các phách. Khi tay chân quen, thử thêm các nhịp phân chia tám. Hãy tăng metronome 3–5 BPM một lần sau khi chơi chắc, thay vì đẩy tốc độ đột ngột.
+     Bắt đầu với nhịp 4/4 ở tốc độ chậm. Dùng chân đạp bass drum ở phách 1 và 3, snare ở 2 và 4, hi-hat đều các phách. Khi tay chân quen, thử thêm các nhịp phân chia tám. Hãy tăng metronome 3–5 BPM một lần sau khi chơi chắc, thay vì đẩy tốc độ đột ngột.
 
-Thu âm bằng điện thoại hoặc ứng dụng tích hợp sẽ giúp nhận ra những cú snare đến sớm và bass drum đến muộn. Kỹ năng giữ nhịp còn quan trọng hơn việc đánh một fill thật nhanh.
+     Thu âm bằng điện thoại hoặc ứng dụng tích hợp sẽ giúp nhận ra những cú snare đến sớm và bass drum đến muộn. Kỹ năng giữ nhịp còn quan trọng hơn việc đánh một fill thật nhanh.
 
-### An toàn âm lượng
+     ### An toàn âm lượng
 
-Trống cơ và loa kiểm âm đều có thể tạo mức âm lượng cao. Theo hướng dẫn về nghe an toàn của WHO, nguy cơ tổn thương thính giác phụ thuộc đồng thời vào cường độ và thời gian tiếp xúc. Khi luyện tập, chủ động giảm âm lượng, sử dụng bảo vệ thính giác phù hợp và cho tai nghỉ định kỳ.
+     Trống cơ và loa kiểm âm đều có thể tạo mức âm lượng cao. Theo hướng dẫn về nghe an toàn của WHO, nguy cơ tổn thương thính giác phụ thuộc đồng thời vào cường độ và thời gian tiếp xúc. Khi luyện tập, chủ động giảm âm lượng, sử dụng bảo vệ thính giác phù hợp và cho tai nghỉ định kỳ.
 
-**Kết luận:** trống cơ phù hợp người ưu tiên cảm giác vật lý và có không gian phù hợp; trống điện hữu ích khi cần linh hoạt, luyện tập yên tĩnh tương đối và tích hợp công nghệ. Nếu có thể, hãy thử cùng một đoạn groove trên cả hai trước khi quyết định.
+     **Kết luận:** trống cơ phù hợp người ưu tiên cảm giác vật lý và có không gian phù hợp; trống điện hữu ích khi cần linh hoạt, luyện tập yên tĩnh tương đối và tích hợp công nghệ. Nếu có thể, hãy thử cùng một đoạn groove trên cả hai trước khi quyết định.
 
-Nguồn tham khảo: Tổ chức Y tế Thế giới (WHO) – Safe listening.
-',
-  '/images/products/10-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 3 DAY)
+     Nguồn tham khảo: Tổ chức Y tế Thế giới (WHO) – Safe listening.
+     ',
+       '/images/products/10-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 3 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'kien-thuc-am-nhac' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'trong-dien-va-trong-co');
 
 -- Bai moi 5/8: Bảo quản nhạc cụ trong khí hậu nóng ẩm: guitar, piano điện và violin
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Bảo quản nhạc cụ trong khí hậu nóng ẩm: guitar, piano điện và violin', 'bao-quan-nhac-cu-khi-hau-nong-am',
-  'Hướng dẫn chăm sóc nhạc cụ tại nhà, bảo vệ dây, phím, linh kiện điện tử và tránh những lỗi vệ sinh thường gặp.',
-  '## Khí hậu nóng ẩm ảnh hưởng nhạc cụ như thế nào?
+       'Hướng dẫn chăm sóc nhạc cụ tại nhà, bảo vệ dây, phím, linh kiện điện tử và tránh những lỗi vệ sinh thường gặp.',
+       '## Khí hậu nóng ẩm ảnh hưởng nhạc cụ như thế nào?
 
-Gỗ, dây kim loại, lớp sơn và linh kiện điện tử phản ứng với độ ẩm và nhiệt độ theo những cách khác nhau. Để nhạc cụ gần cửa sổ nắng gắt, phòng ẩm kéo dài hoặc máy lạnh thổi trực tiếp có thể làm tăng nguy cơ cong vênh, oxy hóa và xuống cấp. Người chơi không cần một phòng thu chuyên dụng, nhưng nên tạo môi trường tương đối ổn định cho đàn.
+     Gỗ, dây kim loại, lớp sơn và linh kiện điện tử phản ứng với độ ẩm và nhiệt độ theo những cách khác nhau. Để nhạc cụ gần cửa sổ nắng gắt, phòng ẩm kéo dài hoặc máy lạnh thổi trực tiếp có thể làm tăng nguy cơ cong vênh, oxy hóa và xuống cấp. Người chơi không cần một phòng thu chuyên dụng, nhưng nên tạo môi trường tương đối ổn định cho đàn.
 
-### Guitar và ukulele: lau sau khi chơi, cất đúng chỗ
+     ### Guitar và ukulele: lau sau khi chơi, cất đúng chỗ
 
-Mồ hôi và dầu từ tay có thể bám lên dây, phím và phần cứng. Sau khi tập, dùng khăn mềm khô lau dây, mặt phím theo hướng dẫn của hãng và lau thân đàn. Tránh dùng cồn mạnh hoặc chất tẩy rửa đa năng lên lớp sơn nếu nhà sản xuất không cho phép.
+     Mồ hôi và dầu từ tay có thể bám lên dây, phím và phần cứng. Sau khi tập, dùng khăn mềm khô lau dây, mặt phím theo hướng dẫn của hãng và lau thân đàn. Tránh dùng cồn mạnh hoặc chất tẩy rửa đa năng lên lớp sơn nếu nhà sản xuất không cho phép.
 
-Cất đàn trong bao hoặc hộp phù hợp. Không để đàn dựng sát nơi người qua lại hoặc dựa cần đàn lên tường dễ đổ. Nếu thường xuyên phải thay đổi môi trường nóng–lạnh, nên cho đàn thích nghi từ từ trước khi mở hộp, thay vì đưa ngay từ nơi rất lạnh đến nơi nóng ẩm.
+     Cất đàn trong bao hoặc hộp phù hợp. Không để đàn dựng sát nơi người qua lại hoặc dựa cần đàn lên tường dễ đổ. Nếu thường xuyên phải thay đổi môi trường nóng–lạnh, nên cho đàn thích nghi từ từ trước khi mở hộp, thay vì đưa ngay từ nơi rất lạnh đến nơi nóng ẩm.
 
-### Piano điện và keyboard: bụi, nước và nguồn điện
+     ### Piano điện và keyboard: bụi, nước và nguồn điện
 
-Với piano điện, thói quen quan trọng nhất là giữ bề mặt phím sạch và không để chất lỏng đổ vào bàn phím. Tắt nguồn và rút điện trước khi vệ sinh theo hướng dẫn nhà sản xuất. Dùng khăn mềm hơi ẩm khi được cho phép, tránh xịt nước trực tiếp hoặc tháo thân máy nếu không có chuyên môn.
+     Với piano điện, thói quen quan trọng nhất là giữ bề mặt phím sạch và không để chất lỏng đổ vào bàn phím. Tắt nguồn và rút điện trước khi vệ sinh theo hướng dẫn nhà sản xuất. Dùng khăn mềm hơi ẩm khi được cho phép, tránh xịt nước trực tiếp hoặc tháo thân máy nếu không có chuyên môn.
 
-Không đặt đàn sát nguồn nhiệt hoặc chỗ cửa sổ có nắng chiếu thẳng. Dùng bộ nguồn đúng thông số. Khi dây nguồn sờn, bộ đổi nguồn nóng bất thường hoặc tiếng loa méo liên tục, nên ngừng sử dụng và hỏi trung tâm bảo hành.
+     Không đặt đàn sát nguồn nhiệt hoặc chỗ cửa sổ có nắng chiếu thẳng. Dùng bộ nguồn đúng thông số. Khi dây nguồn sờn, bộ đổi nguồn nóng bất thường hoặc tiếng loa méo liên tục, nên ngừng sử dụng và hỏi trung tâm bảo hành.
 
-### Violin: nhựa thông và độ căng dây
+     ### Violin: nhựa thông và độ căng dây
 
-Sau khi chơi violin, dùng khăn sạch phù hợp lau nhẹ bụi nhựa thông trên thân đàn và dây. Hạn chế chạm vào lớp vecni bằng chất tẩy lạ. Cất vĩ đúng cách, nới lông vĩ trước khi bảo quản nhưng không tháo rời tùy tiện. Trẻ mới học cần được hướng dẫn cách cất vĩ và đàn vào hộp để tránh va đập.
+     Sau khi chơi violin, dùng khăn sạch phù hợp lau nhẹ bụi nhựa thông trên thân đàn và dây. Hạn chế chạm vào lớp vecni bằng chất tẩy lạ. Cất vĩ đúng cách, nới lông vĩ trước khi bảo quản nhưng không tháo rời tùy tiện. Trẻ mới học cần được hướng dẫn cách cất vĩ và đàn vào hộp để tránh va đập.
 
-Nếu ngựa đàn nghiêng, dây bị lỏng bất thường hoặc chốt lên dây bị kẹt, nên nhờ người có chuyên môn chỉnh. Một thao tác mạnh có thể gây hỏng nhiều hơn vấn đề ban đầu.
+     Nếu ngựa đàn nghiêng, dây bị lỏng bất thường hoặc chốt lên dây bị kẹt, nên nhờ người có chuyên môn chỉnh. Một thao tác mạnh có thể gây hỏng nhiều hơn vấn đề ban đầu.
 
-### Có nên sử dụng máy hút ẩm?
+     ### Có nên sử dụng máy hút ẩm?
 
-Có thể cân nhắc thiết bị theo dõi độ ẩm trong phòng nếu nơi cất đàn thường xuyên rất ẩm, nhưng không nên cho rằng càng khô càng tốt. Độ ẩm quá thấp cũng không phù hợp với nhạc cụ gỗ. Phạm vi lý tưởng còn phụ thuộc loại đàn và tài liệu hãng; khi dùng hộp đàn hoặc máy hút ẩm, nên làm theo hướng dẫn của nhà sản xuất và theo dõi thay đổi từ từ.
+     Có thể cân nhắc thiết bị theo dõi độ ẩm trong phòng nếu nơi cất đàn thường xuyên rất ẩm, nhưng không nên cho rằng càng khô càng tốt. Độ ẩm quá thấp cũng không phù hợp với nhạc cụ gỗ. Phạm vi lý tưởng còn phụ thuộc loại đàn và tài liệu hãng; khi dùng hộp đàn hoặc máy hút ẩm, nên làm theo hướng dẫn của nhà sản xuất và theo dõi thay đổi từ từ.
 
-### Lịch chăm sóc đơn giản
+     ### Lịch chăm sóc đơn giản
 
-- **Sau mỗi buổi tập:** lau đàn, tắt nguồn đúng cách, cất trong vị trí an toàn.
-- **Mỗi tuần:** kiểm tra dây, khóa lên dây, chân đàn, jack cắm và bụi ở các khe.
-- **Mỗi tháng:** kiểm tra môi trường cất đàn, dây nguồn, khóa, ốc và tình trạng bao hộp.
-- **Khi có dấu hiệu lạ:** tạm dừng sử dụng và nhờ kỹ thuật viên thay vì cố tự sửa.
+     - **Sau mỗi buổi tập:** lau đàn, tắt nguồn đúng cách, cất trong vị trí an toàn.
+     - **Mỗi tuần:** kiểm tra dây, khóa lên dây, chân đàn, jack cắm và bụi ở các khe.
+     - **Mỗi tháng:** kiểm tra môi trường cất đàn, dây nguồn, khóa, ốc và tình trạng bao hộp.
+     - **Khi có dấu hiệu lạ:** tạm dừng sử dụng và nhờ kỹ thuật viên thay vì cố tự sửa.
 
-**Tóm lại:** bảo quản tốt không chỉ giữ ngoại hình. Nó giúp đàn ổn định, an toàn và tạo cảm giác hứng thú mỗi lần tập. Chi phí cho khăn mềm, bao đàn và thói quen cất giữ đúng thường đáng giá hơn việc đợi hư hỏng rồi mới sửa.
+     **Tóm lại:** bảo quản tốt không chỉ giữ ngoại hình. Nó giúp đàn ổn định, an toàn và tạo cảm giác hứng thú mỗi lần tập. Chi phí cho khăn mềm, bao đàn và thói quen cất giữ đúng thường đáng giá hơn việc đợi hư hỏng rồi mới sửa.
 
-Nguồn tham khảo: Yamaha – Care and Maintenance of a Digital Piano and Keyboard; Yamaha Việt Nam – Bảo dưỡng đàn Piano tại nhà.
-',
-  '/images/products/12-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 4 DAY)
+     Nguồn tham khảo: Yamaha – Care and Maintenance of a Digital Piano and Keyboard; Yamaha Việt Nam – Bảo dưỡng đàn Piano tại nhà.
+     ',
+       '/images/products/12-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 4 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'huong-dan' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'bao-quan-nhac-cu-khi-hau-nong-am');
 
 -- Bai moi 6/8: Home studio tối giản: thu guitar, piano và giọng hát ngay tại phòng ngủ
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Home studio tối giản: thu guitar, piano và giọng hát ngay tại phòng ngủ', 'home-studio-toi-gian',
-  'Cách bắt đầu thu âm tại nhà bằng thiết bị sẵn có, hiểu Audio Interface, MIDI, DAW và sắp xếp buổi thu hợp lý.',
-  '## Phòng ngủ cũng có thể trở thành góc sáng tác âm nhạc
+       'Cách bắt đầu thu âm tại nhà bằng thiết bị sẵn có, hiểu Audio Interface, MIDI, DAW và sắp xếp buổi thu hợp lý.',
+       '## Phòng ngủ cũng có thể trở thành góc sáng tác âm nhạc
 
-Bạn không cần biến căn phòng thành studio chuyên nghiệp ngay từ đầu. Mục tiêu của một **home studio tối giản** là ghi lại ý tưởng âm nhạc rõ ràng, dễ nghe và có thể chỉnh sửa. Trước khi mua thiết bị, hãy quyết định bạn muốn thu gì: guitar acoustic, guitar điện, piano điện, giọng hát hay toàn bộ một bản phối.
+     Bạn không cần biến căn phòng thành studio chuyên nghiệp ngay từ đầu. Mục tiêu của một **home studio tối giản** là ghi lại ý tưởng âm nhạc rõ ràng, dễ nghe và có thể chỉnh sửa. Trước khi mua thiết bị, hãy quyết định bạn muốn thu gì: guitar acoustic, guitar điện, piano điện, giọng hát hay toàn bộ một bản phối.
 
-### Bắt đầu bằng điện thoại và tai nghe bạn đang có
+     ### Bắt đầu bằng điện thoại và tai nghe bạn đang có
 
-Đối với giai đoạn lưu ý tưởng, điện thoại đủ để thu một giai điệu hoặc vòng hợp âm. Tìm nơi ít tiếng quạt, điều hòa và xe cộ; đặt điện thoại ở vị trí cố định, cách nguồn âm vừa phải. Khi phát lại, lắng nghe ba điều: tiếng có quá nhỏ không, có bị vỡ âm không và nhịp có đều không. Chất lượng bố cục và thời điểm thu quan trọng hơn số lượng thiết bị trong giai đoạn này.
+     Đối với giai đoạn lưu ý tưởng, điện thoại đủ để thu một giai điệu hoặc vòng hợp âm. Tìm nơi ít tiếng quạt, điều hòa và xe cộ; đặt điện thoại ở vị trí cố định, cách nguồn âm vừa phải. Khi phát lại, lắng nghe ba điều: tiếng có quá nhỏ không, có bị vỡ âm không và nhịp có đều không. Chất lượng bố cục và thời điểm thu quan trọng hơn số lượng thiết bị trong giai đoạn này.
 
-### Audio interface có nhiệm vụ gì?
+     ### Audio interface có nhiệm vụ gì?
 
-Audio interface chuyển tín hiệu microphone hoặc nhạc cụ vào máy tính và xuất âm thanh để người chơi theo dõi. Nếu muốn thu giọng hát bằng microphone XLR hoặc cắm guitar điện trực tiếp, interface có đầu vào phù hợp giúp đường tín hiệu ổn định hơn. Tuy nhiên, không phải mọi bộ interface đều có cùng số cổng, nguồn phantom hay tính năng monitor trực tiếp; nên xem kỹ thông số trước khi chọn.
+     Audio interface chuyển tín hiệu microphone hoặc nhạc cụ vào máy tính và xuất âm thanh để người chơi theo dõi. Nếu muốn thu giọng hát bằng microphone XLR hoặc cắm guitar điện trực tiếp, interface có đầu vào phù hợp giúp đường tín hiệu ổn định hơn. Tuy nhiên, không phải mọi bộ interface đều có cùng số cổng, nguồn phantom hay tính năng monitor trực tiếp; nên xem kỹ thông số trước khi chọn.
 
-### Thu guitar, piano và giọng hát theo cách khác nhau
+     ### Thu guitar, piano và giọng hát theo cách khác nhau
 
-- **Guitar acoustic:** microphone có thể ghi tiếng mộc và sắc thái căn phòng; vị trí micro cần thử nghiệm để tránh tiếng bass quá dày.
-- **Guitar điện:** có thể dùng amplifier hoặc kết nối vào interface có ngõ instrument, sau đó áp dụng phần mềm mô phỏng ampli khi phù hợp.
-- **Piano điện:** cổng line out (nếu có) ghi âm thanh thực; USB MIDI ghi dữ liệu nốt để điều khiển phần mềm nhạc cụ ảo. Hai phương án không thay thế hoàn toàn cho nhau.
-- **Giọng hát:** đứng cách micro ổn định, dùng pop filter nếu cần và tắt nguồn tiếng ồn không cần thiết.
+     - **Guitar acoustic:** microphone có thể ghi tiếng mộc và sắc thái căn phòng; vị trí micro cần thử nghiệm để tránh tiếng bass quá dày.
+     - **Guitar điện:** có thể dùng amplifier hoặc kết nối vào interface có ngõ instrument, sau đó áp dụng phần mềm mô phỏng ampli khi phù hợp.
+     - **Piano điện:** cổng line out (nếu có) ghi âm thanh thực; USB MIDI ghi dữ liệu nốt để điều khiển phần mềm nhạc cụ ảo. Hai phương án không thay thế hoàn toàn cho nhau.
+     - **Giọng hát:** đứng cách micro ổn định, dùng pop filter nếu cần và tắt nguồn tiếng ồn không cần thiết.
 
-### Phần mềm làm nhạc: chọn công cụ bạn có thể dùng mỗi ngày
+     ### Phần mềm làm nhạc: chọn công cụ bạn có thể dùng mỗi ngày
 
-DAW (Digital Audio Workstation) là nơi tạo track, thu, chỉnh sửa, ghép nhạc và xuất file. Người mới nên học vài thao tác cốt lõi: tạo project, đặt tempo, thu một track, cắt đoạn sai, chỉnh âm lượng và xuất bản thử. Không cần cài hàng chục plugin từ ngày đầu.
+     DAW (Digital Audio Workstation) là nơi tạo track, thu, chỉnh sửa, ghép nhạc và xuất file. Người mới nên học vài thao tác cốt lõi: tạo project, đặt tempo, thu một track, cắt đoạn sai, chỉnh âm lượng và xuất bản thử. Không cần cài hàng chục plugin từ ngày đầu.
 
-Tạo cấu trúc thư mục riêng cho từng ca khúc: dự án, âm thanh gốc, file xuất và tài liệu ghi chú. Đặt tên file có ngày và phiên bản giúp bạn tránh ghi đè những bản thu tốt.
+     Tạo cấu trúc thư mục riêng cho từng ca khúc: dự án, âm thanh gốc, file xuất và tài liệu ghi chú. Đặt tên file có ngày và phiên bản giúp bạn tránh ghi đè những bản thu tốt.
 
-### Tối ưu phòng trước khi mua thiết bị đắt
+     ### Tối ưu phòng trước khi mua thiết bị đắt
 
-Phòng trống có tường cứng dễ tạo tiếng vang dội. Rèm, thảm, kệ sách và vị trí đặt loa/micro có thể cải thiện phần nào trải nghiệm, dù không thay thế giải pháp xử lý âm học chuyên dụng. Với loa kiểm âm, tránh đặt quá sát góc phòng khi không cần thiết và thử nghe ở âm lượng vừa để giảm mệt tai.
+     Phòng trống có tường cứng dễ tạo tiếng vang dội. Rèm, thảm, kệ sách và vị trí đặt loa/micro có thể cải thiện phần nào trải nghiệm, dù không thay thế giải pháp xử lý âm học chuyên dụng. Với loa kiểm âm, tránh đặt quá sát góc phòng khi không cần thiết và thử nghe ở âm lượng vừa để giảm mệt tai.
 
-### Một buổi thu 45 phút mẫu
+     ### Một buổi thu 45 phút mẫu
 
-1. 5 phút chuẩn bị nguồn điện và kiểm tra tín hiệu.
-2. 10 phút tập với metronome, chọn nhịp/tempo.
-3. 15 phút thu 2–3 bản, ưu tiên biểu cảm và nhịp.
-4. 10 phút nghe lại, đánh dấu phần cần thu lại.
-5. 5 phút lưu dự án và sao lưu.
+     1. 5 phút chuẩn bị nguồn điện và kiểm tra tín hiệu.
+     2. 10 phút tập với metronome, chọn nhịp/tempo.
+     3. 15 phút thu 2–3 bản, ưu tiên biểu cảm và nhịp.
+     4. 10 phút nghe lại, đánh dấu phần cần thu lại.
+     5. 5 phút lưu dự án và sao lưu.
 
-**Kết luận:** đầu tư tốt nhất ban đầu là một quy trình thu gọn gàng. Khi đã biết rõ vướng mắc của mình, bạn sẽ dễ quyết định cần microphone tốt hơn, interface nhiều cổng hơn hay một nhạc cụ phù hợp hơn.
-',
-  '/images/products/20-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 5 DAY)
+     **Kết luận:** đầu tư tốt nhất ban đầu là một quy trình thu gọn gàng. Khi đã biết rõ vướng mắc của mình, bạn sẽ dễ quyết định cần microphone tốt hơn, interface nhiều cổng hơn hay một nhạc cụ phù hợp hơn.
+     ',
+       '/images/products/20-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 5 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'kien-thuc-am-nhac' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'home-studio-toi-gian');
 
 -- Bai moi 7/8: Góc nhìn 2026: MIDI, công cụ số và AI đang hỗ trợ việc học nhạc thế nào?
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Góc nhìn 2026: MIDI, công cụ số và AI đang hỗ trợ việc học nhạc thế nào?', 'cong-nghe-hoc-nhac-2026',
-  'Một bài phân tích về công cụ số, AI, luyện tai, giữ nhịp và cách dùng công nghệ có trách nhiệm trong âm nhạc.',
-  '## Góc nhìn 2026: công nghệ làm việc học nhạc dễ tiếp cận hơn, nhưng không thay thế luyện tập
+       'Một bài phân tích về công cụ số, AI, luyện tai, giữ nhịp và cách dùng công nghệ có trách nhiệm trong âm nhạc.',
+       '## Góc nhìn 2026: công nghệ làm việc học nhạc dễ tiếp cận hơn, nhưng không thay thế luyện tập
 
-Ứng dụng lên dây, metronome, ghi âm điện thoại, khóa học trực tuyến và công cụ hỗ trợ bằng AI ngày càng xuất hiện trong hành trình học nhạc. Chúng giúp người mới giảm rào cản ban đầu, còn người chơi lâu năm có thêm cách ghi lại ý tưởng. Tuy vậy, **nghe – tập – nhận phản hồi – điều chỉnh** vẫn là chu trình cốt lõi của việc chơi nhạc cụ.
+     Ứng dụng lên dây, metronome, ghi âm điện thoại, khóa học trực tuyến và công cụ hỗ trợ bằng AI ngày càng xuất hiện trong hành trình học nhạc. Chúng giúp người mới giảm rào cản ban đầu, còn người chơi lâu năm có thêm cách ghi lại ý tưởng. Tuy vậy, **nghe – tập – nhận phản hồi – điều chỉnh** vẫn là chu trình cốt lõi của việc chơi nhạc cụ.
 
-### Metronome và ứng dụng luyện tai: hai công cụ đơn giản nhất
+     ### Metronome và ứng dụng luyện tai: hai công cụ đơn giản nhất
 
-Metronome giúp bạn nhận biết mình đang nhanh hoặc chậm hơn nhịp chuẩn. Hãy dùng nó ở mức vừa đủ: tập một câu không metronome, sau đó bật metronome và so sánh. Với luyện tai, người học có thể bắt đầu nhận diện quãng, hợp âm trưởng–thứ và nhịp điệu ngắn. Ứng dụng chấm điểm không phải lúc nào cũng hiểu đúng biểu cảm, nên hãy kết hợp cảm nhận của chính mình và nhận xét của giáo viên.
+     Metronome giúp bạn nhận biết mình đang nhanh hoặc chậm hơn nhịp chuẩn. Hãy dùng nó ở mức vừa đủ: tập một câu không metronome, sau đó bật metronome và so sánh. Với luyện tai, người học có thể bắt đầu nhận diện quãng, hợp âm trưởng–thứ và nhịp điệu ngắn. Ứng dụng chấm điểm không phải lúc nào cũng hiểu đúng biểu cảm, nên hãy kết hợp cảm nhận của chính mình và nhận xét của giáo viên.
 
-### MIDI mở rộng khả năng sáng tác
+     ### MIDI mở rộng khả năng sáng tác
 
-Piano điện, keyboard và controller có MIDI cho phép gửi thông tin nốt, vận tốc và thời điểm bấm tới phần mềm. Người chơi có thể thử nhiều âm sắc mà không cần thu lại toàn bộ đoạn biểu diễn. Tuy nhiên, MIDI không chứa chất âm thực tế của cây đàn; phần mềm sẽ quyết định âm sắc dựa trên nhạc cụ ảo và dữ liệu điều khiển.
+     Piano điện, keyboard và controller có MIDI cho phép gửi thông tin nốt, vận tốc và thời điểm bấm tới phần mềm. Người chơi có thể thử nhiều âm sắc mà không cần thu lại toàn bộ đoạn biểu diễn. Tuy nhiên, MIDI không chứa chất âm thực tế của cây đàn; phần mềm sẽ quyết định âm sắc dựa trên nhạc cụ ảo và dữ liệu điều khiển.
 
-### AI có thể giúp gì cho người học?
+     ### AI có thể giúp gì cho người học?
 
-Một trợ lý AI có thể gợi ý lộ trình, giải thích thuật ngữ, phân tích cấu trúc hợp âm ở mức lý thuyết, hoặc đề xuất những bài tập dựa trên mục tiêu người học. Chẳng hạn, bạn hỏi: “Tôi chỉ có 15 phút mỗi ngày, muốn luyện chuyển hợp âm Guitar C–G–Am–F trong hai tuần.” Một kế hoạch chia thời lượng cụ thể là điểm khởi đầu hữu ích.
+     Một trợ lý AI có thể gợi ý lộ trình, giải thích thuật ngữ, phân tích cấu trúc hợp âm ở mức lý thuyết, hoặc đề xuất những bài tập dựa trên mục tiêu người học. Chẳng hạn, bạn hỏi: “Tôi chỉ có 15 phút mỗi ngày, muốn luyện chuyển hợp âm Guitar C–G–Am–F trong hai tuần.” Một kế hoạch chia thời lượng cụ thể là điểm khởi đầu hữu ích.
 
-Cần kiểm tra lại thông tin khi AI đưa ra thông số nhạc cụ, khẳng định về kỹ thuật chơi hoặc lời khuyên sức khỏe. AI có thể trả lời sai. Nếu cần chỉnh tư thế, lực tay hoặc xử lý đau khi chơi, hãy hỏi giáo viên hoặc chuyên gia phù hợp.
+     Cần kiểm tra lại thông tin khi AI đưa ra thông số nhạc cụ, khẳng định về kỹ thuật chơi hoặc lời khuyên sức khỏe. AI có thể trả lời sai. Nếu cần chỉnh tư thế, lực tay hoặc xử lý đau khi chơi, hãy hỏi giáo viên hoặc chuyên gia phù hợp.
 
-### Khác nhau giữa AI tư vấn và dữ liệu sản phẩm thật
+     ### Khác nhau giữa AI tư vấn và dữ liệu sản phẩm thật
 
-Trong MusicStore, chatbot dùng Gemini để hiểu câu hỏi, kết hợp công cụ tra cứu dữ liệu của hệ thống. Redis Vector Store hỗ trợ tìm nhạc cụ theo ý nghĩa mô tả, trong khi MariaDB lưu giá, tồn kho và đơn hàng. Nhờ đó, câu hỏi “Tôi muốn một cây đàn nhỏ để tập trong phòng trọ” có thể được xử lý theo nhu cầu thay vì chỉ tìm chữ trùng khớp.
+     Trong MusicStore, chatbot dùng Gemini để hiểu câu hỏi, kết hợp công cụ tra cứu dữ liệu của hệ thống. Redis Vector Store hỗ trợ tìm nhạc cụ theo ý nghĩa mô tả, trong khi MariaDB lưu giá, tồn kho và đơn hàng. Nhờ đó, câu hỏi “Tôi muốn một cây đàn nhỏ để tập trong phòng trọ” có thể được xử lý theo nhu cầu thay vì chỉ tìm chữ trùng khớp.
 
-Giá và tồn kho cần kiểm tra lại từ database ở thời điểm khách mua. AI không nên tự đoán sản phẩm còn hàng, tự thu tiền hoặc đưa ra cam kết bảo hành vượt ngoài chính sách thực tế.
+     Giá và tồn kho cần kiểm tra lại từ database ở thời điểm khách mua. AI không nên tự đoán sản phẩm còn hàng, tự thu tiền hoặc đưa ra cam kết bảo hành vượt ngoài chính sách thực tế.
 
-### Người học nên sử dụng công nghệ thế nào để không bị phụ thuộc?
+     ### Người học nên sử dụng công nghệ thế nào để không bị phụ thuộc?
 
-- Dùng ứng dụng để đo nhịp, nhưng hãy thử tự đếm nhịp trước.
-- Dùng AI để xây kế hoạch, nhưng ghi lại những gì đã thực sự tập.
-- Thu âm để tự so sánh tiến bộ, không chỉ xem điểm số trong ứng dụng.
-- Tắt thông báo và đặt điện thoại ngoài tầm tay khi đang luyện một đoạn khó.
+     - Dùng ứng dụng để đo nhịp, nhưng hãy thử tự đếm nhịp trước.
+     - Dùng AI để xây kế hoạch, nhưng ghi lại những gì đã thực sự tập.
+     - Thu âm để tự so sánh tiến bộ, không chỉ xem điểm số trong ứng dụng.
+     - Tắt thông báo và đặt điện thoại ngoài tầm tay khi đang luyện một đoạn khó.
 
-### Bảo vệ thính giác trong kỷ nguyên tai nghe
+     ### Bảo vệ thính giác trong kỷ nguyên tai nghe
 
-Thời gian nghe và âm lượng đều quan trọng. WHO khuyến nghị theo dõi mức tiếp xúc âm thanh và nghỉ tai thường xuyên; nghe to không đồng nghĩa nghe rõ hoặc chơi hay hơn. Khi luyện piano điện, guitar qua ampli tai nghe hay trống điện, hãy đặt mức âm lượng vừa đủ và tránh tăng âm lượng để át tiếng ồn xung quanh.
+     Thời gian nghe và âm lượng đều quan trọng. WHO khuyến nghị theo dõi mức tiếp xúc âm thanh và nghỉ tai thường xuyên; nghe to không đồng nghĩa nghe rõ hoặc chơi hay hơn. Khi luyện piano điện, guitar qua ampli tai nghe hay trống điện, hãy đặt mức âm lượng vừa đủ và tránh tăng âm lượng để át tiếng ồn xung quanh.
 
-**Thông điệp cuối:** công nghệ có giá trị nhất khi làm cho bạn muốn chơi nhạc cụ thường xuyên hơn và biết mình đang tiến bộ ở đâu. Người nhạc công vẫn là người tạo ra âm nhạc; ứng dụng và AI đóng vai trò trợ giúp.
+     **Thông điệp cuối:** công nghệ có giá trị nhất khi làm cho bạn muốn chơi nhạc cụ thường xuyên hơn và biết mình đang tiến bộ ở đâu. Người nhạc công vẫn là người tạo ra âm nhạc; ứng dụng và AI đóng vai trò trợ giúp.
 
-Nguồn tham khảo: Yamaha – Digital Piano vs Keyboard; WHO – Deafness and hearing loss: Safe listening.
-',
-  '/images/products/8-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 6 DAY)
+     Nguồn tham khảo: Yamaha – Digital Piano vs Keyboard; WHO – Deafness and hearing loss: Safe listening.
+     ',
+       '/images/products/8-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 6 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'tin-tuc' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'cong-nghe-hoc-nhac-2026');
 
 -- Bai moi 8/8: Khám phá nhạc cụ truyền thống Việt Nam: đàn tranh, sáo và đàn bầu
 INSERT INTO articles (category_id,author_id,title,slug,summary,content,thumbnail_url,status,published_at)
 SELECT ac.id, au.id, 'Khám phá nhạc cụ truyền thống Việt Nam: đàn tranh, sáo và đàn bầu', 'nhac-cu-truyen-thong-viet-nam',
-  'Tìm hiểu âm sắc và cách tiếp cận nhạc cụ truyền thống, từ nghe biểu diễn tới chọn lớp học phù hợp.',
-  '## Từ đàn tranh đến sáo: khám phá vẻ đẹp của nhạc cụ truyền thống Việt Nam
+       'Tìm hiểu âm sắc và cách tiếp cận nhạc cụ truyền thống, từ nghe biểu diễn tới chọn lớp học phù hợp.',
+       '## Từ đàn tranh đến sáo: khám phá vẻ đẹp của nhạc cụ truyền thống Việt Nam
 
-Trong kho tàng âm nhạc Việt Nam, nhạc cụ không chỉ tạo âm thanh mà còn gắn với phương thức biểu diễn, ngôn ngữ âm nhạc và sinh hoạt của từng vùng. Khi người trẻ bắt đầu nghe hoặc học đàn tranh, sáo, đàn bầu hay trống truyền thống, họ đang tìm hiểu thêm một cách kể chuyện bằng âm sắc. Không nhất thiết phải chọn học chuyên nghiệp mới có thể yêu thích những nhạc cụ này.
+     Trong kho tàng âm nhạc Việt Nam, nhạc cụ không chỉ tạo âm thanh mà còn gắn với phương thức biểu diễn, ngôn ngữ âm nhạc và sinh hoạt của từng vùng. Khi người trẻ bắt đầu nghe hoặc học đàn tranh, sáo, đàn bầu hay trống truyền thống, họ đang tìm hiểu thêm một cách kể chuyện bằng âm sắc. Không nhất thiết phải chọn học chuyên nghiệp mới có thể yêu thích những nhạc cụ này.
 
-### Đàn tranh: âm sắc giàu khả năng nhấn nhá
+     ### Đàn tranh: âm sắc giàu khả năng nhấn nhá
 
-Đàn tranh thường có nhiều dây căng trên mặt hộp cộng hưởng và các ngựa đàn để điều chỉnh cao độ. Người chơi dùng tay gảy dây và tay còn lại tạo nhấn, rung, vuốt để diễn đạt sắc thái. Số dây và cách lên dây phụ thuộc phiên bản nhạc cụ; một model 17 dây không đại diện cho tất cả đàn tranh hiện nay.
+     Đàn tranh thường có nhiều dây căng trên mặt hộp cộng hưởng và các ngựa đàn để điều chỉnh cao độ. Người chơi dùng tay gảy dây và tay còn lại tạo nhấn, rung, vuốt để diễn đạt sắc thái. Số dây và cách lên dây phụ thuộc phiên bản nhạc cụ; một model 17 dây không đại diện cho tất cả đàn tranh hiện nay.
 
-Người mới nên dành thời gian làm quen tư thế ngồi, khoảng cách tay, cách đeo móng gảy nếu cần và cách giữ ổn định ngựa đàn. Những kỹ thuật nhấn nhá thường khó hơn việc gảy đúng nốt, nên học với người có chuyên môn sẽ giúp xây nền tảng tốt.
+     Người mới nên dành thời gian làm quen tư thế ngồi, khoảng cách tay, cách đeo móng gảy nếu cần và cách giữ ổn định ngựa đàn. Những kỹ thuật nhấn nhá thường khó hơn việc gảy đúng nốt, nên học với người có chuyên môn sẽ giúp xây nền tảng tốt.
 
-### Sáo: hơi thở là một phần của tiếng nhạc
+     ### Sáo: hơi thở là một phần của tiếng nhạc
 
-Sáo cần điều tiết luồng hơi và vị trí môi để tạo âm ổn định. Đối với sáo recorder dùng trong giáo dục, cách phát âm và bấm lỗ khác với sáo trúc ngang. Vì vậy, trước khi xem hướng dẫn trên mạng, bạn nên xác định đúng loại sáo mình đang sở hữu.
+     Sáo cần điều tiết luồng hơi và vị trí môi để tạo âm ổn định. Đối với sáo recorder dùng trong giáo dục, cách phát âm và bấm lỗ khác với sáo trúc ngang. Vì vậy, trước khi xem hướng dẫn trên mạng, bạn nên xác định đúng loại sáo mình đang sở hữu.
 
-Người mới có thể tập những nốt dễ trước, giữ lưng thẳng, thả lỏng vai và dừng khi thấy chóng mặt. Tránh thổi quá gắng sức để cố tạo âm to.
+     Người mới có thể tập những nốt dễ trước, giữ lưng thẳng, thả lỏng vai và dừng khi thấy chóng mặt. Tránh thổi quá gắng sức để cố tạo âm to.
 
-### Đàn bầu và khả năng biểu cảm đặc biệt
+     ### Đàn bầu và khả năng biểu cảm đặc biệt
 
-Đàn bầu tạo âm sắc dựa trên dây đàn và kỹ thuật tác động vào điểm tạo âm, đồng thời dùng cần đàn để uốn cao độ. Khả năng luyến láy khiến âm sắc đàn bầu dễ nhận ra trong nhiều không gian âm nhạc truyền thống. Để chơi có hồn, người học cần phát triển khả năng nghe cao độ và kiểm soát lực tay.
+     Đàn bầu tạo âm sắc dựa trên dây đàn và kỹ thuật tác động vào điểm tạo âm, đồng thời dùng cần đàn để uốn cao độ. Khả năng luyến láy khiến âm sắc đàn bầu dễ nhận ra trong nhiều không gian âm nhạc truyền thống. Để chơi có hồn, người học cần phát triển khả năng nghe cao độ và kiểm soát lực tay.
 
-### Bắt đầu tìm hiểu từ đâu?
+     ### Bắt đầu tìm hiểu từ đâu?
 
-- Nghe cùng một giai điệu trên hai loại nhạc cụ khác nhau để nhận ra âm sắc riêng.
-- Xem một buổi diễn trực tiếp hoặc video biểu diễn rõ tay chơi, không chỉ nghe bản thu đã xử lý.
-- Tìm lớp học cộng đồng hoặc người hướng dẫn có kinh nghiệm.
-- Hỏi rõ chất liệu, số dây, kích thước, phụ kiện và cách bảo quản khi mua nhạc cụ.
+     - Nghe cùng một giai điệu trên hai loại nhạc cụ khác nhau để nhận ra âm sắc riêng.
+     - Xem một buổi diễn trực tiếp hoặc video biểu diễn rõ tay chơi, không chỉ nghe bản thu đã xử lý.
+     - Tìm lớp học cộng đồng hoặc người hướng dẫn có kinh nghiệm.
+     - Hỏi rõ chất liệu, số dây, kích thước, phụ kiện và cách bảo quản khi mua nhạc cụ.
 
-### Đừng biến việc giữ gìn truyền thống thành nỗi sợ “chơi sai”
+     ### Đừng biến việc giữ gìn truyền thống thành nỗi sợ “chơi sai”
 
-Những câu hỏi ban đầu rất đơn giản: “Vì sao âm này ngân dài?”, “Người chơi chuyển nốt bằng cách nào?”, “Bài nhạc này có ý nghĩa gì?”. Sự tò mò là một bước tiến quan trọng. Có thể thử sáng tác hoặc phối hợp nhạc cụ truyền thống với cách hòa âm hiện đại, miễn là hiểu và tôn trọng bối cảnh văn hóa của giai điệu.
+     Những câu hỏi ban đầu rất đơn giản: “Vì sao âm này ngân dài?”, “Người chơi chuyển nốt bằng cách nào?”, “Bài nhạc này có ý nghĩa gì?”. Sự tò mò là một bước tiến quan trọng. Có thể thử sáng tác hoặc phối hợp nhạc cụ truyền thống với cách hòa âm hiện đại, miễn là hiểu và tôn trọng bối cảnh văn hóa của giai điệu.
 
-**Gợi ý trải nghiệm cuối tuần:** chọn một tác phẩm có đàn tranh hoặc sáo, nghe hai bản biểu diễn và viết lại ba điểm khác nhau bạn cảm nhận được ở nhịp, luyến láy và không khí. Đó đã là một bài học nghe nhạc rất có giá trị.
-',
-  '/images/products/18-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 7 DAY)
+     **Gợi ý trải nghiệm cuối tuần:** chọn một tác phẩm có đàn tranh hoặc sáo, nghe hai bản biểu diễn và viết lại ba điểm khác nhau bạn cảm nhận được ở nhịp, luyến láy và không khí. Đó đã là một bài học nghe nhạc rất có giá trị.
+     ',
+       '/images/products/18-1.svg', 'PUBLISHED', DATE_SUB(NOW(6), INTERVAL 7 DAY)
 FROM article_categories ac JOIN users au ON au.id = (SELECT id FROM users WHERE role = 'ADMIN' ORDER BY id LIMIT 1)
 WHERE ac.slug = 'kien-thuc-am-nhac' AND NOT EXISTS (SELECT 1 FROM articles WHERE slug = 'nhac-cu-truyen-thong-viet-nam');
 
@@ -1362,7 +1362,7 @@ Ngoài giá đàn, hãy tính bao đàn, máy lên dây, dây thay thế, pick h
 
 Nguồn tham khảo: Fender – Beginner’s Guide to Buying an Acoustic Guitar; Fender – What Is a Setup and Why Is It so Crucial?
 ',
- thumbnail_url = COALESCE(NULLIF(thumbnail_url, ''), '/images/products/1-1.svg')
+                    thumbnail_url = COALESCE(NULLIF(thumbnail_url, ''), '/images/products/1-1.svg')
 WHERE slug = 'cach-chon-guitar' AND CHAR_LENGTH(content) < 200;
 
 -- Chi mo rong bai demo piano-dien-va-keyboard neu noi dung van la doan demo duoi 200 ky tu.
@@ -1397,7 +1397,7 @@ Thử đàn ở mức âm lượng vừa. Bấm một nốt thật nhẹ rồi m
 
 Nguồn tham khảo: Yamaha – What’s the Difference Between a Digital Keyboard and a Digital Piano?; Yamaha – A Quick Guide to Weighted Keys.
 ',
- thumbnail_url = COALESCE(NULLIF(thumbnail_url, ''), '/images/products/5-1.svg')
+                    thumbnail_url = COALESCE(NULLIF(thumbnail_url, ''), '/images/products/5-1.svg')
 WHERE slug = 'piano-dien-va-keyboard' AND CHAR_LENGTH(content) < 200;
 
 COMMIT;
@@ -1432,8 +1432,8 @@ SHOW INDEX FROM chat_messages;
 USE musicstoredb_v2;
 
 CREATE TABLE IF NOT EXISTS user_interest_scores (
-    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    subject_key VARCHAR(66) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+                                                    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                                                    subject_key VARCHAR(66) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     user_id BIGINT NULL,
     visitor_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
     product_id BIGINT NOT NULL,
@@ -1451,55 +1451,55 @@ CREATE TABLE IF NOT EXISTS user_interest_scores (
     CONSTRAINT fk_interest_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
     CONSTRAINT uq_interest_owner_product UNIQUE (subject_key, product_id),
     CONSTRAINT ck_interest_owner CHECK (
-        (user_id IS NOT NULL AND visitor_hash IS NULL) OR
-        (user_id IS NULL AND visitor_hash IS NOT NULL)
+(user_id IS NOT NULL AND visitor_hash IS NULL) OR
+(user_id IS NULL AND visitor_hash IS NOT NULL)
     ),
     INDEX idx_interest_owner_score (subject_key, score),
     INDEX idx_interest_product (product_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Allow distinguishing successful (simulated) online payment from order placement.
 -- Existing official schema names the CHECK constraint ck_behavior_event.
 ALTER TABLE user_behavior_events DROP CONSTRAINT ck_behavior_event;
 ALTER TABLE user_behavior_events ADD CONSTRAINT ck_behavior_event CHECK (event_type IN
-    ('SEARCH','PRODUCT_VIEW','ADD_TO_CART','ORDER_PLACED','REVIEW_CREATED','PAYMENT_COMPLETED'));
+                                                                         ('SEARCH','PRODUCT_VIEW','ADD_TO_CART','ORDER_PLACED','REVIEW_CREATED','PAYMENT_COMPLETED'));
 
 -- Backfill historical opt-in events (last 90 days, matching app config).
 -- Safe to rerun: aggregate totals REPLACE values, not add twice.
 INSERT INTO user_interest_scores
-    (subject_key, user_id, visitor_hash, product_id, score,
-     search_count, view_count, cart_count, order_count, review_count, payment_count,
-     last_event_at, created_at, updated_at)
+(subject_key, user_id, visitor_hash, product_id, score,
+ search_count, view_count, cart_count, order_count, review_count, payment_count,
+ last_event_at, created_at, updated_at)
 SELECT CASE WHEN e.user_id IS NOT NULL THEN CONCAT('U:', e.user_id)
             ELSE CONCAT('V:', e.visitor_hash) END,
        e.user_id, e.visitor_hash, e.product_id,
        SUM(CASE e.event_type WHEN 'PAYMENT_COMPLETED' THEN 8
-           WHEN 'ORDER_PLACED' THEN 6
-           WHEN 'ADD_TO_CART' THEN 3 WHEN 'REVIEW_CREATED' THEN 4 ELSE 1 END),
+                             WHEN 'ORDER_PLACED' THEN 6
+                             WHEN 'ADD_TO_CART' THEN 3 WHEN 'REVIEW_CREATED' THEN 4 ELSE 1 END),
        SUM(e.event_type='SEARCH'), SUM(e.event_type='PRODUCT_VIEW'),
        SUM(e.event_type='ADD_TO_CART'), SUM(e.event_type='ORDER_PLACED'),
        SUM(e.event_type='REVIEW_CREATED'), SUM(e.event_type='PAYMENT_COMPLETED'),
        MAX(e.created_at), MIN(e.created_at), CURRENT_TIMESTAMP(6)
-  FROM user_behavior_events e
- WHERE e.product_id IS NOT NULL
-   AND e.created_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)
-   AND (e.user_id IS NOT NULL OR e.visitor_hash IS NOT NULL)
- GROUP BY CASE WHEN e.user_id IS NOT NULL THEN CONCAT('U:', e.user_id)
-               ELSE CONCAT('V:', e.visitor_hash) END,
-          e.user_id, e.visitor_hash, e.product_id
-ON DUPLICATE KEY UPDATE
-    score=VALUES(score), search_count=VALUES(search_count),
-    view_count=VALUES(view_count), cart_count=VALUES(cart_count),
-    order_count=VALUES(order_count), review_count=VALUES(review_count),
-    payment_count=VALUES(payment_count),
-    last_event_at=VALUES(last_event_at), updated_at=CURRENT_TIMESTAMP(6);
+FROM user_behavior_events e
+WHERE e.product_id IS NOT NULL
+  AND e.created_at >= DATE_SUB(NOW(), INTERVAL 90 DAY)
+  AND (e.user_id IS NOT NULL OR e.visitor_hash IS NOT NULL)
+GROUP BY CASE WHEN e.user_id IS NOT NULL THEN CONCAT('U:', e.user_id)
+              ELSE CONCAT('V:', e.visitor_hash) END,
+         e.user_id, e.visitor_hash, e.product_id
+    ON DUPLICATE KEY UPDATE
+                         score=VALUES(score), search_count=VALUES(search_count),
+                         view_count=VALUES(view_count), cart_count=VALUES(cart_count),
+                         order_count=VALUES(order_count), review_count=VALUES(review_count),
+                         payment_count=VALUES(payment_count),
+                         last_event_at=VALUES(last_event_at), updated_at=CURRENT_TIMESTAMP(6);
 
 -- Verify scored products (no real names, tokens or private customer data printed).
 SELECT user_id, product_id, score, view_count, cart_count,
        order_count, review_count, payment_count, updated_at
-  FROM user_interest_scores
- WHERE user_id IS NOT NULL
- ORDER BY updated_at DESC, score DESC LIMIT 30;
+FROM user_interest_scores
+WHERE user_id IS NOT NULL
+ORDER BY updated_at DESC, score DESC LIMIT 30;
 
 -- MUSICSTORE PATCH 11: Chỉ chạy trên database hiện có, KHÔNG chạy lại full seed.
 -- YÊU CẦU: đã áp dụng migration UPGRADE_MUSICSTORE_2026_11_23.sql.
@@ -1508,15 +1508,15 @@ USE musicstoredb_v2;
 
 -- (3) Ví coupon dành cho từng Customer. UNIQUE chặn thu thập cùng mã hai lần.
 CREATE TABLE IF NOT EXISTS customer_coupons (
-  id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  customer_id BIGINT NOT NULL,
-  coupon_id BIGINT NOT NULL,
-  claimed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-  CONSTRAINT fk_customer_coupon_customer FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE,
-  CONSTRAINT fk_customer_coupon_coupon FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
-  CONSTRAINT uq_customer_coupon UNIQUE(customer_id,coupon_id),
-  INDEX idx_cc_coupon(coupon_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                                id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                                customer_id BIGINT NOT NULL,
+                                                coupon_id BIGINT NOT NULL,
+                                                claimed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_customer_coupon_customer FOREIGN KEY (customer_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_customer_coupon_coupon FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
+    CONSTRAINT uq_customer_coupon UNIQUE(customer_id,coupon_id),
+    INDEX idx_cc_coupon(coupon_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- (11) Khách xác nhận đã nhận hàng; giữ DELIVERED cho tính best seller và doanh thu.
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_confirmed_at DATETIME(6) NULL;
@@ -1524,8 +1524,8 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_confirmed_at DATETIME(6) NU
 -- (5) Hủy Shipment WAITING bắt buộc thực hiện bởi STAFF_LEADER/ADMIN trước khi hủy Order.
 ALTER TABLE shipments DROP CONSTRAINT IF EXISTS ck_ship_status;
 ALTER TABLE shipments ADD CONSTRAINT ck_ship_status CHECK (
- status IN ('WAITING','SHIPPING','DELIVERED','FAILED','WAITING_REDELIVERY','CANCELLED')
-);
+    status IN ('WAITING','SHIPPING','DELIVERED','FAILED','WAITING_REDELIVERY','CANCELLED')
+    );
 
 -- (4) Lưu link tài liệu tham khảo liên quan, KHÔNG mạo nhận là bản gốc của bài viết MusicStore.
 ALTER TABLE articles ADD COLUMN IF NOT EXISTS reference_url VARCHAR(1000) NULL;
@@ -1536,13 +1536,13 @@ ALTER TABLE articles ADD COLUMN IF NOT EXISTS reference_title VARCHAR(250) NULL;
 -- Không có xác thực thì không nên quảng cáo mã này là 'chỉ sinh viên mới dùng được'.
 INSERT INTO coupons(code,description,discount_type,discount_value,max_discount,min_order_amount,usage_limit,start_at,end_at,is_active)
 SELECT 'STUDENT10','Ưu đãi hóa đơn 10% (demo, chưa xác minh sinh viên)', 'PERCENT',10,150000,500000,200,'2026-11-01','2027-12-31',TRUE
-WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='STUDENT10');
+    WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='STUDENT10');
 INSERT INTO coupons(code,description,discount_type,discount_value,max_discount,min_order_amount,usage_limit,start_at,end_at,is_active)
 SELECT 'BILL5','Giảm thêm 5% tổng tiền hóa đơn', 'PERCENT',5,100000,300000,300,'2026-11-01','2027-12-31',TRUE
-WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='BILL5');
+    WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='BILL5');
 INSERT INTO coupons(code,description,discount_type,discount_value,max_discount,min_order_amount,usage_limit,start_at,end_at,is_active)
 SELECT 'SAVE50K','Giảm 50.000đ cho hóa đơn từ 1 triệu', 'FIXED',50000,NULL,1000000,250,'2026-11-01','2027-12-31',TRUE
-WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='SAVE50K');
+    WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE UPPER(TRIM(code))='SAVE50K');
 
 -- Link chính thức được kiểm tra và liên quan tới chủ đề, không sao chép nội dung nguồn.
 UPDATE articles SET reference_url='https://www.fender.com/articles/techniques/want-to-play-the-guitar-here-are-your-first-steps', reference_title='Fender – Những bước đầu học guitar'
@@ -1569,10 +1569,10 @@ SHOW CREATE TABLE shipments;
 
 -- Hai bài demo ban đầu cũng có đường dẫn tham khảo đáng tin cậy.
 UPDATE articles SET reference_url='https://www.fender.com/articles/setup/for-those-about-to-rock-10-beginner-faqs',
- reference_title='Fender – 10 câu hỏi thường gặp khi mới học guitar'
+                    reference_title='Fender – 10 câu hỏi thường gặp khi mới học guitar'
 WHERE slug='cach-chon-guitar' AND (reference_url IS NULL OR reference_url='');
 UPDATE articles SET reference_url='https://hub.yamaha.com/pianos/p-digital/whats-the-difference-between-a-digital-keyboard-and-a-digital-piano/',
- reference_title='Yamaha – Phân biệt keyboard và piano điện'
+                    reference_title='Yamaha – Phân biệt keyboard và piano điện'
 WHERE slug='piano-dien-va-keyboard' AND (reference_url IS NULL OR reference_url='');
 
 -- MusicStore patch 25-11-2026: STUDENT10 giảm 10% trên tổng hóa đơn sau ưu đãi SP.
@@ -1603,8 +1603,8 @@ ALTER TABLE users
 
 -- Chi luu HMAC cua OTP/token, khong luu ma 6 so thuc te.
 CREATE TABLE IF NOT EXISTS password_reset_otps (
-    user_id BIGINT NOT NULL PRIMARY KEY,
-    otp_hash CHAR(64) NULL,
+                                                   user_id BIGINT NOT NULL PRIMARY KEY,
+                                                   otp_hash CHAR(64) NULL,
     requested_at DATETIME(6) NOT NULL,
     expires_at DATETIME(6) NOT NULL,
     failed_attempts INT NOT NULL DEFAULT 0,
@@ -1613,10 +1613,10 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
     reset_token_hash CHAR(64) NULL,
     reset_token_expires_at DATETIME(6) NULL,
     CONSTRAINT fk_password_reset_otps_user FOREIGN KEY (user_id)
-        REFERENCES users(id) ON DELETE CASCADE,
+    REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT ck_password_reset_attempts CHECK (failed_attempts >= 0),
     CONSTRAINT ck_password_reset_send_count CHECK (sent_in_window >= 0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Kiem tra sau khi chay:
 -- SHOW COLUMNS FROM users LIKE 'token_version';
@@ -1647,246 +1647,246 @@ START TRANSACTION;
 UPDATE products SET main_image_url = 'https://static.sonovente.com/img/library/zoom/89/optim/89025_3.jpg'
 WHERE id = 1 AND sku_code = 'GTR001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/1-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/1-[0-9]+\\.svg$');
 
 -- 2. Guitar Fender FA-125
 UPDATE products SET main_image_url = 'https://casajayes.com/cdn/shop/files/GUITARRA-FENDER-FA-125.jpg?v=1694388900'
 WHERE id = 2 AND sku_code = 'GTR002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/2-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/2-[0-9]+\\.svg$');
 
 -- 3. Guitar Điện Ibanez GRX70QA (xanh)
 UPDATE products SET main_image_url = 'https://images.tcdn.com.br/img/img_prod/480495/guitarra_ibanez_grx70qa_tbb_11209_4_20190506111904.jpg'
 WHERE id = 3 AND sku_code = 'GTR003'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/3-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/3-[0-9]+\\.svg$');
 
 -- 4. Guitar Classic Cordoba C1M
 UPDATE products SET main_image_url = 'https://cdn.do-re.com.tr/cordoba-c1m-klasik-gitar-mat-natural-02b3dbb778aaa2e23fdbac3ecdf18edd-67c728acb6b85ffc325fa46b58636bfc-max-pp.jpg'
 WHERE id = 4 AND sku_code = 'GTR004'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/4-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/4-[0-9]+\\.svg$');
 
 -- 5. Piano Điện Yamaha P-145
 UPDATE products SET main_image_url = 'https://vietmusic.vn/cdn/shop/files/preview_841278c4-5724-4143-9042-376aec1e12a2.jpg?v=1727248300&width=1946'
 WHERE id = 5 AND sku_code = 'PNO001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/5-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/5-[0-9]+\\.svg$');
 
 -- 6. Piano Điện Casio CDP-S110
 UPDATE products SET main_image_url = 'https://melodzia.com/assets/images/products/casio-cdp-s110-digital-piano/1.webp'
 WHERE id = 6 AND sku_code = 'PNO002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/6-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/6-[0-9]+\\.svg$');
 
 -- 7. Piano Điện Roland FP-10
 UPDATE products SET main_image_url = 'https://moogaudio.com/cdn/shop/products/rolandfp10.png?v=1625895809'
 WHERE id = 7 AND sku_code = 'PNO003'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/7-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/7-[0-9]+\\.svg$');
 
 -- 8. Keyboard Yamaha PSR-E383
 UPDATE products SET main_image_url = 'https://digitalcontent.api.tesco.com/v2/media/marketplace/662a9b12-8719-4ed1-9de2-34210b602dff/GnCEr1_jgavSXMGdr1ZBtD3HQ_1887756394.jpeg'
 WHERE id = 8 AND sku_code = 'KBD001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/8-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/8-[0-9]+\\.svg$');
 
 -- 9. Keyboard Casio CT-S300
 UPDATE products SET main_image_url = 'https://www.saintmaxmusic.fr/app/uploads/2022/02/produit-casio-ct-s300.jpg'
 WHERE id = 9 AND sku_code = 'KBD002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/9-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/9-[0-9]+\\.svg$');
 
 -- 10. Trống Điện Roland TD-02K
 UPDATE products SET main_image_url = 'https://static.bax-shop.es/image/product/1052248/4027990/f07ad2cc/1672738536TD-02K%20Kids.jpg'
 WHERE id = 10 AND sku_code = 'DRM001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/10-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/10-[0-9]+\\.svg$');
 
 -- 11. Bộ Trống Pearl Roadshow
 UPDATE products SET main_image_url = 'https://static.bax-shop.es/image/product/194935/3131016/3db96e41/1633585798RS585CC31_01.jpg?key=og'
 WHERE id = 11 AND sku_code = 'DRM002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/11-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/11-[0-9]+\\.svg$');
 
 -- 12. Violin Yamaha V5SC 4/4
 UPDATE products SET main_image_url = 'https://rajmusical.com/ekart/images/3068Yamaha-V5SC-Acoustic-Violin-4-4-Size_2.jpg'
 WHERE id = 12 AND sku_code = 'VLN001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/12-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/12-[0-9]+\\.svg$');
 
 -- 13. Violin Suzuki NS-20
 UPDATE products SET main_image_url = 'https://vietmusic.vn/cdn/shop/files/dan-violin-suzuki-ns20-size-full-44-viet-music.jpg?v=1712320284'
 WHERE id = 13 AND sku_code = 'VLN002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/13-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/13-[0-9]+\\.svg$');
 
 -- 14. Ukulele Kala KA-15S
 UPDATE products SET main_image_url = 'https://www.tetonmusic.com/cdn/shop/files/kala-brand-ukulele-soprano-15s-best-uke.jpg?v=1724877657&width=1500'
 WHERE id = 14 AND sku_code = 'UKL001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/14-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/14-[0-9]+\\.svg$');
 
 -- 15. Ukulele Kala KA-C
 UPDATE products SET main_image_url = 'https://marvel-b1-cdn.bc0a.com/f00000000105274/www.westmusic.com/media/catalog/product/3/0/306207_Main.jpg'
 WHERE id = 15 AND sku_code = 'UKL002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/15-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/15-[0-9]+\\.svg$');
 
 -- 16. Sáo Recorder Yamaha YRS-24B
 UPDATE products SET main_image_url = 'https://vietmusic.vn/cdn/shop/files/sao-recorder-soprano-yamaha-yrs-24b-sao-hoc-sinh-viet-music-4.jpg?v=1725685810&width=1946'
 WHERE id = 16 AND sku_code = 'WND001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/16-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/16-[0-9]+\\.svg$');
 
 -- 17. Harmonica Suzuki Folkmaster
 UPDATE products SET main_image_url = 'https://bizweb.dktcdn.net/thumb/1024x1024/100/333/188/products/c6287fef783282eec4f2deb750087db1.jpg?v=1601607549017'
 WHERE id = 17 AND sku_code = 'WND002'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/17-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/17-[0-9]+\\.svg$');
 
 -- 18. Đàn Tranh 17 Dây
 UPDATE products SET main_image_url = 'https://danhuongs.com/libraries/libraryxhome-678/images/dantranh/DT469/z2575060330666_d38e4e6f69fc074960753f9b5fa58b01.jpg'
 WHERE id = 18 AND sku_code = 'TRD001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/18-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/18-[0-9]+\\.svg$');
 
 -- 19. Dây Guitar DAddario EJ16
 UPDATE products SET main_image_url = 'https://cdn.long-mcquade.com/files/1545/1_EJ16_main_hi-res.jpg'
 WHERE id = 19 AND sku_code = 'ACC001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/19-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/19-[0-9]+\\.svg$');
 
 -- 20. Ampli Guitar Yamaha THR10II
 UPDATE products SET main_image_url = 'https://makeshop-multi-images.akamaized.net/1484music/itemimages/000000094299_TM3fLiB.jpg'
 WHERE id = 20 AND sku_code = 'AUD001'
   AND (main_image_url IS NULL OR main_image_url = ''
-       OR main_image_url LIKE 'https://placehold.co/%'
-       OR main_image_url REGEXP '^/images/products/20-[0-9]+\\.svg$');
+    OR main_image_url LIKE 'https://placehold.co/%'
+    OR main_image_url REGEXP '^/images/products/20-[0-9]+\\.svg$');
 
 -- Delete ONLY the seeded SVG/demo gallery rows. Preserve any real Admin-managed images.
 DELETE FROM product_images WHERE product_id BETWEEN 1 AND 20
-  AND (image_url LIKE 'https://placehold.co/%'
-       OR image_url REGEXP '^/images/products/[0-9]+-[0-9]+\\.svg$');
+                             AND (image_url LIKE 'https://placehold.co/%'
+        OR image_url REGEXP '^/images/products/[0-9]+-[0-9]+\\.svg$');
 
 -- Keep one corresponding real gallery image, WITHOUT creating duplicate records on re-run.
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 1, 'https://static.sonovente.com/img/library/zoom/89/optim/89025_3.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=1 AND sku_code='GTR001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=1 AND sku_code='GTR001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=1 AND image_url='https://static.sonovente.com/img/library/zoom/89/optim/89025_3.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 2, 'https://casajayes.com/cdn/shop/files/GUITARRA-FENDER-FA-125.jpg?v=1694388900', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=2 AND sku_code='GTR002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=2 AND sku_code='GTR002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=2 AND image_url='https://casajayes.com/cdn/shop/files/GUITARRA-FENDER-FA-125.jpg?v=1694388900');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 3, 'https://images.tcdn.com.br/img/img_prod/480495/guitarra_ibanez_grx70qa_tbb_11209_4_20190506111904.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=3 AND sku_code='GTR003')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=3 AND sku_code='GTR003')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=3 AND image_url='https://images.tcdn.com.br/img/img_prod/480495/guitarra_ibanez_grx70qa_tbb_11209_4_20190506111904.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 4, 'https://cdn.do-re.com.tr/cordoba-c1m-klasik-gitar-mat-natural-02b3dbb778aaa2e23fdbac3ecdf18edd-67c728acb6b85ffc325fa46b58636bfc-max-pp.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=4 AND sku_code='GTR004')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=4 AND sku_code='GTR004')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=4 AND image_url='https://cdn.do-re.com.tr/cordoba-c1m-klasik-gitar-mat-natural-02b3dbb778aaa2e23fdbac3ecdf18edd-67c728acb6b85ffc325fa46b58636bfc-max-pp.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 5, 'https://vietmusic.vn/cdn/shop/files/preview_841278c4-5724-4143-9042-376aec1e12a2.jpg?v=1727248300&width=1946', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=5 AND sku_code='PNO001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=5 AND sku_code='PNO001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=5 AND image_url='https://vietmusic.vn/cdn/shop/files/preview_841278c4-5724-4143-9042-376aec1e12a2.jpg?v=1727248300&width=1946');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 6, 'https://melodzia.com/assets/images/products/casio-cdp-s110-digital-piano/1.webp', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=6 AND sku_code='PNO002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=6 AND sku_code='PNO002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=6 AND image_url='https://melodzia.com/assets/images/products/casio-cdp-s110-digital-piano/1.webp');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 7, 'https://moogaudio.com/cdn/shop/products/rolandfp10.png?v=1625895809', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=7 AND sku_code='PNO003')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=7 AND sku_code='PNO003')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=7 AND image_url='https://moogaudio.com/cdn/shop/products/rolandfp10.png?v=1625895809');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 8, 'https://digitalcontent.api.tesco.com/v2/media/marketplace/662a9b12-8719-4ed1-9de2-34210b602dff/GnCEr1_jgavSXMGdr1ZBtD3HQ_1887756394.jpeg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=8 AND sku_code='KBD001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=8 AND sku_code='KBD001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=8 AND image_url='https://digitalcontent.api.tesco.com/v2/media/marketplace/662a9b12-8719-4ed1-9de2-34210b602dff/GnCEr1_jgavSXMGdr1ZBtD3HQ_1887756394.jpeg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 9, 'https://www.saintmaxmusic.fr/app/uploads/2022/02/produit-casio-ct-s300.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=9 AND sku_code='KBD002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=9 AND sku_code='KBD002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=9 AND image_url='https://www.saintmaxmusic.fr/app/uploads/2022/02/produit-casio-ct-s300.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 10, 'https://static.bax-shop.es/image/product/1052248/4027990/f07ad2cc/1672738536TD-02K%20Kids.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=10 AND sku_code='DRM001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=10 AND sku_code='DRM001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=10 AND image_url='https://static.bax-shop.es/image/product/1052248/4027990/f07ad2cc/1672738536TD-02K%20Kids.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 11, 'https://static.bax-shop.es/image/product/194935/3131016/3db96e41/1633585798RS585CC31_01.jpg?key=og', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=11 AND sku_code='DRM002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=11 AND sku_code='DRM002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=11 AND image_url='https://static.bax-shop.es/image/product/194935/3131016/3db96e41/1633585798RS585CC31_01.jpg?key=og');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 12, 'https://rajmusical.com/ekart/images/3068Yamaha-V5SC-Acoustic-Violin-4-4-Size_2.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=12 AND sku_code='VLN001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=12 AND sku_code='VLN001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=12 AND image_url='https://rajmusical.com/ekart/images/3068Yamaha-V5SC-Acoustic-Violin-4-4-Size_2.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 13, 'https://vietmusic.vn/cdn/shop/files/dan-violin-suzuki-ns20-size-full-44-viet-music.jpg?v=1712320284', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=13 AND sku_code='VLN002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=13 AND sku_code='VLN002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=13 AND image_url='https://vietmusic.vn/cdn/shop/files/dan-violin-suzuki-ns20-size-full-44-viet-music.jpg?v=1712320284');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 14, 'https://www.tetonmusic.com/cdn/shop/files/kala-brand-ukulele-soprano-15s-best-uke.jpg?v=1724877657&width=1500', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=14 AND sku_code='UKL001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=14 AND sku_code='UKL001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=14 AND image_url='https://www.tetonmusic.com/cdn/shop/files/kala-brand-ukulele-soprano-15s-best-uke.jpg?v=1724877657&width=1500');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 15, 'https://marvel-b1-cdn.bc0a.com/f00000000105274/www.westmusic.com/media/catalog/product/3/0/306207_Main.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=15 AND sku_code='UKL002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=15 AND sku_code='UKL002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=15 AND image_url='https://marvel-b1-cdn.bc0a.com/f00000000105274/www.westmusic.com/media/catalog/product/3/0/306207_Main.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 16, 'https://vietmusic.vn/cdn/shop/files/sao-recorder-soprano-yamaha-yrs-24b-sao-hoc-sinh-viet-music-4.jpg?v=1725685810&width=1946', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=16 AND sku_code='WND001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=16 AND sku_code='WND001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=16 AND image_url='https://vietmusic.vn/cdn/shop/files/sao-recorder-soprano-yamaha-yrs-24b-sao-hoc-sinh-viet-music-4.jpg?v=1725685810&width=1946');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 17, 'https://bizweb.dktcdn.net/thumb/1024x1024/100/333/188/products/c6287fef783282eec4f2deb750087db1.jpg?v=1601607549017', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=17 AND sku_code='WND002')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=17 AND sku_code='WND002')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=17 AND image_url='https://bizweb.dktcdn.net/thumb/1024x1024/100/333/188/products/c6287fef783282eec4f2deb750087db1.jpg?v=1601607549017');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 18, 'https://danhuongs.com/libraries/libraryxhome-678/images/dantranh/DT469/z2575060330666_d38e4e6f69fc074960753f9b5fa58b01.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=18 AND sku_code='TRD001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=18 AND sku_code='TRD001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=18 AND image_url='https://danhuongs.com/libraries/libraryxhome-678/images/dantranh/DT469/z2575060330666_d38e4e6f69fc074960753f9b5fa58b01.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 19, 'https://cdn.long-mcquade.com/files/1545/1_EJ16_main_hi-res.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=19 AND sku_code='ACC001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=19 AND sku_code='ACC001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=19 AND image_url='https://cdn.long-mcquade.com/files/1545/1_EJ16_main_hi-res.jpg');
 
 INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT 20, 'https://makeshop-multi-images.akamaized.net/1484music/itemimages/000000094299_TM3fLiB.jpg', 1
-WHERE EXISTS (SELECT 1 FROM products WHERE id=20 AND sku_code='AUD001')
+    WHERE EXISTS (SELECT 1 FROM products WHERE id=20 AND sku_code='AUD001')
   AND NOT EXISTS (SELECT 1 FROM product_images WHERE product_id=20 AND image_url='https://makeshop-multi-images.akamaized.net/1484music/itemimages/000000094299_TM3fLiB.jpg');
 
 COMMIT;
@@ -1915,124 +1915,124 @@ CREATE TEMPORARY TABLE tmp_ms28_seed (
  description TEXT, photo VARCHAR(500), audio VARCHAR(500), featured BOOLEAN
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO tmp_ms28_seed VALUES
-('PNO-EXT-021','piano-yamaha-p225','Piano Điện Yamaha P-225','Yamaha','piano','MusicStore - Piano giảm 10%',16900000,8,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Piano điện di động với phím búa GHC nhỏ gọn, phù hợp luyện piano và bố trí góc học tại nhà. 88 phím GHC; tiếng piano CFX.','https://promusig.ch/shop/artikel/images/YAMAHA-P-225-B.jpg','/audio/piano.wav',1),
-('PNO-EXT-022','piano-casio-pxs1100','Piano Điện Casio PX-S1100','Casio','piano','MusicStore - Piano giảm 10%',16500000,8,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Piano điện thân mỏng, hướng đến người cần tiết kiệm không gian và luyện hai tay. 88 phím; Smart Scaled Hammer Action.','https://r2.gear4music.com/media/102/1026002/1200/preview.jpg','/audio/piano.wav',0),
-('PNO-EXT-023','piano-roland-fp30x','Piano Điện Roland FP-30X','Roland','piano','MusicStore - Piano giảm 10%',19900000,7,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Piano điện cho học tập dài hạn, luyện lực tay và sắc thái với bàn phím PHA-4 Standard. 88 phím PHA-4 Standard; SuperNATURAL.','https://static.wixstatic.com/media/98f409_5080dbf98b7d4129b504b0fb1dc9945c~mv2.png/v1/fill/w_980%2Ch_979%2Cal_c%2Cq_90%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/98f409_5080dbf98b7d4129b504b0fb1dc9945c~mv2.png','/audio/piano.wav',0),
-('PNO-EXT-024','piano-yamaha-ydp145','Piano Điện Yamaha YDP-145','Yamaha','piano','MusicStore - Piano giảm 10%',24900000,5,'Nâu','Gỗ, nhựa, kim loại',NULL,'Mọi trình độ','Piano điện dáng tủ thích hợp đặt cố định trong gia đình, học piano với cụm ba pedal. 88 phím GHS; 3 pedal; dáng tủ ARIUS.','https://jp.yamaha.com/files/YDP-145R_BC108_a_0001_f2b1eaa1eaeb06a2c93205dac47c1ba3.jpg?imhei=2000&impolicy=resize&imwid=2000','/audio/piano.wav',0),
-('GTR-EXT-025','guitar-yamaha-fg800','Guitar Acoustic Yamaha FG800','Yamaha','guitar','MusicStore - Guitar giảm 5%',6500000,15,'Gỗ tự nhiên','Gỗ spruce, nato/okume',NULL,'Trung cấp','Guitar acoustic dáng thùng western, thích hợp đệm hát và luyện gảy dây với mặt đàn spruce nguyên tấm. 6 dây thép; mặt spruce nguyên tấm.','https://yamahamusicstore.in/product-other-images/enlarge-image/VCD4730_1.webp?v=1774838553','/audio/guitar.wav',1),
-('GTR-EXT-026','guitar-yamaha-c40','Guitar Classic Yamaha C40','Yamaha','guitar','MusicStore - Guitar giảm 5%',3100000,20,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Guitar classic hướng đến học viên luyện ngón, đọc nốt và hợp âm với dây nylon. 6 dây nylon; guitar classic.','https://f.fcdn.app/imgs/7cb58e/www.palaciodelamusica.com.uy/pmusuy/67b2/original/catalogo/C40-C40_2/2000-2000/guitarra-clasica-yamaha-c40-natural-guitarra-clasica-yamaha-c40-natural.jpg','/audio/guitar.wav',0),
-('GTR-EXT-027','guitar-yamaha-pacifica112v','Guitar Điện Yamaha Pacifica 112V','Yamaha','guitar','MusicStore - Guitar giảm 5%',8990000,12,'Đen','Gỗ alder, maple',NULL,'Trung cấp','Guitar điện cấu hình HSS để khám phá tiếng clean, riff và overdrive với ampli tương thích. 6 dây; pickup HSS.','https://www.euphonycart.com/static-file/uploads/2017/02/YAMAHA-PACIFICA-112V-BLACK.jpg','/audio/electric.wav',0),
-('GTR-EXT-028','guitar-ibanez-rg421','Guitar Điện Ibanez RG421','Ibanez','guitar','MusicStore - Guitar giảm 5%',9990000,10,'Nâu','Gỗ',NULL,'Trung cấp','Guitar điện thân hai khuyết, phù hợp luyện riff, lead và các bài cần chuyển nốt ở vùng phím cao. 6 dây; 2 humbucker; ngựa cố định.','https://www.russomusic.com/cdn/shop/files/RG421MOL-ibanez-rg421-standard-electric-guitar-mahogany-oil-3_1400x.png?v=1776441067','/audio/electric.wav',0),
-('DRM-EXT-029','trong-yamaha-dtx402k','Trống Điện Yamaha DTX402K','Yamaha','trong','MusicStore - Bộ gõ mới giảm 7%',13900000,7,'Đen','Nhựa, cao su, kim loại',NULL,'Mới bắt đầu','Bộ trống điện để luyện phối hợp tay chân và tiết tấu trong không gian kiểm soát âm lượng. Bộ trống điện; pad cao su; module DTX.','https://www.yamaha.com/en/about/experience/innovation-road/collection/detail/4014/image/4014.jpg','/audio/drum.wav',1),
-('DRM-EXT-030','trong-tama-imperialstar','Bộ Trống Cơ Tama Imperialstar IP52H6W','Tama','trong','MusicStore - Bộ gõ mới giảm 7%',21900000,5,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bộ trống cơ cho phòng tập và ban nhạc, gồm cấu hình năm trống theo dòng Imperialstar. Bộ trống acoustic 5 trống.','https://static.bax-shop.es/image/product/1067407/4094939/703440e5/1675694830IP52H6W_HBK_M.jpg?key=og','/audio/drum.wav',0),
-('DRM-EXT-031','trong-meinl-hcaj1nt','Trống Cajon Meinl HCAJ1NT','Meinl','trong','MusicStore - Bộ gõ mới giảm 7%',2890000,15,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Cajon dạng hộp gỗ dành cho đệm acoustic và học nhịp, tạo tiếng bass và tiếng vỗ ở các vùng mặt gõ. Cajon gỗ; gõ bằng tay.','https://andreassonmusik.se/content/images/thumbs/0004138_meinl-hcaj1nt_550.jpeg','/audio/cajon.wav',0),
-('DRM-EXT-032','trong-roland-spdsx','Trống Điện Pad Roland SPD-SX','Roland','trong','MusicStore - Bộ gõ mới giảm 7%',19900000,5,'Đen','Nhựa, cao su, kim loại',NULL,'Trung cấp','Pad điện tử để kích hoạt mẫu âm thanh và bổ sung tiết tấu cho bộ trống hoặc sân khấu. Sampling pad; 9 vùng gõ.','https://r2.gear4music.com/media/10/102100/1200/preview.jpg','/audio/drum.wav',0),
-('AUD-EXT-033','audio-boss-katana50gen3','Ampli Guitar Boss Katana-50 Gen 3','Boss','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',8990000,10,'Đen','Kim loại, gỗ',NULL,'Trung cấp','Ampli guitar điện nhiều kiểu tiếng, phù hợp luyện tập và thử hiệu ứng trong dàn guitar. 50 W; loa 12 inch; ampli combo.','https://jeugia.itembox.design/product/376/000000037663/000000037663-01-l.jpg?t=20250304172955','/audio/amplifier.wav',1),
-('AUD-EXT-034','audio-fender-mustanglt25','Ampli Guitar Fender Mustang LT25','Fender','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',4900000,12,'Đen','Gỗ, kim loại',NULL,'Mới bắt đầu','Ampli modeling cho người mới thử nhiều preset và hiệu ứng khi luyện guitar điện. 25 W; loa 8 inch; modeling.','https://cdn.webshopapp.com/shops/230252/files/374199921/image.jpg','/audio/amplifier.wav',0),
-('AUD-EXT-035','audio-marshall-mg15g','Ampli Guitar Marshall MG15G','Marshall','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',3650000,14,'Đen','Gỗ, kim loại',NULL,'Mới bắt đầu','Ampli combo luyện guitar tại nhà, cho phép chọn tiếng sạch hoặc tiếng overdrive. 15 W; loa 8 inch; clean/overdrive.','https://www.sweelee.com.my/cdn/shop/files/products_2FM31-MG15G_2FM31-MG15G_1702450722790.jpg?v=1712293585&width=2048','/audio/amplifier.wav',0),
-('KBD-EXT-036','keyboard-yamaha-psre473','Keyboard Organ Yamaha PSR-E473','Yamaha','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',9900000,12,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Keyboard arranger cho người học đệm hát, phối hợp hợp âm tay trái và giai điệu tay phải. 61 phím; âm sắc và điệu đệm.','https://www.recordcase.de/media/e4/39/77/1700635519/yamaha-psr-e473-front-top.jpg','/audio/keyboard.wav',0),
-('KBD-EXT-037','keyboard-casio-ctx700','Keyboard Organ Casio CT-X700','Casio','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',5200000,18,'Đen','Nhựa',NULL,'Mới bắt đầu','Keyboard học tập với nguồn âm AiX, hỗ trợ chọn tiếng và luyện các bài đệm cơ bản. 61 phím cảm ứng lực; nguồn âm AiX.','https://giggear.2dimg.com/1/1547730872_2433.jpg','/audio/keyboard.wav',1),
-('KBD-EXT-038','keyboard-roland-gokeys3','Keyboard Organ Roland GO:KEYS 3','Roland','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',10900000,10,'Xanh','Nhựa, kim loại',NULL,'Mọi trình độ','Keyboard di động cho người thích khám phá âm sắc, hợp âm và ý tưởng sáng tác ngắn. 61 phím; keyboard sáng tạo.','https://cdn.shopify.com/s/files/1/0753/7573/9192/files/8e623c9f-3a76-567d-ab01-80583db32a58.jpg?v=1749224866','/audio/keyboard.wav',0),
-('UKL-EXT-039','ukulele-kala-kat','Ukulele Tenor Kala KA-T','Kala','ukulele','MusicStore - Ukulele giảm 20%',3290000,16,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Trung cấp','Ukulele tenor có không gian tay bấm rộng hơn soprano, phù hợp gảy nốt và đệm hát. Tenor; 4 dây; mahogany.','https://media.guitarcenter.com/is/image/MMGS7/M05835000000000-02-600x600.jpg','/audio/ukulele.wav',0),
-('UKL-EXT-040','ukulele-cordoba-15cm','Ukulele Concert Cordoba 15CM','Cordoba','ukulele','MusicStore - Ukulele giảm 20%',2690000,18,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Mới bắt đầu','Ukulele concert phù hợp học hợp âm, quạt chả và luyện giai điệu trong không gian nhỏ. Concert; 4 dây; mahogany.','https://static.bax-shop.es/image/product/805629/2991005/36b3ace6/162651666715CM_1.jpg?key=og','/audio/ukulele.wav',0),
-('VLN-EXT-041','violin-yamaha-v3ska','Violin Yamaha V3SKA 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',7990000,10,'Nâu','Gỗ',NULL,'Mới bắt đầu','Violin cỡ đầy đủ dành cho học viên phù hợp chiều dài tay, luyện cao độ và kỹ thuật vĩ. Violin acoustic 4/4; 4 dây.','https://tongkhonhaccu.com/Data/ResizeImage/Data/upload/images/Product/Violin/V3SKA/violin_yamaha_v3sk_1_x0x0x4.jpg','/audio/violin.wav',1),
-('VLN-EXT-042','violin-stentor-studentii','Violin Stentor Student II 4/4','Stentor','violin','MusicStore - Violin giảm 12%',4890000,12,'Nâu','Gỗ spruce, maple',NULL,'Mới bắt đầu','Violin acoustic dòng Student II hướng đến học viên bắt đầu kéo vĩ và đọc nốt. Violin học tập 4/4; 4 dây.','https://www.piccolomusica.com/2720-thickbox_default/violin-stentor-student-ii.jpg','/audio/violin.wav',0),
-('WND-EXT-043','nhac-cu-hoi-yamaha-yfl222','Sáo Flute Yamaha YFL-222','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',16900000,6,'Bạc','Kim loại mạ bạc',NULL,'Mới bắt đầu','Sáo ngang flute học tập với phím kín, phù hợp luyện hơi, khẩu hình và đọc nhạc. Flute giọng C; phím kín.','https://down-tw.img.susercontent.com/file/tw-11134207-81ztc-meoe8ayut43r94','/audio/flute.wav',0),
-('WND-EXT-044','nhac-cu-hoi-yamaha-yas280','Kèn Saxophone Alto Yamaha YAS-280','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',31900000,5,'Vàng','Kim loại',NULL,'Mới bắt đầu','Kèn alto saxophone hướng đến học viên luyện hơi, khẩu hình và chuyển nốt với hệ phím cơ học. Saxophone alto giọng Eb.','https://www.musicalesdoris.com/cdn/shop/files/a6e77c0db6c3facf414c874393801e63-sax-alto-yamaha-con-llave-de-fa-y-fa-frontal-yas-280_1280x.jpg?v=1743620799','/audio/saxophone.wav',0),
-('WND-EXT-045','nhac-cu-hoi-hohner-special20','Kèn Harmonica Hohner Special 20 C','Hohner','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',1150000,24,'Bạc','Kim loại, nhựa','Đức','Mọi trình độ','Harmonica diatonic giọng C thích hợp luyện từng nốt, giai điệu folk và kỹ thuật blues nhập môn. Diatonic 10 lỗ; giọng C.','https://rockinronsmusic.com/cdn/shop/files/sp20box_580x%402x.jpg?v=1709402436','/audio/harmonica.wav',1),
-('AUD-EXT-046','audio-shure-sm58','Microphone Shure SM58','Shure','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',2890000,18,'Đen','Kim loại',NULL,'Mọi trình độ','Micro có hướng thu cardioid dành cho giọng hát, phù hợp sân khấu và luyện hát với mixer tương thích. Micro dynamic; cardioid.','https://www.beatboxentertainment.com/cdn/shop/products/sm58_front.jpg?v=1673798437&width=2048','/audio/audio-reference.wav',0),
-('AUD-EXT-047','audio-audio-technica-athm50x','Tai nghe Audio-Technica ATH-M50x','Audio-Technica','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',3990000,15,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Tai nghe chụp tai phục vụ kiểm âm, tập nhạc và theo dõi bản thu trong phòng thu nhỏ. Tai nghe kiểm âm closed-back có dây.','https://cdn.thewirelessturntable.com/cdn/10882/2025/10/31/main-AudioTechnica-ATHM50x-Professional-Studio-Monitor-Headphones-BlackBlack-1919484-60.jpg','/audio/audio-reference.wav',0),
-('AUD-EXT-048','audio-focusrite-scarlett2i2gen4','Audio Interface Focusrite Scarlett 2i2 Gen 4','Focusrite','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5490000,10,'Đỏ','Kim loại',NULL,'Trung cấp','Giao diện âm thanh USB dành cho thu giọng hát và nhạc cụ tại nhà, hỗ trợ theo dõi tín hiệu thu. USB audio interface; 2 đầu vào; 48 V.','https://pop-music.ru/upload/iblock/a3e/9uaqty0hy25e2sa1a8fiwzz1jj0bci3a.jpg','/audio/audio-reference.wav',0);
+                              ('PNO-EXT-021','piano-yamaha-p225','Piano Điện Yamaha P-225','Yamaha','piano','MusicStore - Piano giảm 10%',16900000,8,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Piano điện di động với phím búa GHC nhỏ gọn, phù hợp luyện piano và bố trí góc học tại nhà. 88 phím GHC; tiếng piano CFX.','https://promusig.ch/shop/artikel/images/YAMAHA-P-225-B.jpg','/audio/piano.wav',1),
+                              ('PNO-EXT-022','piano-casio-pxs1100','Piano Điện Casio PX-S1100','Casio','piano','MusicStore - Piano giảm 10%',16500000,8,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Piano điện thân mỏng, hướng đến người cần tiết kiệm không gian và luyện hai tay. 88 phím; Smart Scaled Hammer Action.','https://r2.gear4music.com/media/102/1026002/1200/preview.jpg','/audio/piano.wav',0),
+                              ('PNO-EXT-023','piano-roland-fp30x','Piano Điện Roland FP-30X','Roland','piano','MusicStore - Piano giảm 10%',19900000,7,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Piano điện cho học tập dài hạn, luyện lực tay và sắc thái với bàn phím PHA-4 Standard. 88 phím PHA-4 Standard; SuperNATURAL.','https://static.wixstatic.com/media/98f409_5080dbf98b7d4129b504b0fb1dc9945c~mv2.png/v1/fill/w_980%2Ch_979%2Cal_c%2Cq_90%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/98f409_5080dbf98b7d4129b504b0fb1dc9945c~mv2.png','/audio/piano.wav',0),
+                              ('PNO-EXT-024','piano-yamaha-ydp145','Piano Điện Yamaha YDP-145','Yamaha','piano','MusicStore - Piano giảm 10%',24900000,5,'Nâu','Gỗ, nhựa, kim loại',NULL,'Mọi trình độ','Piano điện dáng tủ thích hợp đặt cố định trong gia đình, học piano với cụm ba pedal. 88 phím GHS; 3 pedal; dáng tủ ARIUS.','https://jp.yamaha.com/files/YDP-145R_BC108_a_0001_f2b1eaa1eaeb06a2c93205dac47c1ba3.jpg?imhei=2000&impolicy=resize&imwid=2000','/audio/piano.wav',0),
+                              ('GTR-EXT-025','guitar-yamaha-fg800','Guitar Acoustic Yamaha FG800','Yamaha','guitar','MusicStore - Guitar giảm 5%',6500000,15,'Gỗ tự nhiên','Gỗ spruce, nato/okume',NULL,'Trung cấp','Guitar acoustic dáng thùng western, thích hợp đệm hát và luyện gảy dây với mặt đàn spruce nguyên tấm. 6 dây thép; mặt spruce nguyên tấm.','https://yamahamusicstore.in/product-other-images/enlarge-image/VCD4730_1.webp?v=1774838553','/audio/guitar.wav',1),
+                              ('GTR-EXT-026','guitar-yamaha-c40','Guitar Classic Yamaha C40','Yamaha','guitar','MusicStore - Guitar giảm 5%',3100000,20,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Guitar classic hướng đến học viên luyện ngón, đọc nốt và hợp âm với dây nylon. 6 dây nylon; guitar classic.','https://f.fcdn.app/imgs/7cb58e/www.palaciodelamusica.com.uy/pmusuy/67b2/original/catalogo/C40-C40_2/2000-2000/guitarra-clasica-yamaha-c40-natural-guitarra-clasica-yamaha-c40-natural.jpg','/audio/guitar.wav',0),
+                              ('GTR-EXT-027','guitar-yamaha-pacifica112v','Guitar Điện Yamaha Pacifica 112V','Yamaha','guitar','MusicStore - Guitar giảm 5%',8990000,12,'Đen','Gỗ alder, maple',NULL,'Trung cấp','Guitar điện cấu hình HSS để khám phá tiếng clean, riff và overdrive với ampli tương thích. 6 dây; pickup HSS.','https://www.euphonycart.com/static-file/uploads/2017/02/YAMAHA-PACIFICA-112V-BLACK.jpg','/audio/electric.wav',0),
+                              ('GTR-EXT-028','guitar-ibanez-rg421','Guitar Điện Ibanez RG421','Ibanez','guitar','MusicStore - Guitar giảm 5%',9990000,10,'Nâu','Gỗ',NULL,'Trung cấp','Guitar điện thân hai khuyết, phù hợp luyện riff, lead và các bài cần chuyển nốt ở vùng phím cao. 6 dây; 2 humbucker; ngựa cố định.','https://www.russomusic.com/cdn/shop/files/RG421MOL-ibanez-rg421-standard-electric-guitar-mahogany-oil-3_1400x.png?v=1776441067','/audio/electric.wav',0),
+                              ('DRM-EXT-029','trong-yamaha-dtx402k','Trống Điện Yamaha DTX402K','Yamaha','trong','MusicStore - Bộ gõ mới giảm 7%',13900000,7,'Đen','Nhựa, cao su, kim loại',NULL,'Mới bắt đầu','Bộ trống điện để luyện phối hợp tay chân và tiết tấu trong không gian kiểm soát âm lượng. Bộ trống điện; pad cao su; module DTX.','https://www.yamaha.com/en/about/experience/innovation-road/collection/detail/4014/image/4014.jpg','/audio/drum.wav',1),
+                              ('DRM-EXT-030','trong-tama-imperialstar','Bộ Trống Cơ Tama Imperialstar IP52H6W','Tama','trong','MusicStore - Bộ gõ mới giảm 7%',21900000,5,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bộ trống cơ cho phòng tập và ban nhạc, gồm cấu hình năm trống theo dòng Imperialstar. Bộ trống acoustic 5 trống.','https://static.bax-shop.es/image/product/1067407/4094939/703440e5/1675694830IP52H6W_HBK_M.jpg?key=og','/audio/drum.wav',0),
+                              ('DRM-EXT-031','trong-meinl-hcaj1nt','Trống Cajon Meinl HCAJ1NT','Meinl','trong','MusicStore - Bộ gõ mới giảm 7%',2890000,15,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Cajon dạng hộp gỗ dành cho đệm acoustic và học nhịp, tạo tiếng bass và tiếng vỗ ở các vùng mặt gõ. Cajon gỗ; gõ bằng tay.','https://andreassonmusik.se/content/images/thumbs/0004138_meinl-hcaj1nt_550.jpeg','/audio/cajon.wav',0),
+                              ('DRM-EXT-032','trong-roland-spdsx','Trống Điện Pad Roland SPD-SX','Roland','trong','MusicStore - Bộ gõ mới giảm 7%',19900000,5,'Đen','Nhựa, cao su, kim loại',NULL,'Trung cấp','Pad điện tử để kích hoạt mẫu âm thanh và bổ sung tiết tấu cho bộ trống hoặc sân khấu. Sampling pad; 9 vùng gõ.','https://r2.gear4music.com/media/10/102100/1200/preview.jpg','/audio/drum.wav',0),
+                              ('AUD-EXT-033','audio-boss-katana50gen3','Ampli Guitar Boss Katana-50 Gen 3','Boss','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',8990000,10,'Đen','Kim loại, gỗ',NULL,'Trung cấp','Ampli guitar điện nhiều kiểu tiếng, phù hợp luyện tập và thử hiệu ứng trong dàn guitar. 50 W; loa 12 inch; ampli combo.','https://jeugia.itembox.design/product/376/000000037663/000000037663-01-l.jpg?t=20250304172955','/audio/amplifier.wav',1),
+                              ('AUD-EXT-034','audio-fender-mustanglt25','Ampli Guitar Fender Mustang LT25','Fender','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',4900000,12,'Đen','Gỗ, kim loại',NULL,'Mới bắt đầu','Ampli modeling cho người mới thử nhiều preset và hiệu ứng khi luyện guitar điện. 25 W; loa 8 inch; modeling.','https://cdn.webshopapp.com/shops/230252/files/374199921/image.jpg','/audio/amplifier.wav',0),
+                              ('AUD-EXT-035','audio-marshall-mg15g','Ampli Guitar Marshall MG15G','Marshall','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',3650000,14,'Đen','Gỗ, kim loại',NULL,'Mới bắt đầu','Ampli combo luyện guitar tại nhà, cho phép chọn tiếng sạch hoặc tiếng overdrive. 15 W; loa 8 inch; clean/overdrive.','https://www.sweelee.com.my/cdn/shop/files/products_2FM31-MG15G_2FM31-MG15G_1702450722790.jpg?v=1712293585&width=2048','/audio/amplifier.wav',0),
+                              ('KBD-EXT-036','keyboard-yamaha-psre473','Keyboard Organ Yamaha PSR-E473','Yamaha','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',9900000,12,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Keyboard arranger cho người học đệm hát, phối hợp hợp âm tay trái và giai điệu tay phải. 61 phím; âm sắc và điệu đệm.','https://www.recordcase.de/media/e4/39/77/1700635519/yamaha-psr-e473-front-top.jpg','/audio/keyboard.wav',0),
+                              ('KBD-EXT-037','keyboard-casio-ctx700','Keyboard Organ Casio CT-X700','Casio','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',5200000,18,'Đen','Nhựa',NULL,'Mới bắt đầu','Keyboard học tập với nguồn âm AiX, hỗ trợ chọn tiếng và luyện các bài đệm cơ bản. 61 phím cảm ứng lực; nguồn âm AiX.','https://giggear.2dimg.com/1/1547730872_2433.jpg','/audio/keyboard.wav',1),
+                              ('KBD-EXT-038','keyboard-roland-gokeys3','Keyboard Organ Roland GO:KEYS 3','Roland','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',10900000,10,'Xanh','Nhựa, kim loại',NULL,'Mọi trình độ','Keyboard di động cho người thích khám phá âm sắc, hợp âm và ý tưởng sáng tác ngắn. 61 phím; keyboard sáng tạo.','https://cdn.shopify.com/s/files/1/0753/7573/9192/files/8e623c9f-3a76-567d-ab01-80583db32a58.jpg?v=1749224866','/audio/keyboard.wav',0),
+                              ('UKL-EXT-039','ukulele-kala-kat','Ukulele Tenor Kala KA-T','Kala','ukulele','MusicStore - Ukulele giảm 20%',3290000,16,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Trung cấp','Ukulele tenor có không gian tay bấm rộng hơn soprano, phù hợp gảy nốt và đệm hát. Tenor; 4 dây; mahogany.','https://media.guitarcenter.com/is/image/MMGS7/M05835000000000-02-600x600.jpg','/audio/ukulele.wav',0),
+                              ('UKL-EXT-040','ukulele-cordoba-15cm','Ukulele Concert Cordoba 15CM','Cordoba','ukulele','MusicStore - Ukulele giảm 20%',2690000,18,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Mới bắt đầu','Ukulele concert phù hợp học hợp âm, quạt chả và luyện giai điệu trong không gian nhỏ. Concert; 4 dây; mahogany.','https://static.bax-shop.es/image/product/805629/2991005/36b3ace6/162651666715CM_1.jpg?key=og','/audio/ukulele.wav',0),
+                              ('VLN-EXT-041','violin-yamaha-v3ska','Violin Yamaha V3SKA 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',7990000,10,'Nâu','Gỗ',NULL,'Mới bắt đầu','Violin cỡ đầy đủ dành cho học viên phù hợp chiều dài tay, luyện cao độ và kỹ thuật vĩ. Violin acoustic 4/4; 4 dây.','https://tongkhonhaccu.com/Data/ResizeImage/Data/upload/images/Product/Violin/V3SKA/violin_yamaha_v3sk_1_x0x0x4.jpg','/audio/violin.wav',1),
+                              ('VLN-EXT-042','violin-stentor-studentii','Violin Stentor Student II 4/4','Stentor','violin','MusicStore - Violin giảm 12%',4890000,12,'Nâu','Gỗ spruce, maple',NULL,'Mới bắt đầu','Violin acoustic dòng Student II hướng đến học viên bắt đầu kéo vĩ và đọc nốt. Violin học tập 4/4; 4 dây.','https://www.piccolomusica.com/2720-thickbox_default/violin-stentor-student-ii.jpg','/audio/violin.wav',0),
+                              ('WND-EXT-043','nhac-cu-hoi-yamaha-yfl222','Sáo Flute Yamaha YFL-222','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',16900000,6,'Bạc','Kim loại mạ bạc',NULL,'Mới bắt đầu','Sáo ngang flute học tập với phím kín, phù hợp luyện hơi, khẩu hình và đọc nhạc. Flute giọng C; phím kín.','https://down-tw.img.susercontent.com/file/tw-11134207-81ztc-meoe8ayut43r94','/audio/flute.wav',0),
+                              ('WND-EXT-044','nhac-cu-hoi-yamaha-yas280','Kèn Saxophone Alto Yamaha YAS-280','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',31900000,5,'Vàng','Kim loại',NULL,'Mới bắt đầu','Kèn alto saxophone hướng đến học viên luyện hơi, khẩu hình và chuyển nốt với hệ phím cơ học. Saxophone alto giọng Eb.','https://www.musicalesdoris.com/cdn/shop/files/a6e77c0db6c3facf414c874393801e63-sax-alto-yamaha-con-llave-de-fa-y-fa-frontal-yas-280_1280x.jpg?v=1743620799','/audio/saxophone.wav',0),
+                              ('WND-EXT-045','nhac-cu-hoi-hohner-special20','Kèn Harmonica Hohner Special 20 C','Hohner','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',1150000,24,'Bạc','Kim loại, nhựa','Đức','Mọi trình độ','Harmonica diatonic giọng C thích hợp luyện từng nốt, giai điệu folk và kỹ thuật blues nhập môn. Diatonic 10 lỗ; giọng C.','https://rockinronsmusic.com/cdn/shop/files/sp20box_580x%402x.jpg?v=1709402436','/audio/harmonica.wav',1),
+                              ('AUD-EXT-046','audio-shure-sm58','Microphone Shure SM58','Shure','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',2890000,18,'Đen','Kim loại',NULL,'Mọi trình độ','Micro có hướng thu cardioid dành cho giọng hát, phù hợp sân khấu và luyện hát với mixer tương thích. Micro dynamic; cardioid.','https://www.beatboxentertainment.com/cdn/shop/products/sm58_front.jpg?v=1673798437&width=2048','/audio/audio-reference.wav',0),
+                              ('AUD-EXT-047','audio-audio-technica-athm50x','Tai nghe Audio-Technica ATH-M50x','Audio-Technica','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',3990000,15,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Tai nghe chụp tai phục vụ kiểm âm, tập nhạc và theo dõi bản thu trong phòng thu nhỏ. Tai nghe kiểm âm closed-back có dây.','https://cdn.thewirelessturntable.com/cdn/10882/2025/10/31/main-AudioTechnica-ATHM50x-Professional-Studio-Monitor-Headphones-BlackBlack-1919484-60.jpg','/audio/audio-reference.wav',0),
+                              ('AUD-EXT-048','audio-focusrite-scarlett2i2gen4','Audio Interface Focusrite Scarlett 2i2 Gen 4','Focusrite','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5490000,10,'Đỏ','Kim loại',NULL,'Trung cấp','Giao diện âm thanh USB dành cho thu giọng hát và nhạc cụ tại nhà, hỗ trợ theo dõi tín hiệu thu. USB audio interface; 2 đầu vào; 48 V.','https://pop-music.ru/upload/iblock/a3e/9uaqty0hy25e2sa1a8fiwzz1jj0bci3a.jpg','/audio/audio-reference.wav',0);
 CREATE TEMPORARY TABLE tmp_ms28_attr (
  sku VARCHAR(60) NOT NULL, attr_name VARCHAR(100) NOT NULL, attr_value VARCHAR(250) NOT NULL,
  PRIMARY KEY(sku,attr_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO tmp_ms28_attr VALUES
-('PNO-EXT-021','Số phím','88'),
-('PNO-EXT-021','Bàn phím','GHC'),
-('PNO-EXT-021','Nguồn âm','Yamaha CFX'),
-('PNO-EXT-022','Số phím','88'),
-('PNO-EXT-022','Bàn phím','Smart Scaled Hammer Action'),
-('PNO-EXT-022','Nguồn âm','AiR'),
-('PNO-EXT-023','Số phím','88'),
-('PNO-EXT-023','Bàn phím','PHA-4 Standard'),
-('PNO-EXT-023','Nguồn âm','SuperNATURAL Piano'),
-('PNO-EXT-024','Số phím','88'),
-('PNO-EXT-024','Bàn phím','GHS'),
-('PNO-EXT-024','Số pedal','3'),
-('GTR-EXT-025','Số dây','6'),
-('GTR-EXT-025','Mặt đàn','Spruce nguyên tấm'),
-('GTR-EXT-025','Loại dây','Dây thép'),
-('GTR-EXT-026','Số dây','6'),
-('GTR-EXT-026','Loại dây','Nylon'),
-('GTR-EXT-026','Kiểu đàn','Classic'),
-('GTR-EXT-027','Số dây','6'),
-('GTR-EXT-027','Pickup','HSS'),
-('GTR-EXT-027','Số phím đàn','22'),
-('GTR-EXT-028','Số dây','6'),
-('GTR-EXT-028','Pickup','HH'),
-('GTR-EXT-028','Số phím đàn','24'),
-('GTR-EXT-028','Ngựa đàn','Cố định'),
-('DRM-EXT-029','Loại trống','Trống điện'),
-('DRM-EXT-029','Mặt gõ','Pad cao su'),
-('DRM-EXT-029','Module','DTX402'),
-('DRM-EXT-030','Loại trống','Acoustic'),
-('DRM-EXT-030','Số trống','5'),
-('DRM-EXT-030','Model','IP52H6W'),
-('DRM-EXT-031','Loại trống','Cajon'),
-('DRM-EXT-031','Cách chơi','Gõ tay'),
-('DRM-EXT-031','Mặt gõ','Gỗ'),
-('DRM-EXT-032','Loại trống','Sampling pad'),
-('DRM-EXT-032','Số vùng gõ','9'),
-('DRM-EXT-032','Model','SPD-SX'),
-('AUD-EXT-033','Công suất','50 W'),
-('AUD-EXT-033','Kích thước loa','12 inch'),
-('AUD-EXT-033','Loại ampli','Combo'),
-('AUD-EXT-034','Công suất','25 W'),
-('AUD-EXT-034','Kích thước loa','8 inch'),
-('AUD-EXT-034','Loại ampli','Modeling combo'),
-('AUD-EXT-035','Công suất','15 W'),
-('AUD-EXT-035','Kích thước loa','8 inch'),
-('AUD-EXT-035','Kênh','Clean / Overdrive'),
-('KBD-EXT-036','Số phím','61'),
-('KBD-EXT-036','Loại đàn','Arranger'),
-('KBD-EXT-036','Số âm sắc','820'),
-('KBD-EXT-037','Số phím','61'),
-('KBD-EXT-037','Nguồn âm','AiX'),
-('KBD-EXT-037','Số âm sắc','600'),
-('KBD-EXT-038','Số phím','61'),
-('KBD-EXT-038','Loại đàn','Keyboard'),
-('KBD-EXT-038','Màu mẫu','Turquoise'),
-('UKL-EXT-039','Số dây','4'),
-('UKL-EXT-039','Kích thước','Tenor'),
-('UKL-EXT-039','Thân đàn','Mahogany'),
-('UKL-EXT-040','Số dây','4'),
-('UKL-EXT-040','Kích thước','Concert'),
-('UKL-EXT-040','Thân đàn','Mahogany'),
-('VLN-EXT-041','Số dây','4'),
-('VLN-EXT-041','Kích thước','4/4'),
-('VLN-EXT-041','Loại đàn','Acoustic'),
-('VLN-EXT-042','Số dây','4'),
-('VLN-EXT-042','Kích thước','4/4'),
-('VLN-EXT-042','Mặt đàn','Spruce'),
-('WND-EXT-043','Giọng','C'),
-('WND-EXT-043','Hệ phím','Phím kín'),
-('WND-EXT-043','Loại nhạc cụ','Flute'),
-('WND-EXT-044','Giọng','Eb'),
-('WND-EXT-044','Loại nhạc cụ','Saxophone alto'),
-('WND-EXT-044','Màu hoàn thiện','Vàng'),
-('WND-EXT-045','Số lỗ','10'),
-('WND-EXT-045','Giọng','C'),
-('WND-EXT-045','Loại kèn','Diatonic'),
-('AUD-EXT-046','Loại micro','Dynamic'),
-('AUD-EXT-046','Hướng thu','Cardioid'),
-('AUD-EXT-046','Kết nối','XLR'),
-('AUD-EXT-047','Kiểu tai nghe','Closed-back'),
-('AUD-EXT-047','Kết nối','Có dây'),
-('AUD-EXT-047','Mục đích','Kiểm âm'),
-('AUD-EXT-048','Loại thiết bị','USB audio interface'),
-('AUD-EXT-048','Số đầu vào','2'),
-('AUD-EXT-048','Phantom power','48 V');
+                              ('PNO-EXT-021','Số phím','88'),
+                              ('PNO-EXT-021','Bàn phím','GHC'),
+                              ('PNO-EXT-021','Nguồn âm','Yamaha CFX'),
+                              ('PNO-EXT-022','Số phím','88'),
+                              ('PNO-EXT-022','Bàn phím','Smart Scaled Hammer Action'),
+                              ('PNO-EXT-022','Nguồn âm','AiR'),
+                              ('PNO-EXT-023','Số phím','88'),
+                              ('PNO-EXT-023','Bàn phím','PHA-4 Standard'),
+                              ('PNO-EXT-023','Nguồn âm','SuperNATURAL Piano'),
+                              ('PNO-EXT-024','Số phím','88'),
+                              ('PNO-EXT-024','Bàn phím','GHS'),
+                              ('PNO-EXT-024','Số pedal','3'),
+                              ('GTR-EXT-025','Số dây','6'),
+                              ('GTR-EXT-025','Mặt đàn','Spruce nguyên tấm'),
+                              ('GTR-EXT-025','Loại dây','Dây thép'),
+                              ('GTR-EXT-026','Số dây','6'),
+                              ('GTR-EXT-026','Loại dây','Nylon'),
+                              ('GTR-EXT-026','Kiểu đàn','Classic'),
+                              ('GTR-EXT-027','Số dây','6'),
+                              ('GTR-EXT-027','Pickup','HSS'),
+                              ('GTR-EXT-027','Số phím đàn','22'),
+                              ('GTR-EXT-028','Số dây','6'),
+                              ('GTR-EXT-028','Pickup','HH'),
+                              ('GTR-EXT-028','Số phím đàn','24'),
+                              ('GTR-EXT-028','Ngựa đàn','Cố định'),
+                              ('DRM-EXT-029','Loại trống','Trống điện'),
+                              ('DRM-EXT-029','Mặt gõ','Pad cao su'),
+                              ('DRM-EXT-029','Module','DTX402'),
+                              ('DRM-EXT-030','Loại trống','Acoustic'),
+                              ('DRM-EXT-030','Số trống','5'),
+                              ('DRM-EXT-030','Model','IP52H6W'),
+                              ('DRM-EXT-031','Loại trống','Cajon'),
+                              ('DRM-EXT-031','Cách chơi','Gõ tay'),
+                              ('DRM-EXT-031','Mặt gõ','Gỗ'),
+                              ('DRM-EXT-032','Loại trống','Sampling pad'),
+                              ('DRM-EXT-032','Số vùng gõ','9'),
+                              ('DRM-EXT-032','Model','SPD-SX'),
+                              ('AUD-EXT-033','Công suất','50 W'),
+                              ('AUD-EXT-033','Kích thước loa','12 inch'),
+                              ('AUD-EXT-033','Loại ampli','Combo'),
+                              ('AUD-EXT-034','Công suất','25 W'),
+                              ('AUD-EXT-034','Kích thước loa','8 inch'),
+                              ('AUD-EXT-034','Loại ampli','Modeling combo'),
+                              ('AUD-EXT-035','Công suất','15 W'),
+                              ('AUD-EXT-035','Kích thước loa','8 inch'),
+                              ('AUD-EXT-035','Kênh','Clean / Overdrive'),
+                              ('KBD-EXT-036','Số phím','61'),
+                              ('KBD-EXT-036','Loại đàn','Arranger'),
+                              ('KBD-EXT-036','Số âm sắc','820'),
+                              ('KBD-EXT-037','Số phím','61'),
+                              ('KBD-EXT-037','Nguồn âm','AiX'),
+                              ('KBD-EXT-037','Số âm sắc','600'),
+                              ('KBD-EXT-038','Số phím','61'),
+                              ('KBD-EXT-038','Loại đàn','Keyboard'),
+                              ('KBD-EXT-038','Màu mẫu','Turquoise'),
+                              ('UKL-EXT-039','Số dây','4'),
+                              ('UKL-EXT-039','Kích thước','Tenor'),
+                              ('UKL-EXT-039','Thân đàn','Mahogany'),
+                              ('UKL-EXT-040','Số dây','4'),
+                              ('UKL-EXT-040','Kích thước','Concert'),
+                              ('UKL-EXT-040','Thân đàn','Mahogany'),
+                              ('VLN-EXT-041','Số dây','4'),
+                              ('VLN-EXT-041','Kích thước','4/4'),
+                              ('VLN-EXT-041','Loại đàn','Acoustic'),
+                              ('VLN-EXT-042','Số dây','4'),
+                              ('VLN-EXT-042','Kích thước','4/4'),
+                              ('VLN-EXT-042','Mặt đàn','Spruce'),
+                              ('WND-EXT-043','Giọng','C'),
+                              ('WND-EXT-043','Hệ phím','Phím kín'),
+                              ('WND-EXT-043','Loại nhạc cụ','Flute'),
+                              ('WND-EXT-044','Giọng','Eb'),
+                              ('WND-EXT-044','Loại nhạc cụ','Saxophone alto'),
+                              ('WND-EXT-044','Màu hoàn thiện','Vàng'),
+                              ('WND-EXT-045','Số lỗ','10'),
+                              ('WND-EXT-045','Giọng','C'),
+                              ('WND-EXT-045','Loại kèn','Diatonic'),
+                              ('AUD-EXT-046','Loại micro','Dynamic'),
+                              ('AUD-EXT-046','Hướng thu','Cardioid'),
+                              ('AUD-EXT-046','Kết nối','XLR'),
+                              ('AUD-EXT-047','Kiểu tai nghe','Closed-back'),
+                              ('AUD-EXT-047','Kết nối','Có dây'),
+                              ('AUD-EXT-047','Mục đích','Kiểm âm'),
+                              ('AUD-EXT-048','Loại thiết bị','USB audio interface'),
+                              ('AUD-EXT-048','Số đầu vào','2'),
+                              ('AUD-EXT-048','Phantom power','48 V');
 START TRANSACTION;
 INSERT INTO brands(name,country,is_active) SELECT 'Yamaha','Nhật Bản',TRUE WHERE NOT EXISTS (SELECT 1 FROM brands WHERE name='Yamaha');
 INSERT INTO brands(name,country,is_active) SELECT 'Casio','Nhật Bản',TRUE WHERE NOT EXISTS (SELECT 1 FROM brands WHERE name='Casio');
@@ -2056,8 +2056,8 @@ INSERT INTO promotions(name,description,discount_type,discount_value,start_at,en
 -- Chụp danh sách đủ điều kiện trước INSERT, không ghi đè sản phẩm admin đã có.
 CREATE TEMPORARY TABLE tmp_ms28_new ENGINE=InnoDB AS
 SELECT s.* FROM tmp_ms28_seed s
-JOIN categories c ON c.slug=s.category_slug AND c.is_active=TRUE
-JOIN brands b ON b.name=s.brand_name AND b.is_active=TRUE
+                    JOIN categories c ON c.slug=s.category_slug AND c.is_active=TRUE
+                    JOIN brands b ON b.name=s.brand_name AND b.is_active=TRUE
 WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.sku_code=s.sku OR p.slug=s.slug OR p.name=s.name)
   AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.sku=CONCAT(s.sku,'-STD'));
 INSERT INTO products(category_id,brand_id,promotion_id,sku_code,name,slug,description,material,origin,skill_level,base_price,main_image_url,audio_demo_url,is_featured,is_active)
@@ -2075,24 +2075,24 @@ FROM tmp_ms28_new n JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug
 WHERE n.slug='ukulele-kala-kat';
 INSERT INTO category_brands(category_id,brand_id)
 SELECT DISTINCT p.category_id,p.brand_id FROM tmp_ms28_new n
-JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug
+                                                  JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug
 WHERE NOT EXISTS (SELECT 1 FROM category_brands cb WHERE cb.category_id=p.category_id AND cb.brand_id=p.brand_id);
 INSERT INTO product_attributes(name,unit)
 SELECT DISTINCT a.attr_name,NULL FROM tmp_ms28_attr a JOIN tmp_ms28_new n ON n.sku=a.sku
 WHERE NOT EXISTS (SELECT 1 FROM product_attributes pa WHERE pa.name=a.attr_name);
 INSERT INTO product_attribute_values(product_id,attribute_id,attribute_value)
 SELECT p.id,pa.id,a.attr_value FROM tmp_ms28_attr a JOIN tmp_ms28_new n ON n.sku=a.sku
-JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug JOIN product_attributes pa ON pa.name=a.attr_name;
+                                                    JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug JOIN product_attributes pa ON pa.name=a.attr_name;
 COMMIT;
 -- Kiểm tra: mới thêm 28 lần đầu (nếu không trùng), 0 lần chạy lại.
 SELECT COUNT(*) AS newly_inserted FROM tmp_ms28_new;
 SELECT COUNT(*) AS total_products FROM products;
 SELECT s.sku,s.name,p.id,p.is_active, (SELECT COUNT(*) FROM product_variants v WHERE v.product_id=p.id) AS variants,
- (SELECT COUNT(*) FROM product_images pi WHERE pi.product_id=p.id) AS photos,
- (SELECT COUNT(*) FROM product_attribute_values av WHERE av.product_id=p.id) AS attributes,
- pr.name AS promotion, CASE WHEN p.id IS NULL THEN 'CHECK_COLLISION_OR_MISSING_CATEGORY' ELSE 'PRESENT' END AS result
+       (SELECT COUNT(*) FROM product_images pi WHERE pi.product_id=p.id) AS photos,
+       (SELECT COUNT(*) FROM product_attribute_values av WHERE av.product_id=p.id) AS attributes,
+       pr.name AS promotion, CASE WHEN p.id IS NULL THEN 'CHECK_COLLISION_OR_MISSING_CATEGORY' ELSE 'PRESENT' END AS result
 FROM tmp_ms28_seed s LEFT JOIN products p ON p.sku_code=s.sku AND p.slug=s.slug
-LEFT JOIN promotions pr ON pr.id=p.promotion_id ORDER BY s.category_slug,s.sku;
+                     LEFT JOIN promotions pr ON pr.id=p.promotion_id ORDER BY s.category_slug,s.sku;
 DROP TEMPORARY TABLE tmp_ms28_attr;
 DROP TEMPORARY TABLE tmp_ms28_new;
 DROP TEMPORARY TABLE tmp_ms28_seed;
@@ -2115,141 +2115,141 @@ CREATE TEMPORARY TABLE tmp_ms32_seed (
  description TEXT, photo VARCHAR(500), audio VARCHAR(500), featured BOOLEAN
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO tmp_ms32_seed VALUES
-('PNO-EXT-049','piano-kawai-es120','Piano Điện Kawai ES120','Kawai','piano','MusicStore - Piano giảm 10%',15900000,10,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Phím búa gọn và tiếng đại dương cầm SK-EX phù hợp luyện sắc thái. Số phím: 88; Bàn phím: Responsive Hammer Compact; Nguồn âm: Shigeru Kawai SK-EX. Thử lực phím và độ phản hồi khi chơi nhỏ tiếng.','https://kraftmusic.com/cdn/shop/files/kaw-es120b_1_1_1.jpg?v=1695407904&width=1200','/audio/piano.wav',0),
-('PNO-EXT-050','piano-korg-b2','Piano Điện Korg B2','Korg','piano','MusicStore - Piano giảm 10%',11900000,12,'Đen','Nhựa, kim loại',NULL,'Mới bắt đầu','Bàn phím có trọng lượng giúp luyện piano hai tay; thiết kế điều khiển đơn giản. Số phím: 88; Bàn phím: Natural Weighted Hammer; Loại: Piano điện. Kiểm tra pedal và chân đỡ tương thích.','https://r2.gear4music.com/media/137/1373004/1200/preview.jpg','/audio/piano.wav',0),
-('PNO-EXT-051','piano-yamaha-u1','Piano Cơ Yamaha U1 Upright','Yamaha','piano','MusicStore - Piano giảm 10%',135000000,3,'Đen bóng','Gỗ, kim loại',NULL,'Mọi trình độ','Bộ máy cơ và dây đàn thật trong dáng đứng tiết kiệm diện tích hơn grand piano. Số phím: 88; Kiểu đàn: Upright; Số pedal: 3; Chiều cao: 121 cm. Đo lối vận chuyển, kiểm tra tình trạng bộ máy và lịch lên dây.','https://greenemusic.com/app/uploads/2022/08/Yamaha-U1-Polished-Ebony.jpg','/audio/piano.wav',0),
-('PNO-EXT-052','piano-yamaha-gb1k','Grand Piano Yamaha GB1K','Yamaha','piano','MusicStore - Piano giảm 10%',325000000,2,'Đen bóng','Gỗ, kim loại',NULL,'Trung cấp','Đàn grand cỡ nhỏ với bộ máy ngang, dành cho không gian luyện tập có diện tích phù hợp. Số phím: 88; Kiểu đàn: Grand piano; Số pedal: 3; Chiều dài: 151 cm. Đo phòng, lối vận chuyển và đặt lịch cân chỉnh sau khi lắp.','https://www.mundtmusic.com/images/product/large/ae00-1499_1_.jpg','/audio/piano.wav',0),
-('PNO-EXT-053','piano-nux-npk10','Piano Điện Nux NPK-10','Nux','piano','MusicStore - Piano giảm 10%',8900000,12,'Đen','Nhựa, kim loại',NULL,'Mới bắt đầu','Piano điện di động có bàn phím đủ 88 phím và kết nối không dây hỗ trợ luyện tập. Số phím: 88; Loại phím: Phím búa; Kết nối: Bluetooth. Kiểm tra ứng dụng, kết nối và loại pedal trước khi mua.','https://cdn11.bigcommerce.com/s-9nhe6feo/images/stencil/1280x1280/products/81466/179122/NPK-10_W_09__44370.1778893817.jpg?c=2','/audio/piano.wav',0),
-('GTR-EXT-054','guitar-taylor-214ce','Guitar Acoustic Taylor 214ce','Taylor','guitar','MusicStore - Guitar giảm 5%',31900000,5,'Gỗ tự nhiên','Gỗ',NULL,'Trung cấp','Dáng Grand Auditorium có khuyết thùng giúp tiếp cận phím cao và chơi fingerstyle hoặc đệm hát. Số dây: 6; Dáng đàn: Grand Auditorium cutaway; Loại dây: Thép. Thử độ cao dây và hệ thống pickup khi cắm ampli acoustic.','https://store.willismusic.com/PRODUCTS/2023/TY214CE.jpg','/audio/guitar.wav',0),
-('GTR-EXT-055','guitar-martin-d10e','Guitar Acoustic Martin D-10E','Martin','guitar','MusicStore - Guitar giảm 5%',25900000,5,'Gỗ tự nhiên','Gỗ spruce, sapele',NULL,'Trung cấp','Dáng dreadnought cho người thích đệm hợp âm và tiếng bass rõ; có hệ thống pickup theo phiên bản. Số dây: 6; Dáng đàn: Dreadnought; Loại dây: Thép. Đối chiếu vật liệu và bộ điện đúng phiên bản trước khi đặt.','https://www.elderly.com/cdn/shop/products/1_30_70.jpg?v=1715656511&width=1946','/audio/guitar.wav',0),
-('GTR-EXT-056','guitar-ibanez-ga3','Guitar Classic Ibanez GA3','Ibanez','guitar','MusicStore - Guitar giảm 5%',2890000,18,'Hổ phách','Gỗ spruce, meranti',NULL,'Mới bắt đầu','Dây nylon và dáng classic hỗ trợ học ngón, đọc nốt và chơi nhạc cổ điển. Số dây: 6; Loại dây: Nylon; Mặt đàn: Spruce. Thử chiều rộng cần và không lắp dây thép vào đàn nylon.','https://www.altomusic.com/cdn/shop/files/GA3_AM_3U_05_A.jpg?v=1721140466&width=1946','/audio/guitar.wav',0),
-('GTR-EXT-057','guitar-fender-playerii-strat','Guitar Điện Fender Player II Stratocaster','Fender','guitar','MusicStore - Guitar giảm 5%',22900000,7,'Sunburst','Gỗ alder',NULL,'Trung cấp','Ba pickup single-coil giúp thử nhiều sắc thái clean, funk và blues. Số dây: 6; Pickup: 3 single-coil; Dáng đàn: Stratocaster. Kiểm tra tiếng nhiễu, cần tremolo và ampli với thiết lập gain vừa phải.','https://images.musicstore.de/images/1280/fender-player-ii-stratocaster-rw-3-color-sunburst_1_GIT0061901-001.jpg','/audio/electric.wav',0),
-('GTR-EXT-058','guitar-fender-playerii-precision','Guitar Bass Fender Player II Precision Bass','Fender','guitar','MusicStore - Guitar giảm 5%',22900000,7,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bass bốn dây dạng Precision giúp giữ nền nhịp và tiếng trầm trong ban nhạc. Số dây: 4; Pickup: Split single-coil; Loại: Electric bass. Thử cùng ampli bass, kiểm tra độ cao dây và tiếng rè ở phím thấp.','https://www.chicagomusicexchange.com/cdn/shop/files/fender-bass-guitars-4-string-fender-player-ii-precision-bass-black-fender-player-ii-precision-bass-black-0140472506-1167128110.jpg?v=1768380219','/audio/bass.wav',0),
-('GTR-EXT-059','guitar-lava-me3','Smart Guitar LAVA ME 3 38 inch','LAVA Music','guitar','MusicStore - Guitar giảm 5%',23900000,6,'Xám','Sợi carbon composite',NULL,'Trung cấp','Thân composite và màn hình tích hợp công cụ luyện tập giúp giảm số thiết bị cần mang theo. Số dây: 6; Kích thước: 38 inch; Màn hình: 3.5 inch cảm ứng. Kiểm tra pin, cập nhật phần mềm và các tính năng cần mạng.','https://rvb-img.reverb.com/image/upload/s--MXmutslF--/f_auto%2Ct_large/v1646775715/mtublcm1fha71nlwia4q.jpg','/audio/guitar.wav',0),
-('DRM-EXT-060','trong-pearl-export-exx','Bộ Trống Cơ Pearl Export EXX725SBR','Pearl','trong','MusicStore - Bộ gõ mới giảm 7%',23900000,5,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bộ trống 5 món cho luyện tập ban nhạc, có thể tùy chỉnh cách lên mặt trống. Cấu hình: 5 trống; Bass drum: 22 inch; Loại: Trống cơ. Kiểm tra bộ cymbal, chân đỡ và pedal có nằm trong gói bán không.','https://muzikus.sk/495172-large_default/pearl-exx725sbr-c31-export-exx-jet-black.jpg','/audio/drum.wav',0),
-('DRM-EXT-061','trong-roland-td07kv','Trống Điện Roland TD-07KV','Roland','trong','MusicStore - Bộ gõ mới giảm 7%',27900000,5,'Đen','Kim loại, cao su, lưới',NULL,'Trung cấp','Pad lưới và module TD-07 hỗ trợ luyện nhịp với âm lượng kiểm soát được. Module: TD-07; Mặt pad: Mesh; Loại: Trống điện. Thử độ nảy pad, kiểm tra pedal kick và ghế trong gói bán.','https://edrumcenter.com/cdn/shop/products/TD-07KV_Top_1024x1024%402x.jpg?v=1603738520','/audio/drum.wav',0),
-('DRM-EXT-062','trong-yamaha-stagecustom-snare','Trống Snare Yamaha Stage Custom Birch 14 x 5.5','Yamaha','trong','MusicStore - Bộ gõ mới giảm 7%',4890000,12,'Gỗ tự nhiên','Gỗ birch, kim loại',NULL,'Trung cấp','Snare vỏ birch dành cho nhịp backbeat và luyện rudiment với độ căng mặt có thể điều chỉnh. Đường kính: 14 inch; Độ sâu: 5.5 inch; Vỏ trống: Birch. Thử độ nhạy dây snare và kiểm tra chân đỡ phù hợp.','https://media.sweetwater.com/m/products/image/e6f5f17c30ltuXm6f8YkmHzYtxMbuOudrSgyy5zv.jpg?ha=e6f5f17c30b32030586d779c5575cb7a4897fe6a&quality=82&width=750','/audio/snare.wav',0),
-('DRM-EXT-063','trong-lp-lpa1331','Trống Cajon LP Aspire LPA1331','LP','trong','MusicStore - Bộ gõ mới giảm 7%',3290000,12,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Cajon dạng hộp có tiếng bass và tiếng vỗ snare cho đệm acoustic. Loại: Cajon; Mặt gõ: Gỗ; Cơ chế: Dây snare. Thử gõ ở giữa và mép mặt trước, chọn tư thế ngồi thoải mái.','https://cdn11.bigcommerce.com/s-6yzvyy2b/images/stencil/1280x1280/products/27579/180325/LPA1331__68861.1623319509.jpg?c=2','/audio/cajon.wav',0),
-('AUD-EXT-064','audio-fender-rumble40','Ampli Bass Fender Rumble 40 V3','Fender','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',7690000,10,'Đen','Gỗ, kim loại',NULL,'Mọi trình độ','Combo chuyên bass với EQ và overdrive giúp kiểm soát tiếng trầm khi tập hoặc chơi nhóm nhỏ. Công suất: 40 W; Loa: 10 inch; Loại: Combo bass. Kiểm tra điện áp, đầu vào và mức âm lượng trong phòng.','https://chucklevins.com/cdn/shop/files/17a6a256-783b-4d31-8a86-07528d100527_1000x.png?v=1739593744','/audio/bass.wav',0),
-('AUD-EXT-065','audio-yamaha-thr5a','Ampli Acoustic Yamaha THR5A','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5990000,10,'Vàng đồng','Kim loại',NULL,'Mọi trình độ','Ampli nhỏ cho guitar acoustic có pickup, hỗ trợ thử các kiểu mô phỏng micro. Công suất: 10 W; Loại: Combo acoustic; Hiệu ứng: Mô phỏng micro. Thử với đúng pickup và điều chỉnh gain để hạn chế hú.','https://r2.gear4music.com/media/50/501790/1200/preview.jpg','/audio/guitar.wav',0),
-('AUD-EXT-066','audio-roland-kc200','Ampli Keyboard Roland KC-200','Roland','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',12900000,8,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Ampli keyboard đa đầu vào, loa hai đường tiếng phục vụ luyện tập và biểu diễn nhỏ. Công suất: 100 W; Loa: 12 inch và tweeter; Loại: Combo keyboard. Kiểm tra đầu ra keyboard, cáp và mức âm lượng từng kênh.','https://cdn11.bigcommerce.com/s-hvzya2q3vy/images/stencil/1280x1280/products/7238/12796/rolkc200_01__97641.1593215653.jpg?c=1&imbypass=on','/audio/keyboard.wav',0),
-('AUD-EXT-067','audio-marshall-dsl40cr','Ampli Guitar Marshall DSL40CR','Marshall','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',18900000,6,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Combo đèn với Classic Gain và Ultra Gain phù hợp người thích rock và thử sắc thái overdrive. Công suất: 40 W; Loa: 12 inch; Mạch khuếch đại: Đèn điện tử. Kiểm tra thông gió, điện áp, độ ồn và âm lượng phù hợp phòng.','https://www.samedaymusic.com/cdn/shop/products/01.Marshall_DSL40CR_Guitar_Combo_Amplifier_40_Watts_1x12_Inch.jpg?v=1580652857','/audio/amplifier.wav',0),
-('KBD-EXT-068','keyboard-korg-kross2-61','Keyboard Synthesizer Workstation Korg KROSS 2 61','Korg','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',18900000,7,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Workstation gọn cho người cần chọn tiếng, phối âm và biểu diễn nhiều lớp âm thanh. Số phím: 61; Loại: Synthesizer workstation; Bộ điều khiển: Pad. Kiểm tra thiết lập chia/layer tiếng, đầu ra âm thanh và nguồn điện.','https://media.musicarts.com/is/image/MMGS7/K40856000001000-00-2000x2000.jpg','/audio/keyboard.wav',0),
-('KBD-EXT-069','keyboard-yamaha-psrsx600','Keyboard Organ Yamaha PSR-SX600','Yamaha','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',21900000,8,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Arranger có màn hình màu và nhiều điệu đệm phục vụ hát, biểu diễn và luyện hòa âm. Số phím: 61; Âm sắc: 850; Điệu đệm: 415. Thử hợp âm tay trái, chuyển điệu và lưu thiết lập biểu diễn.','https://vietmusic.vn/cdn/shop/files/dan-organ-yamaha-psr-sx600-viet-music.jpg?v=1690101643','/audio/keyboard.wav',0),
-('KBD-EXT-070','keyboard-casio-cts1','Keyboard Organ Casio CT-S1','Casio','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',5690000,15,'Đen','Nhựa',NULL,'Mới bắt đầu','Keyboard nhỏ gọn tập trung vào âm sắc và thao tác đơn giản cho người tập tại nhà. Số phím: 61; Nguồn âm: AiX; Nguồn điện: Adapter hoặc pin AA. Kiểm tra cảm ứng lực phím và pedal sustain tương thích.','https://www.bauermusique.com/21240-thickbox_default/casio-clavier-ct-s1-noir.jpg','/audio/keyboard.wav',0),
-('UKL-EXT-071','ukulele-kala-kab','Ukulele Baritone Kala KA-B','Kala','ukulele','MusicStore - Ukulele giảm 20%',3690000,12,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Mọi trình độ','Ukulele baritone có cần dài hơn soprano, cách lên dây gần bốn dây cao của guitar. Số dây: 4; Kích cỡ: Baritone; Lên dây: D-G-B-E. Chọn bộ dây baritone và học hợp âm đúng hệ lên dây.','https://media.guitarcenter.com/is/image/MMGS7/M05820000000000-00-2000x2000.jpg','/audio/ukulele-baritone.wav',0),
-('VLN-EXT-072','violin-yamaha-v7sg','Violin Yamaha V7SG 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',15900000,7,'Nâu','Gỗ',NULL,'Trung cấp','Violin cỡ đầy đủ phù hợp học viên đã rèn kỹ thuật vĩ và muốn luyện sắc thái lâu dài. Số dây: 4; Kích thước: 4/4; Loại: Violin acoustic. Kiểm tra cỡ đàn, ngựa, dây và độ căng vĩ với giáo viên.','https://mainguyenmusic.vn/cdn/shop/files/dan-violin-yamaha-v7sg-size-44-mai-nguyen-music.jpg?v=1691236752','/audio/violin.wav',0),
-('VLN-EXT-073','violin-yamaha-svc110','Cello Điện Yamaha SVC110 4/4','Yamaha','violin',NULL,66900000,3,'Nâu','Gỗ, kim loại',NULL,'Trung cấp','Cello Silent dùng pickup, có đầu ra tai nghe và line để luyện tập hoặc kết nối hệ thống âm thanh. Số dây: 4; Kích thước: 4/4; Pickup: Piezo. Thử tư thế ngồi, chân chống và hệ thống tai nghe trước khi chọn.','https://ca.yamaha.com/en/files/svc110_540x540_tcm140-1637807.jpg','/audio/cello.wav',0),
-('VLN-EXT-074','violin-yamaha-yev104','Violin Điện Yamaha YEV104 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',19900000,6,'Gỗ tự nhiên','Gỗ',NULL,'Trung cấp','Violin điện khung mở dành cho chơi qua hệ thống khuếch đại và khám phá hiệu ứng. Số dây: 4; Loại: Violin điện; Pickup: Piezo thụ động. Kiểm tra đầu vào ampli/preamp, không mặc định có đầu tai nghe tích hợp.','https://www.borsarionline.it/media/catalog/product/cache/1/image/650x/040ec09b1e35df139433887a97daa66f/e/i/eivnyamev14_1t_750_750_l.jpg','/audio/violin.wav',0),
-('WND-EXT-075','nhac-cu-hoi-yamaha-yts280','Kèn Saxophone Tenor Yamaha YTS-280','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',42900000,5,'Vàng','Kim loại',NULL,'Mới bắt đầu','Tenor sax giọng Bb dành cho luyện hơi và các giai điệu ở âm vực trầm hơn alto. Giọng: Bb; Loại: Saxophone tenor; Hoàn thiện: Sơn lacquer. Chọn dăm kèn, mouthpiece phù hợp và vệ sinh sau khi chơi.','https://www.chamberlainmusic.com/cdn/shop/products/yts280g.jpg?v=1706532387','/audio/saxophone.wav',0),
-('WND-EXT-076','nhac-cu-hoi-yamaha-ytr2330','Kèn Trumpet Yamaha YTR-2330','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',15900000,8,'Vàng','Đồng thau',NULL,'Mới bắt đầu','Trumpet học tập giọng Bb để luyện khẩu hình, hơi và kỹ thuật bấm van. Giọng: Bb; Đường kính loa: 123 mm; Cơ chế: 3 piston. Kiểm tra piston, mouthpiece và dầu van phù hợp.','https://shop.r10s.jp/ishibashi/cabinet/ip180/80-4957812503648_1.jpg','/audio/trumpet.wav',0),
-('WND-EXT-077','nhac-cu-hoi-yamaha-ysl354','Kèn Trombone Yamaha YSL-354','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',22900000,6,'Vàng','Đồng thau',NULL,'Mới bắt đầu','Trombone tenor tiêu chuẩn để luyện vị trí ống trượt, hơi và cao độ. Giọng: Bb; Loại: Tenor trombone; Cơ chế: Ống trượt. Thử độ trơn ống trượt và dùng chất bôi trơn chuyên dụng.','https://pt.yamaha.com/pt/files/Image-index_slide_NS_tcm127-1735060.jpg?imhei=735&impolicy=resize&imwid=735','/audio/trombone.wav',0),
-('AUD-EXT-078','audio-yamaha-hs5','Loa Kiểm Âm Yamaha HS5 (1 loa)','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5490000,15,'Đen','Gỗ MDF, kim loại',NULL,'Mọi trình độ','Loa kiểm âm chủ động hai đường tiếng cho phòng thu gần, giá mẫu tính theo một loa. Công suất: 70 W; Woofer: 5 inch; Đầu vào: XLR và TRS. Đặt loa đúng khoảng cách, tránh sát tường và kiểm tra cáp balanced.','https://www.bajaao.com/cdn/shop/files/yamaha-monitor-speakers-yamaha-hs5-studio-monitor-speaker-single-unit-23023787507891.jpg?v=1688269719&width=2048','/audio/audio-reference.wav',0),
-('AUD-EXT-079','audio-yamaha-mg10xu','Mixer Yamaha MG10XU','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',6890000,12,'Đen','Kim loại',NULL,'Trung cấp','Mixer 10 kênh có hiệu ứng và USB cho thiết lập thu âm hoặc biểu diễn nhỏ. Số kênh: 10; Kết nối: USB; Nguồn phantom: 48 V. Đặt gain đúng mức, chỉ cấp phantom cho thiết bị tương thích.','https://www.solistos.fr/cdn/shop/files/Yamaha_MG10XU_-_Table_de_Mixage.jpg?v=1742034717','/audio/audio-reference.wav',0),
-('AUD-EXT-080','audio-akai-mpkmini-mk3','MIDI Controller Akai MPK Mini MK3','Akai','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',2890000,18,'Đen, đỏ','Nhựa',NULL,'Mới bắt đầu','Controller nhỏ gọn điều khiển nhạc cụ ảo bằng phím, pad và núm xoay. Số phím: 25; Số pad: 8; Kết nối: USB MIDI. Cần máy tính hoặc thiết bị host tương thích và phần mềm tạo âm thanh.','https://www.jbmusic.com.ph/__resources/webdata/images/products/5944.jpg','/audio/audio-reference.wav',0);
+                              ('PNO-EXT-049','piano-kawai-es120','Piano Điện Kawai ES120','Kawai','piano','MusicStore - Piano giảm 10%',15900000,10,'Đen','Nhựa, kim loại',NULL,'Mọi trình độ','Phím búa gọn và tiếng đại dương cầm SK-EX phù hợp luyện sắc thái. Số phím: 88; Bàn phím: Responsive Hammer Compact; Nguồn âm: Shigeru Kawai SK-EX. Thử lực phím và độ phản hồi khi chơi nhỏ tiếng.','https://kraftmusic.com/cdn/shop/files/kaw-es120b_1_1_1.jpg?v=1695407904&width=1200','/audio/piano.wav',0),
+                              ('PNO-EXT-050','piano-korg-b2','Piano Điện Korg B2','Korg','piano','MusicStore - Piano giảm 10%',11900000,12,'Đen','Nhựa, kim loại',NULL,'Mới bắt đầu','Bàn phím có trọng lượng giúp luyện piano hai tay; thiết kế điều khiển đơn giản. Số phím: 88; Bàn phím: Natural Weighted Hammer; Loại: Piano điện. Kiểm tra pedal và chân đỡ tương thích.','https://r2.gear4music.com/media/137/1373004/1200/preview.jpg','/audio/piano.wav',0),
+                              ('PNO-EXT-051','piano-yamaha-u1','Piano Cơ Yamaha U1 Upright','Yamaha','piano','MusicStore - Piano giảm 10%',135000000,3,'Đen bóng','Gỗ, kim loại',NULL,'Mọi trình độ','Bộ máy cơ và dây đàn thật trong dáng đứng tiết kiệm diện tích hơn grand piano. Số phím: 88; Kiểu đàn: Upright; Số pedal: 3; Chiều cao: 121 cm. Đo lối vận chuyển, kiểm tra tình trạng bộ máy và lịch lên dây.','https://greenemusic.com/app/uploads/2022/08/Yamaha-U1-Polished-Ebony.jpg','/audio/piano.wav',0),
+                              ('PNO-EXT-052','piano-yamaha-gb1k','Grand Piano Yamaha GB1K','Yamaha','piano','MusicStore - Piano giảm 10%',325000000,2,'Đen bóng','Gỗ, kim loại',NULL,'Trung cấp','Đàn grand cỡ nhỏ với bộ máy ngang, dành cho không gian luyện tập có diện tích phù hợp. Số phím: 88; Kiểu đàn: Grand piano; Số pedal: 3; Chiều dài: 151 cm. Đo phòng, lối vận chuyển và đặt lịch cân chỉnh sau khi lắp.','https://www.mundtmusic.com/images/product/large/ae00-1499_1_.jpg','/audio/piano.wav',0),
+                              ('PNO-EXT-053','piano-nux-npk10','Piano Điện Nux NPK-10','Nux','piano','MusicStore - Piano giảm 10%',8900000,12,'Đen','Nhựa, kim loại',NULL,'Mới bắt đầu','Piano điện di động có bàn phím đủ 88 phím và kết nối không dây hỗ trợ luyện tập. Số phím: 88; Loại phím: Phím búa; Kết nối: Bluetooth. Kiểm tra ứng dụng, kết nối và loại pedal trước khi mua.','https://cdn11.bigcommerce.com/s-9nhe6feo/images/stencil/1280x1280/products/81466/179122/NPK-10_W_09__44370.1778893817.jpg?c=2','/audio/piano.wav',0),
+                              ('GTR-EXT-054','guitar-taylor-214ce','Guitar Acoustic Taylor 214ce','Taylor','guitar','MusicStore - Guitar giảm 5%',31900000,5,'Gỗ tự nhiên','Gỗ',NULL,'Trung cấp','Dáng Grand Auditorium có khuyết thùng giúp tiếp cận phím cao và chơi fingerstyle hoặc đệm hát. Số dây: 6; Dáng đàn: Grand Auditorium cutaway; Loại dây: Thép. Thử độ cao dây và hệ thống pickup khi cắm ampli acoustic.','https://store.willismusic.com/PRODUCTS/2023/TY214CE.jpg','/audio/guitar.wav',0),
+                              ('GTR-EXT-055','guitar-martin-d10e','Guitar Acoustic Martin D-10E','Martin','guitar','MusicStore - Guitar giảm 5%',25900000,5,'Gỗ tự nhiên','Gỗ spruce, sapele',NULL,'Trung cấp','Dáng dreadnought cho người thích đệm hợp âm và tiếng bass rõ; có hệ thống pickup theo phiên bản. Số dây: 6; Dáng đàn: Dreadnought; Loại dây: Thép. Đối chiếu vật liệu và bộ điện đúng phiên bản trước khi đặt.','https://www.elderly.com/cdn/shop/products/1_30_70.jpg?v=1715656511&width=1946','/audio/guitar.wav',0),
+                              ('GTR-EXT-056','guitar-ibanez-ga3','Guitar Classic Ibanez GA3','Ibanez','guitar','MusicStore - Guitar giảm 5%',2890000,18,'Hổ phách','Gỗ spruce, meranti',NULL,'Mới bắt đầu','Dây nylon và dáng classic hỗ trợ học ngón, đọc nốt và chơi nhạc cổ điển. Số dây: 6; Loại dây: Nylon; Mặt đàn: Spruce. Thử chiều rộng cần và không lắp dây thép vào đàn nylon.','https://www.altomusic.com/cdn/shop/files/GA3_AM_3U_05_A.jpg?v=1721140466&width=1946','/audio/guitar.wav',0),
+                              ('GTR-EXT-057','guitar-fender-playerii-strat','Guitar Điện Fender Player II Stratocaster','Fender','guitar','MusicStore - Guitar giảm 5%',22900000,7,'Sunburst','Gỗ alder',NULL,'Trung cấp','Ba pickup single-coil giúp thử nhiều sắc thái clean, funk và blues. Số dây: 6; Pickup: 3 single-coil; Dáng đàn: Stratocaster. Kiểm tra tiếng nhiễu, cần tremolo và ampli với thiết lập gain vừa phải.','https://images.musicstore.de/images/1280/fender-player-ii-stratocaster-rw-3-color-sunburst_1_GIT0061901-001.jpg','/audio/electric.wav',0),
+                              ('GTR-EXT-058','guitar-fender-playerii-precision','Guitar Bass Fender Player II Precision Bass','Fender','guitar','MusicStore - Guitar giảm 5%',22900000,7,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bass bốn dây dạng Precision giúp giữ nền nhịp và tiếng trầm trong ban nhạc. Số dây: 4; Pickup: Split single-coil; Loại: Electric bass. Thử cùng ampli bass, kiểm tra độ cao dây và tiếng rè ở phím thấp.','https://www.chicagomusicexchange.com/cdn/shop/files/fender-bass-guitars-4-string-fender-player-ii-precision-bass-black-fender-player-ii-precision-bass-black-0140472506-1167128110.jpg?v=1768380219','/audio/bass.wav',0),
+                              ('GTR-EXT-059','guitar-lava-me3','Smart Guitar LAVA ME 3 38 inch','LAVA Music','guitar','MusicStore - Guitar giảm 5%',23900000,6,'Xám','Sợi carbon composite',NULL,'Trung cấp','Thân composite và màn hình tích hợp công cụ luyện tập giúp giảm số thiết bị cần mang theo. Số dây: 6; Kích thước: 38 inch; Màn hình: 3.5 inch cảm ứng. Kiểm tra pin, cập nhật phần mềm và các tính năng cần mạng.','https://rvb-img.reverb.com/image/upload/s--MXmutslF--/f_auto%2Ct_large/v1646775715/mtublcm1fha71nlwia4q.jpg','/audio/guitar.wav',0),
+                              ('DRM-EXT-060','trong-pearl-export-exx','Bộ Trống Cơ Pearl Export EXX725SBR','Pearl','trong','MusicStore - Bộ gõ mới giảm 7%',23900000,5,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Bộ trống 5 món cho luyện tập ban nhạc, có thể tùy chỉnh cách lên mặt trống. Cấu hình: 5 trống; Bass drum: 22 inch; Loại: Trống cơ. Kiểm tra bộ cymbal, chân đỡ và pedal có nằm trong gói bán không.','https://muzikus.sk/495172-large_default/pearl-exx725sbr-c31-export-exx-jet-black.jpg','/audio/drum.wav',0),
+                              ('DRM-EXT-061','trong-roland-td07kv','Trống Điện Roland TD-07KV','Roland','trong','MusicStore - Bộ gõ mới giảm 7%',27900000,5,'Đen','Kim loại, cao su, lưới',NULL,'Trung cấp','Pad lưới và module TD-07 hỗ trợ luyện nhịp với âm lượng kiểm soát được. Module: TD-07; Mặt pad: Mesh; Loại: Trống điện. Thử độ nảy pad, kiểm tra pedal kick và ghế trong gói bán.','https://edrumcenter.com/cdn/shop/products/TD-07KV_Top_1024x1024%402x.jpg?v=1603738520','/audio/drum.wav',0),
+                              ('DRM-EXT-062','trong-yamaha-stagecustom-snare','Trống Snare Yamaha Stage Custom Birch 14 x 5.5','Yamaha','trong','MusicStore - Bộ gõ mới giảm 7%',4890000,12,'Gỗ tự nhiên','Gỗ birch, kim loại',NULL,'Trung cấp','Snare vỏ birch dành cho nhịp backbeat và luyện rudiment với độ căng mặt có thể điều chỉnh. Đường kính: 14 inch; Độ sâu: 5.5 inch; Vỏ trống: Birch. Thử độ nhạy dây snare và kiểm tra chân đỡ phù hợp.','https://media.sweetwater.com/m/products/image/e6f5f17c30ltuXm6f8YkmHzYtxMbuOudrSgyy5zv.jpg?ha=e6f5f17c30b32030586d779c5575cb7a4897fe6a&quality=82&width=750','/audio/snare.wav',0),
+                              ('DRM-EXT-063','trong-lp-lpa1331','Trống Cajon LP Aspire LPA1331','LP','trong','MusicStore - Bộ gõ mới giảm 7%',3290000,12,'Gỗ tự nhiên','Gỗ',NULL,'Mới bắt đầu','Cajon dạng hộp có tiếng bass và tiếng vỗ snare cho đệm acoustic. Loại: Cajon; Mặt gõ: Gỗ; Cơ chế: Dây snare. Thử gõ ở giữa và mép mặt trước, chọn tư thế ngồi thoải mái.','https://cdn11.bigcommerce.com/s-6yzvyy2b/images/stencil/1280x1280/products/27579/180325/LPA1331__68861.1623319509.jpg?c=2','/audio/cajon.wav',0),
+                              ('AUD-EXT-064','audio-fender-rumble40','Ampli Bass Fender Rumble 40 V3','Fender','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',7690000,10,'Đen','Gỗ, kim loại',NULL,'Mọi trình độ','Combo chuyên bass với EQ và overdrive giúp kiểm soát tiếng trầm khi tập hoặc chơi nhóm nhỏ. Công suất: 40 W; Loa: 10 inch; Loại: Combo bass. Kiểm tra điện áp, đầu vào và mức âm lượng trong phòng.','https://chucklevins.com/cdn/shop/files/17a6a256-783b-4d31-8a86-07528d100527_1000x.png?v=1739593744','/audio/bass.wav',0),
+                              ('AUD-EXT-065','audio-yamaha-thr5a','Ampli Acoustic Yamaha THR5A','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5990000,10,'Vàng đồng','Kim loại',NULL,'Mọi trình độ','Ampli nhỏ cho guitar acoustic có pickup, hỗ trợ thử các kiểu mô phỏng micro. Công suất: 10 W; Loại: Combo acoustic; Hiệu ứng: Mô phỏng micro. Thử với đúng pickup và điều chỉnh gain để hạn chế hú.','https://r2.gear4music.com/media/50/501790/1200/preview.jpg','/audio/guitar.wav',0),
+                              ('AUD-EXT-066','audio-roland-kc200','Ampli Keyboard Roland KC-200','Roland','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',12900000,8,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Ampli keyboard đa đầu vào, loa hai đường tiếng phục vụ luyện tập và biểu diễn nhỏ. Công suất: 100 W; Loa: 12 inch và tweeter; Loại: Combo keyboard. Kiểm tra đầu ra keyboard, cáp và mức âm lượng từng kênh.','https://cdn11.bigcommerce.com/s-hvzya2q3vy/images/stencil/1280x1280/products/7238/12796/rolkc200_01__97641.1593215653.jpg?c=1&imbypass=on','/audio/keyboard.wav',0),
+                              ('AUD-EXT-067','audio-marshall-dsl40cr','Ampli Guitar Marshall DSL40CR','Marshall','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',18900000,6,'Đen','Gỗ, kim loại',NULL,'Trung cấp','Combo đèn với Classic Gain và Ultra Gain phù hợp người thích rock và thử sắc thái overdrive. Công suất: 40 W; Loa: 12 inch; Mạch khuếch đại: Đèn điện tử. Kiểm tra thông gió, điện áp, độ ồn và âm lượng phù hợp phòng.','https://www.samedaymusic.com/cdn/shop/products/01.Marshall_DSL40CR_Guitar_Combo_Amplifier_40_Watts_1x12_Inch.jpg?v=1580652857','/audio/amplifier.wav',0),
+                              ('KBD-EXT-068','keyboard-korg-kross2-61','Keyboard Synthesizer Workstation Korg KROSS 2 61','Korg','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',18900000,7,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Workstation gọn cho người cần chọn tiếng, phối âm và biểu diễn nhiều lớp âm thanh. Số phím: 61; Loại: Synthesizer workstation; Bộ điều khiển: Pad. Kiểm tra thiết lập chia/layer tiếng, đầu ra âm thanh và nguồn điện.','https://media.musicarts.com/is/image/MMGS7/K40856000001000-00-2000x2000.jpg','/audio/keyboard.wav',0),
+                              ('KBD-EXT-069','keyboard-yamaha-psrsx600','Keyboard Organ Yamaha PSR-SX600','Yamaha','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',21900000,8,'Đen','Nhựa, kim loại',NULL,'Trung cấp','Arranger có màn hình màu và nhiều điệu đệm phục vụ hát, biểu diễn và luyện hòa âm. Số phím: 61; Âm sắc: 850; Điệu đệm: 415. Thử hợp âm tay trái, chuyển điệu và lưu thiết lập biểu diễn.','https://vietmusic.vn/cdn/shop/files/dan-organ-yamaha-psr-sx600-viet-music.jpg?v=1690101643','/audio/keyboard.wav',0),
+                              ('KBD-EXT-070','keyboard-casio-cts1','Keyboard Organ Casio CT-S1','Casio','keyboard-organ','MusicStore - Keyboard & Organ giảm 8%',5690000,15,'Đen','Nhựa',NULL,'Mới bắt đầu','Keyboard nhỏ gọn tập trung vào âm sắc và thao tác đơn giản cho người tập tại nhà. Số phím: 61; Nguồn âm: AiX; Nguồn điện: Adapter hoặc pin AA. Kiểm tra cảm ứng lực phím và pedal sustain tương thích.','https://www.bauermusique.com/21240-thickbox_default/casio-clavier-ct-s1-noir.jpg','/audio/keyboard.wav',0),
+                              ('UKL-EXT-071','ukulele-kala-kab','Ukulele Baritone Kala KA-B','Kala','ukulele','MusicStore - Ukulele giảm 20%',3690000,12,'Gỗ tự nhiên','Gỗ mahogany',NULL,'Mọi trình độ','Ukulele baritone có cần dài hơn soprano, cách lên dây gần bốn dây cao của guitar. Số dây: 4; Kích cỡ: Baritone; Lên dây: D-G-B-E. Chọn bộ dây baritone và học hợp âm đúng hệ lên dây.','https://media.guitarcenter.com/is/image/MMGS7/M05820000000000-00-2000x2000.jpg','/audio/ukulele-baritone.wav',0),
+                              ('VLN-EXT-072','violin-yamaha-v7sg','Violin Yamaha V7SG 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',15900000,7,'Nâu','Gỗ',NULL,'Trung cấp','Violin cỡ đầy đủ phù hợp học viên đã rèn kỹ thuật vĩ và muốn luyện sắc thái lâu dài. Số dây: 4; Kích thước: 4/4; Loại: Violin acoustic. Kiểm tra cỡ đàn, ngựa, dây và độ căng vĩ với giáo viên.','https://mainguyenmusic.vn/cdn/shop/files/dan-violin-yamaha-v7sg-size-44-mai-nguyen-music.jpg?v=1691236752','/audio/violin.wav',0),
+                              ('VLN-EXT-073','violin-yamaha-svc110','Cello Điện Yamaha SVC110 4/4','Yamaha','violin',NULL,66900000,3,'Nâu','Gỗ, kim loại',NULL,'Trung cấp','Cello Silent dùng pickup, có đầu ra tai nghe và line để luyện tập hoặc kết nối hệ thống âm thanh. Số dây: 4; Kích thước: 4/4; Pickup: Piezo. Thử tư thế ngồi, chân chống và hệ thống tai nghe trước khi chọn.','https://ca.yamaha.com/en/files/svc110_540x540_tcm140-1637807.jpg','/audio/cello.wav',0),
+                              ('VLN-EXT-074','violin-yamaha-yev104','Violin Điện Yamaha YEV104 4/4','Yamaha','violin','MusicStore - Violin giảm 12%',19900000,6,'Gỗ tự nhiên','Gỗ',NULL,'Trung cấp','Violin điện khung mở dành cho chơi qua hệ thống khuếch đại và khám phá hiệu ứng. Số dây: 4; Loại: Violin điện; Pickup: Piezo thụ động. Kiểm tra đầu vào ampli/preamp, không mặc định có đầu tai nghe tích hợp.','https://www.borsarionline.it/media/catalog/product/cache/1/image/650x/040ec09b1e35df139433887a97daa66f/e/i/eivnyamev14_1t_750_750_l.jpg','/audio/violin.wav',0),
+                              ('WND-EXT-075','nhac-cu-hoi-yamaha-yts280','Kèn Saxophone Tenor Yamaha YTS-280','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',42900000,5,'Vàng','Kim loại',NULL,'Mới bắt đầu','Tenor sax giọng Bb dành cho luyện hơi và các giai điệu ở âm vực trầm hơn alto. Giọng: Bb; Loại: Saxophone tenor; Hoàn thiện: Sơn lacquer. Chọn dăm kèn, mouthpiece phù hợp và vệ sinh sau khi chơi.','https://www.chamberlainmusic.com/cdn/shop/products/yts280g.jpg?v=1706532387','/audio/saxophone.wav',0),
+                              ('WND-EXT-076','nhac-cu-hoi-yamaha-ytr2330','Kèn Trumpet Yamaha YTR-2330','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',15900000,8,'Vàng','Đồng thau',NULL,'Mới bắt đầu','Trumpet học tập giọng Bb để luyện khẩu hình, hơi và kỹ thuật bấm van. Giọng: Bb; Đường kính loa: 123 mm; Cơ chế: 3 piston. Kiểm tra piston, mouthpiece và dầu van phù hợp.','https://shop.r10s.jp/ishibashi/cabinet/ip180/80-4957812503648_1.jpg','/audio/trumpet.wav',0),
+                              ('WND-EXT-077','nhac-cu-hoi-yamaha-ysl354','Kèn Trombone Yamaha YSL-354','Yamaha','nhac-cu-hoi','MusicStore - Kèn sáo mới giảm 5%',22900000,6,'Vàng','Đồng thau',NULL,'Mới bắt đầu','Trombone tenor tiêu chuẩn để luyện vị trí ống trượt, hơi và cao độ. Giọng: Bb; Loại: Tenor trombone; Cơ chế: Ống trượt. Thử độ trơn ống trượt và dùng chất bôi trơn chuyên dụng.','https://pt.yamaha.com/pt/files/Image-index_slide_NS_tcm127-1735060.jpg?imhei=735&impolicy=resize&imwid=735','/audio/trombone.wav',0),
+                              ('AUD-EXT-078','audio-yamaha-hs5','Loa Kiểm Âm Yamaha HS5 (1 loa)','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',5490000,15,'Đen','Gỗ MDF, kim loại',NULL,'Mọi trình độ','Loa kiểm âm chủ động hai đường tiếng cho phòng thu gần, giá mẫu tính theo một loa. Công suất: 70 W; Woofer: 5 inch; Đầu vào: XLR và TRS. Đặt loa đúng khoảng cách, tránh sát tường và kiểm tra cáp balanced.','https://www.bajaao.com/cdn/shop/files/yamaha-monitor-speakers-yamaha-hs5-studio-monitor-speaker-single-unit-23023787507891.jpg?v=1688269719&width=2048','/audio/audio-reference.wav',0),
+                              ('AUD-EXT-079','audio-yamaha-mg10xu','Mixer Yamaha MG10XU','Yamaha','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',6890000,12,'Đen','Kim loại',NULL,'Trung cấp','Mixer 10 kênh có hiệu ứng và USB cho thiết lập thu âm hoặc biểu diễn nhỏ. Số kênh: 10; Kết nối: USB; Nguồn phantom: 48 V. Đặt gain đúng mức, chỉ cấp phantom cho thiết bị tương thích.','https://www.solistos.fr/cdn/shop/files/Yamaha_MG10XU_-_Table_de_Mixage.jpg?v=1742034717','/audio/audio-reference.wav',0),
+                              ('AUD-EXT-080','audio-akai-mpkmini-mk3','MIDI Controller Akai MPK Mini MK3','Akai','audio','MusicStore - Thiết bị âm thanh mới giảm 5%',2890000,18,'Đen, đỏ','Nhựa',NULL,'Mới bắt đầu','Controller nhỏ gọn điều khiển nhạc cụ ảo bằng phím, pad và núm xoay. Số phím: 25; Số pad: 8; Kết nối: USB MIDI. Cần máy tính hoặc thiết bị host tương thích và phần mềm tạo âm thanh.','https://www.jbmusic.com.ph/__resources/webdata/images/products/5944.jpg','/audio/audio-reference.wav',0);
 CREATE TEMPORARY TABLE tmp_ms32_attr (
  sku VARCHAR(60) NOT NULL, attr_name VARCHAR(100) NOT NULL, attr_value VARCHAR(250) NOT NULL,
  PRIMARY KEY(sku,attr_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 INSERT INTO tmp_ms32_attr VALUES
-('PNO-EXT-049','Số phím','88'),
-('PNO-EXT-049','Bàn phím','Responsive Hammer Compact'),
-('PNO-EXT-049','Nguồn âm','Shigeru Kawai SK-EX'),
-('PNO-EXT-050','Số phím','88'),
-('PNO-EXT-050','Bàn phím','Natural Weighted Hammer'),
-('PNO-EXT-050','Loại','Piano điện'),
-('PNO-EXT-051','Số phím','88'),
-('PNO-EXT-051','Kiểu đàn','Upright'),
-('PNO-EXT-051','Số pedal','3'),
-('PNO-EXT-051','Chiều cao','121 cm'),
-('PNO-EXT-052','Số phím','88'),
-('PNO-EXT-052','Kiểu đàn','Grand piano'),
-('PNO-EXT-052','Số pedal','3'),
-('PNO-EXT-052','Chiều dài','151 cm'),
-('PNO-EXT-053','Số phím','88'),
-('PNO-EXT-053','Loại phím','Phím búa'),
-('PNO-EXT-053','Kết nối','Bluetooth'),
-('GTR-EXT-054','Số dây','6'),
-('GTR-EXT-054','Dáng đàn','Grand Auditorium cutaway'),
-('GTR-EXT-054','Loại dây','Thép'),
-('GTR-EXT-055','Số dây','6'),
-('GTR-EXT-055','Dáng đàn','Dreadnought'),
-('GTR-EXT-055','Loại dây','Thép'),
-('GTR-EXT-056','Số dây','6'),
-('GTR-EXT-056','Loại dây','Nylon'),
-('GTR-EXT-056','Mặt đàn','Spruce'),
-('GTR-EXT-057','Số dây','6'),
-('GTR-EXT-057','Pickup','3 single-coil'),
-('GTR-EXT-057','Dáng đàn','Stratocaster'),
-('GTR-EXT-058','Số dây','4'),
-('GTR-EXT-058','Pickup','Split single-coil'),
-('GTR-EXT-058','Loại','Electric bass'),
-('GTR-EXT-059','Số dây','6'),
-('GTR-EXT-059','Kích thước','38 inch'),
-('GTR-EXT-059','Màn hình','3.5 inch cảm ứng'),
-('DRM-EXT-060','Cấu hình','5 trống'),
-('DRM-EXT-060','Bass drum','22 inch'),
-('DRM-EXT-060','Loại','Trống cơ'),
-('DRM-EXT-061','Module','TD-07'),
-('DRM-EXT-061','Mặt pad','Mesh'),
-('DRM-EXT-061','Loại','Trống điện'),
-('DRM-EXT-062','Đường kính','14 inch'),
-('DRM-EXT-062','Độ sâu','5.5 inch'),
-('DRM-EXT-062','Vỏ trống','Birch'),
-('DRM-EXT-063','Loại','Cajon'),
-('DRM-EXT-063','Mặt gõ','Gỗ'),
-('DRM-EXT-063','Cơ chế','Dây snare'),
-('AUD-EXT-064','Công suất','40 W'),
-('AUD-EXT-064','Loa','10 inch'),
-('AUD-EXT-064','Loại','Combo bass'),
-('AUD-EXT-065','Công suất','10 W'),
-('AUD-EXT-065','Loại','Combo acoustic'),
-('AUD-EXT-065','Hiệu ứng','Mô phỏng micro'),
-('AUD-EXT-066','Công suất','100 W'),
-('AUD-EXT-066','Loa','12 inch và tweeter'),
-('AUD-EXT-066','Loại','Combo keyboard'),
-('AUD-EXT-067','Công suất','40 W'),
-('AUD-EXT-067','Loa','12 inch'),
-('AUD-EXT-067','Mạch khuếch đại','Đèn điện tử'),
-('KBD-EXT-068','Số phím','61'),
-('KBD-EXT-068','Loại','Synthesizer workstation'),
-('KBD-EXT-068','Bộ điều khiển','Pad'),
-('KBD-EXT-069','Số phím','61'),
-('KBD-EXT-069','Âm sắc','850'),
-('KBD-EXT-069','Điệu đệm','415'),
-('KBD-EXT-070','Số phím','61'),
-('KBD-EXT-070','Nguồn âm','AiX'),
-('KBD-EXT-070','Nguồn điện','Adapter hoặc pin AA'),
-('UKL-EXT-071','Số dây','4'),
-('UKL-EXT-071','Kích cỡ','Baritone'),
-('UKL-EXT-071','Lên dây','D-G-B-E'),
-('VLN-EXT-072','Số dây','4'),
-('VLN-EXT-072','Kích thước','4/4'),
-('VLN-EXT-072','Loại','Violin acoustic'),
-('VLN-EXT-073','Số dây','4'),
-('VLN-EXT-073','Kích thước','4/4'),
-('VLN-EXT-073','Pickup','Piezo'),
-('VLN-EXT-074','Số dây','4'),
-('VLN-EXT-074','Loại','Violin điện'),
-('VLN-EXT-074','Pickup','Piezo thụ động'),
-('WND-EXT-075','Giọng','Bb'),
-('WND-EXT-075','Loại','Saxophone tenor'),
-('WND-EXT-075','Hoàn thiện','Sơn lacquer'),
-('WND-EXT-076','Giọng','Bb'),
-('WND-EXT-076','Đường kính loa','123 mm'),
-('WND-EXT-076','Cơ chế','3 piston'),
-('WND-EXT-077','Giọng','Bb'),
-('WND-EXT-077','Loại','Tenor trombone'),
-('WND-EXT-077','Cơ chế','Ống trượt'),
-('AUD-EXT-078','Công suất','70 W'),
-('AUD-EXT-078','Woofer','5 inch'),
-('AUD-EXT-078','Đầu vào','XLR và TRS'),
-('AUD-EXT-079','Số kênh','10'),
-('AUD-EXT-079','Kết nối','USB'),
-('AUD-EXT-079','Nguồn phantom','48 V'),
-('AUD-EXT-080','Số phím','25'),
-('AUD-EXT-080','Số pad','8'),
-('AUD-EXT-080','Kết nối','USB MIDI');
+                              ('PNO-EXT-049','Số phím','88'),
+                              ('PNO-EXT-049','Bàn phím','Responsive Hammer Compact'),
+                              ('PNO-EXT-049','Nguồn âm','Shigeru Kawai SK-EX'),
+                              ('PNO-EXT-050','Số phím','88'),
+                              ('PNO-EXT-050','Bàn phím','Natural Weighted Hammer'),
+                              ('PNO-EXT-050','Loại','Piano điện'),
+                              ('PNO-EXT-051','Số phím','88'),
+                              ('PNO-EXT-051','Kiểu đàn','Upright'),
+                              ('PNO-EXT-051','Số pedal','3'),
+                              ('PNO-EXT-051','Chiều cao','121 cm'),
+                              ('PNO-EXT-052','Số phím','88'),
+                              ('PNO-EXT-052','Kiểu đàn','Grand piano'),
+                              ('PNO-EXT-052','Số pedal','3'),
+                              ('PNO-EXT-052','Chiều dài','151 cm'),
+                              ('PNO-EXT-053','Số phím','88'),
+                              ('PNO-EXT-053','Loại phím','Phím búa'),
+                              ('PNO-EXT-053','Kết nối','Bluetooth'),
+                              ('GTR-EXT-054','Số dây','6'),
+                              ('GTR-EXT-054','Dáng đàn','Grand Auditorium cutaway'),
+                              ('GTR-EXT-054','Loại dây','Thép'),
+                              ('GTR-EXT-055','Số dây','6'),
+                              ('GTR-EXT-055','Dáng đàn','Dreadnought'),
+                              ('GTR-EXT-055','Loại dây','Thép'),
+                              ('GTR-EXT-056','Số dây','6'),
+                              ('GTR-EXT-056','Loại dây','Nylon'),
+                              ('GTR-EXT-056','Mặt đàn','Spruce'),
+                              ('GTR-EXT-057','Số dây','6'),
+                              ('GTR-EXT-057','Pickup','3 single-coil'),
+                              ('GTR-EXT-057','Dáng đàn','Stratocaster'),
+                              ('GTR-EXT-058','Số dây','4'),
+                              ('GTR-EXT-058','Pickup','Split single-coil'),
+                              ('GTR-EXT-058','Loại','Electric bass'),
+                              ('GTR-EXT-059','Số dây','6'),
+                              ('GTR-EXT-059','Kích thước','38 inch'),
+                              ('GTR-EXT-059','Màn hình','3.5 inch cảm ứng'),
+                              ('DRM-EXT-060','Cấu hình','5 trống'),
+                              ('DRM-EXT-060','Bass drum','22 inch'),
+                              ('DRM-EXT-060','Loại','Trống cơ'),
+                              ('DRM-EXT-061','Module','TD-07'),
+                              ('DRM-EXT-061','Mặt pad','Mesh'),
+                              ('DRM-EXT-061','Loại','Trống điện'),
+                              ('DRM-EXT-062','Đường kính','14 inch'),
+                              ('DRM-EXT-062','Độ sâu','5.5 inch'),
+                              ('DRM-EXT-062','Vỏ trống','Birch'),
+                              ('DRM-EXT-063','Loại','Cajon'),
+                              ('DRM-EXT-063','Mặt gõ','Gỗ'),
+                              ('DRM-EXT-063','Cơ chế','Dây snare'),
+                              ('AUD-EXT-064','Công suất','40 W'),
+                              ('AUD-EXT-064','Loa','10 inch'),
+                              ('AUD-EXT-064','Loại','Combo bass'),
+                              ('AUD-EXT-065','Công suất','10 W'),
+                              ('AUD-EXT-065','Loại','Combo acoustic'),
+                              ('AUD-EXT-065','Hiệu ứng','Mô phỏng micro'),
+                              ('AUD-EXT-066','Công suất','100 W'),
+                              ('AUD-EXT-066','Loa','12 inch và tweeter'),
+                              ('AUD-EXT-066','Loại','Combo keyboard'),
+                              ('AUD-EXT-067','Công suất','40 W'),
+                              ('AUD-EXT-067','Loa','12 inch'),
+                              ('AUD-EXT-067','Mạch khuếch đại','Đèn điện tử'),
+                              ('KBD-EXT-068','Số phím','61'),
+                              ('KBD-EXT-068','Loại','Synthesizer workstation'),
+                              ('KBD-EXT-068','Bộ điều khiển','Pad'),
+                              ('KBD-EXT-069','Số phím','61'),
+                              ('KBD-EXT-069','Âm sắc','850'),
+                              ('KBD-EXT-069','Điệu đệm','415'),
+                              ('KBD-EXT-070','Số phím','61'),
+                              ('KBD-EXT-070','Nguồn âm','AiX'),
+                              ('KBD-EXT-070','Nguồn điện','Adapter hoặc pin AA'),
+                              ('UKL-EXT-071','Số dây','4'),
+                              ('UKL-EXT-071','Kích cỡ','Baritone'),
+                              ('UKL-EXT-071','Lên dây','D-G-B-E'),
+                              ('VLN-EXT-072','Số dây','4'),
+                              ('VLN-EXT-072','Kích thước','4/4'),
+                              ('VLN-EXT-072','Loại','Violin acoustic'),
+                              ('VLN-EXT-073','Số dây','4'),
+                              ('VLN-EXT-073','Kích thước','4/4'),
+                              ('VLN-EXT-073','Pickup','Piezo'),
+                              ('VLN-EXT-074','Số dây','4'),
+                              ('VLN-EXT-074','Loại','Violin điện'),
+                              ('VLN-EXT-074','Pickup','Piezo thụ động'),
+                              ('WND-EXT-075','Giọng','Bb'),
+                              ('WND-EXT-075','Loại','Saxophone tenor'),
+                              ('WND-EXT-075','Hoàn thiện','Sơn lacquer'),
+                              ('WND-EXT-076','Giọng','Bb'),
+                              ('WND-EXT-076','Đường kính loa','123 mm'),
+                              ('WND-EXT-076','Cơ chế','3 piston'),
+                              ('WND-EXT-077','Giọng','Bb'),
+                              ('WND-EXT-077','Loại','Tenor trombone'),
+                              ('WND-EXT-077','Cơ chế','Ống trượt'),
+                              ('AUD-EXT-078','Công suất','70 W'),
+                              ('AUD-EXT-078','Woofer','5 inch'),
+                              ('AUD-EXT-078','Đầu vào','XLR và TRS'),
+                              ('AUD-EXT-079','Số kênh','10'),
+                              ('AUD-EXT-079','Kết nối','USB'),
+                              ('AUD-EXT-079','Nguồn phantom','48 V'),
+                              ('AUD-EXT-080','Số phím','25'),
+                              ('AUD-EXT-080','Số pad','8'),
+                              ('AUD-EXT-080','Kết nối','USB MIDI');
 START TRANSACTION;
 INSERT INTO brands(name,country,is_active) SELECT 'Kawai','Nhật Bản',TRUE WHERE NOT EXISTS (SELECT 1 FROM brands WHERE name='Kawai');
 INSERT INTO brands(name,country,is_active) SELECT 'Korg','Nhật Bản',TRUE WHERE NOT EXISTS (SELECT 1 FROM brands WHERE name='Korg');
@@ -2270,8 +2270,8 @@ INSERT INTO brands(name,country,is_active) SELECT 'Akai','Nhật Bản',TRUE WHE
 -- Chụp danh sách đủ điều kiện trước INSERT, không ghi đè sản phẩm admin đã có.
 CREATE TEMPORARY TABLE tmp_ms32_new ENGINE=InnoDB AS
 SELECT s.* FROM tmp_ms32_seed s
-JOIN categories c ON c.slug=s.category_slug AND c.is_active=TRUE
-JOIN brands b ON b.name=s.brand_name AND b.is_active=TRUE
+                    JOIN categories c ON c.slug=s.category_slug AND c.is_active=TRUE
+                    JOIN brands b ON b.name=s.brand_name AND b.is_active=TRUE
 WHERE NOT EXISTS (SELECT 1 FROM products p WHERE p.sku_code=s.sku OR p.slug=s.slug OR p.name=s.name)
   AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.sku=CONCAT(s.sku,'-STD'));
 INSERT INTO products(category_id,brand_id,promotion_id,sku_code,name,slug,description,material,origin,skill_level,base_price,main_image_url,audio_demo_url,is_featured,is_active)
@@ -2284,24 +2284,24 @@ INSERT INTO product_images(product_id,image_url,sort_order)
 SELECT p.id,n.photo,1 FROM tmp_ms32_new n JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug;
 INSERT INTO category_brands(category_id,brand_id)
 SELECT DISTINCT p.category_id,p.brand_id FROM tmp_ms32_new n
-JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug
+                                                  JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug
 WHERE NOT EXISTS (SELECT 1 FROM category_brands cb WHERE cb.category_id=p.category_id AND cb.brand_id=p.brand_id);
 INSERT INTO product_attributes(name,unit)
 SELECT DISTINCT a.attr_name,NULL FROM tmp_ms32_attr a JOIN tmp_ms32_new n ON n.sku=a.sku
 WHERE NOT EXISTS (SELECT 1 FROM product_attributes pa WHERE pa.name=a.attr_name);
 INSERT INTO product_attribute_values(product_id,attribute_id,attribute_value)
 SELECT p.id,pa.id,a.attr_value FROM tmp_ms32_attr a JOIN tmp_ms32_new n ON n.sku=a.sku
-JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug JOIN product_attributes pa ON pa.name=a.attr_name;
+                                                    JOIN products p ON p.sku_code=n.sku AND p.slug=n.slug JOIN product_attributes pa ON pa.name=a.attr_name;
 COMMIT;
 -- Kiểm tra: mới thêm 32 lần đầu (nếu không trùng), 0 lần chạy lại.
 SELECT COUNT(*) AS newly_inserted FROM tmp_ms32_new;
 SELECT COUNT(*) AS total_products, SUM(is_active=TRUE) AS active_products FROM products;
 SELECT s.sku,s.name,p.id,p.is_active, (SELECT COUNT(*) FROM product_variants v WHERE v.product_id=p.id) AS variants,
- (SELECT COUNT(*) FROM product_images pi WHERE pi.product_id=p.id) AS photos,
- (SELECT COUNT(*) FROM product_attribute_values av WHERE av.product_id=p.id) AS attributes,
- pr.name AS promotion, CASE WHEN p.id IS NULL THEN 'CHECK_COLLISION_OR_MISSING_CATEGORY' ELSE 'PRESENT' END AS result
+       (SELECT COUNT(*) FROM product_images pi WHERE pi.product_id=p.id) AS photos,
+       (SELECT COUNT(*) FROM product_attribute_values av WHERE av.product_id=p.id) AS attributes,
+       pr.name AS promotion, CASE WHEN p.id IS NULL THEN 'CHECK_COLLISION_OR_MISSING_CATEGORY' ELSE 'PRESENT' END AS result
 FROM tmp_ms32_seed s LEFT JOIN products p ON p.sku_code=s.sku AND p.slug=s.slug
-LEFT JOIN promotions pr ON pr.id=p.promotion_id ORDER BY s.category_slug,s.sku;
+                     LEFT JOIN promotions pr ON pr.id=p.promotion_id ORDER BY s.category_slug,s.sku;
 DROP TEMPORARY TABLE tmp_ms32_attr;
 DROP TEMPORARY TABLE tmp_ms32_new;
 DROP TEMPORARY TABLE tmp_ms32_seed;
@@ -2320,10 +2320,10 @@ UPDATE orders SET loyalty_awarded = CASE WHEN status='DELIVERED' THEN TRUE ELSE 
 ALTER TABLE orders MODIFY COLUMN loyalty_awarded BOOLEAN NOT NULL DEFAULT FALSE;
 UPDATE orders SET finalized_at=customer_confirmed_at WHERE finalized_at IS NULL AND customer_confirmed_at IS NOT NULL AND status='DELIVERED';
 CREATE TABLE IF NOT EXISTS review_image_data (
-  review_id BIGINT PRIMARY KEY,
-  image_bytes MEDIUMBLOB NOT NULL,
-  CONSTRAINT fk_review_image_review FOREIGN KEY(review_id) REFERENCES reviews(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+                                                 review_id BIGINT PRIMARY KEY,
+                                                 image_bytes MEDIUMBLOB NOT NULL,
+                                                 CONSTRAINT fk_review_image_review FOREIGN KEY(review_id) REFERENCES reviews(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB;
 -- No data deletion. Old expired orders will be handled by the new scheduler after startup.
 -- Diagnostic: identify old accounts whose 0/+84 variants are logically duplicates. No automatic merge.
 SELECT CASE WHEN phone LIKE '+84%' THEN CONCAT('0',SUBSTRING(phone,4)) ELSE phone END AS normalized_phone,COUNT(*) AS accounts
@@ -2338,39 +2338,39 @@ USE musicstoredb_v2;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_source VARCHAR(12) NOT NULL DEFAULT 'CART';
 -- ai_order_drafts retains order_id for placed orders. Existing AI orders can be identified from it.
 UPDATE orders o JOIN ai_order_drafts d ON d.order_id=o.id AND d.status='PLACED'
-SET o.order_source='AI' WHERE o.order_source='CART';
+    SET o.order_source='AI' WHERE o.order_source='CART';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS view_history_enabled BOOLEAN NOT NULL DEFAULT TRUE;
 CREATE TABLE IF NOT EXISTS customer_view_history (
- user_id BIGINT NOT NULL, product_id BIGINT NOT NULL,
- viewed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- PRIMARY KEY(user_id,product_id), INDEX idx_cvh_time(user_id,viewed_at),
- CONSTRAINT fk_cvh_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
- CONSTRAINT fk_cvh_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                     user_id BIGINT NOT NULL, product_id BIGINT NOT NULL,
+                                                     viewed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY(user_id,product_id), INDEX idx_cvh_time(user_id,viewed_at),
+    CONSTRAINT fk_cvh_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_cvh_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS order_cases (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, order_id BIGINT NOT NULL, order_item_id BIGINT NULL,
- kind VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'SUBMITTED',
- reason VARCHAR(1000) NOT NULL, image_bytes MEDIUMBLOB NULL,
- inspection VARCHAR(480), decision VARCHAR(16), decision_note VARCHAR(480), completion_note VARCHAR(480),
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at DATETIME(6), closed_at DATETIME(6),
- INDEX idx_oc_order(order_id,status), INDEX idx_oc_status(status,id),
- CONSTRAINT fk_oc_order FOREIGN KEY(order_id) REFERENCES orders(id),
- CONSTRAINT fk_oc_item FOREIGN KEY(order_item_id) REFERENCES order_items(id),
- CONSTRAINT ck_oc_kind CHECK(kind IN ('COMPLAINT','WARRANTY')),
- CONSTRAINT ck_oc_status CHECK(status IN ('SUBMITTED','RECEIVED','INSPECTED','DECIDED','CLOSED')),
- CONSTRAINT ck_oc_decision CHECK(decision IS NULL OR decision IN ('REFUND','EXCHANGE','REJECT','REPAIR'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                           id BIGINT AUTO_INCREMENT PRIMARY KEY, order_id BIGINT NOT NULL, order_item_id BIGINT NULL,
+                                           kind VARCHAR(16) NOT NULL, status VARCHAR(16) NOT NULL DEFAULT 'SUBMITTED',
+    reason VARCHAR(1000) NOT NULL, image_bytes MEDIUMBLOB NULL,
+    inspection VARCHAR(480), decision VARCHAR(16), decision_note VARCHAR(480), completion_note VARCHAR(480),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at DATETIME(6), closed_at DATETIME(6),
+    INDEX idx_oc_order(order_id,status), INDEX idx_oc_status(status,id),
+    CONSTRAINT fk_oc_order FOREIGN KEY(order_id) REFERENCES orders(id),
+    CONSTRAINT fk_oc_item FOREIGN KEY(order_item_id) REFERENCES order_items(id),
+    CONSTRAINT ck_oc_kind CHECK(kind IN ('COMPLAINT','WARRANTY')),
+    CONSTRAINT ck_oc_status CHECK(status IN ('SUBMITTED','RECEIVED','INSPECTED','DECIDED','CLOSED')),
+    CONSTRAINT ck_oc_decision CHECK(decision IS NULL OR decision IN ('REFUND','EXCHANGE','REJECT','REPAIR'))
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS order_case_events (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, case_id BIGINT NOT NULL, actor_id BIGINT NULL,
- status VARCHAR(16) NOT NULL, note VARCHAR(1000) NOT NULL, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- INDEX idx_oce_case(case_id,id), CONSTRAINT fk_oce_case FOREIGN KEY(case_id) REFERENCES order_cases(id) ON DELETE CASCADE,
- CONSTRAINT fk_oce_actor FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                 id BIGINT AUTO_INCREMENT PRIMARY KEY, case_id BIGINT NOT NULL, actor_id BIGINT NULL,
+                                                 status VARCHAR(16) NOT NULL, note VARCHAR(1000) NOT NULL, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX idx_oce_case(case_id,id), CONSTRAINT fk_oce_case FOREIGN KEY(case_id) REFERENCES order_cases(id) ON DELETE CASCADE,
+    CONSTRAINT fk_oce_actor FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- Preserve already recorded complaints; no duplicate rows on rerun.
 START TRANSACTION;
 INSERT INTO order_cases(order_id,kind,status,reason,created_at,closed_at,completion_note)
 SELECT o.id,'COMPLAINT',IF(o.complaint_resolved_at IS NULL,'SUBMITTED','CLOSED'),COALESCE(o.complaint_reason,'Khiếu nại cũ'),o.complaint_at,o.complaint_resolved_at,
- IF(o.complaint_resolved_at IS NULL,NULL,'Hồ sơ đã xử lý trước migration; xem lịch sử đơn hàng')
+       IF(o.complaint_resolved_at IS NULL,NULL,'Hồ sơ đã xử lý trước migration; xem lịch sử đơn hàng')
 FROM orders o WHERE o.complaint_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM order_cases c WHERE c.order_id=o.id AND c.kind='COMPLAINT');
 INSERT INTO order_case_events(case_id,status,note,created_at)
 SELECT c.id,'SUBMITTED',c.reason,c.created_at FROM order_cases c WHERE NOT EXISTS(SELECT 1 FROM order_case_events e WHERE e.case_id=c.id);
@@ -2385,26 +2385,26 @@ SELECT COUNT(*) AS ai_orders FROM orders WHERE order_source='AI';
 -- Apply ONCE to an existing musicstoredb_v2 with all previous patches. Back up first.
 USE musicstoredb_v2;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS checkout_key VARCHAR(36) NULL,
- ADD COLUMN IF NOT EXISTS checkout_hash VARCHAR(64) NULL,
- ADD COLUMN IF NOT EXISTS refunded_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
+    ADD COLUMN IF NOT EXISTS checkout_hash VARCHAR(64) NULL,
+    ADD COLUMN IF NOT EXISTS refunded_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_orders_checkout_key ON orders(customer_id,checkout_key);
 ALTER TABLE products ADD COLUMN IF NOT EXISTS warranty_months INT NOT NULL DEFAULT 0;
 ALTER TABLE order_items ADD COLUMN IF NOT EXISTS warranty_months INT NOT NULL DEFAULT 0,
- ADD COLUMN IF NOT EXISTS refunded_quantity INT NOT NULL DEFAULT 0,
- ADD COLUMN IF NOT EXISTS refunded_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
+    ADD COLUMN IF NOT EXISTS refunded_quantity INT NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS refunded_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
 ALTER TABLE order_cases ADD COLUMN IF NOT EXISTS requested_quantity INT NULL,
- ADD COLUMN IF NOT EXISTS refund_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
+    ADD COLUMN IF NOT EXISTS refund_amount DECIMAL(15,2) NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS order_case_images (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, case_id BIGINT NOT NULL, image_bytes MEDIUMBLOB NOT NULL,
- CONSTRAINT fk_oc_image_case FOREIGN KEY(case_id) REFERENCES order_cases(id) ON DELETE CASCADE,
- INDEX idx_oc_image_case(case_id,id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                 id BIGINT AUTO_INCREMENT PRIMARY KEY, case_id BIGINT NOT NULL, image_bytes MEDIUMBLOB NOT NULL,
+                                                 CONSTRAINT fk_oc_image_case FOREIGN KEY(case_id) REFERENCES order_cases(id) ON DELETE CASCADE,
+    INDEX idx_oc_image_case(case_id,id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS product_editorials (
- product_id BIGINT PRIMARY KEY, content_json LONGTEXT NOT NULL, search_text TEXT NOT NULL,
- updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- CONSTRAINT fk_editorial_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,
- CONSTRAINT ck_editorial_json CHECK(JSON_VALID(content_json))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                  product_id BIGINT PRIMARY KEY, content_json LONGTEXT NOT NULL, search_text TEXT NOT NULL,
+                                                  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT fk_editorial_product FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,
+    CONSTRAINT ck_editorial_json CHECK(JSON_VALID(content_json))
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 -- Old orders with no warranty snapshot remain unverified (0); staff must verify the term using evidence.
 -- Old closed cases remain historical. New cases record exact quantities/refunds.
 -- Before starting backend, cancel or let old unpaid unallocated online orders expire.
@@ -2568,22 +2568,22 @@ CREATE INDEX IF NOT EXISTS idx_products_type ON products(instrument_type,categor
 
 -- Lịch sử hội thoại: mặc định tắt, chỉ CUSTOMER chủ động bật.
 CREATE TABLE IF NOT EXISTS ai_history_preferences (
- user_id BIGINT PRIMARY KEY, enabled BOOLEAN NOT NULL DEFAULT FALSE,
- CONSTRAINT fk_ahp_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                                      user_id BIGINT PRIMARY KEY, enabled BOOLEAN NOT NULL DEFAULT FALSE,
+                                                      CONSTRAINT fk_ahp_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS ai_conversations (
- user_id BIGINT NOT NULL, conversation_id CHAR(36) NOT NULL, title VARCHAR(150) NOT NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- PRIMARY KEY(user_id,conversation_id), INDEX idx_aic_expire(updated_at),
- CONSTRAINT fk_aic_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                                user_id BIGINT NOT NULL, conversation_id CHAR(36) NOT NULL, title VARCHAR(150) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    PRIMARY KEY(user_id,conversation_id), INDEX idx_aic_expire(updated_at),
+    CONSTRAINT fk_aic_user FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS ai_messages (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, conversation_id CHAR(36) NOT NULL,
- question VARCHAR(500) NOT NULL, reply TEXT NOT NULL, mode VARCHAR(40) NOT NULL, page_product_id BIGINT NULL, page_article_id BIGINT NULL,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- INDEX idx_aim_conversation(user_id,conversation_id,id),
- CONSTRAINT fk_aim_conversation FOREIGN KEY(user_id,conversation_id) REFERENCES ai_conversations(user_id,conversation_id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+                                           id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT NOT NULL, conversation_id CHAR(36) NOT NULL,
+    question VARCHAR(500) NOT NULL, reply TEXT NOT NULL, mode VARCHAR(40) NOT NULL, page_product_id BIGINT NULL, page_article_id BIGINT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX idx_aim_conversation(user_id,conversation_id,id),
+    CONSTRAINT fk_aim_conversation FOREIGN KEY(user_id,conversation_id) REFERENCES ai_conversations(user_id,conversation_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 
 
@@ -2596,9 +2596,9 @@ SELECT p.id AS product_id, p.sku_code, p.name AS product_name,
        COALESCE(SUM(v.stock_quantity),0) AS total_stock,
        COUNT(v.id) AS variant_count
 FROM products p
-JOIN categories c ON c.id=p.category_id AND c.is_active=1
-LEFT JOIN brands b ON b.id=p.brand_id
-LEFT JOIN product_variants v ON v.product_id=p.id AND v.is_active=1
+         JOIN categories c ON c.id=p.category_id AND c.is_active=1
+         LEFT JOIN brands b ON b.id=p.brand_id
+         LEFT JOIN product_variants v ON v.product_id=p.id AND v.is_active=1
 WHERE p.is_active=1 AND (p.brand_id IS NULL OR b.is_active=1)
 GROUP BY p.id,p.sku_code,p.name,c.name,b.name,p.base_price,p.is_active;
 
@@ -2608,10 +2608,10 @@ SELECT p.id AS product_id,p.name AS product_name,
        SUM(oi.quantity-oi.refunded_quantity) AS sold_quantity,
        SUM(oi.unit_price*(oi.quantity-oi.refunded_quantity)) AS sold_amount
 FROM order_items oi JOIN orders o ON o.id=oi.order_id
-JOIN product_variants v ON v.id=oi.variant_id
-JOIN products p ON p.id=v.product_id
-JOIN categories c ON c.id=p.category_id AND c.is_active=1
-LEFT JOIN brands b ON b.id=p.brand_id
+                    JOIN product_variants v ON v.id=oi.variant_id
+                    JOIN products p ON p.id=v.product_id
+                    JOIN categories c ON c.id=p.category_id AND c.is_active=1
+                    LEFT JOIN brands b ON b.id=p.brand_id
 WHERE o.status='DELIVERED' AND p.is_active=1 AND (p.brand_id IS NULL OR b.is_active=1)
 GROUP BY p.id,p.name HAVING SUM(oi.quantity-oi.refunded_quantity)>0;
 
@@ -2620,14 +2620,14 @@ GROUP BY p.id,p.name HAVING SUM(oi.quantity-oi.refunded_quantity)>0;
 -- Run with Backend stopped; back up MariaDB first. Existing musicstoredb_v2 only.
 USE musicstoredb_v2;
 CREATE TABLE IF NOT EXISTS inventory_movements (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, variant_id BIGINT NOT NULL,
- available_before INT NOT NULL, available_after INT NOT NULL, damaged_delta INT NOT NULL DEFAULT 0,
- kind VARCHAR(32) NOT NULL, reference_id BIGINT NULL, actor_id BIGINT NULL, reason VARCHAR(500),
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- INDEX idx_inventory_variant_id(variant_id,id),
- FOREIGN KEY(variant_id) REFERENCES product_variants(id), FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL,
- CHECK(available_before>=0 AND available_after>=0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                   id BIGINT AUTO_INCREMENT PRIMARY KEY, variant_id BIGINT NOT NULL,
+                                                   available_before INT NOT NULL, available_after INT NOT NULL, damaged_delta INT NOT NULL DEFAULT 0,
+                                                   kind VARCHAR(32) NOT NULL, reference_id BIGINT NULL, actor_id BIGINT NULL, reason VARCHAR(500),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    INDEX idx_inventory_variant_id(variant_id,id),
+    FOREIGN KEY(variant_id) REFERENCES product_variants(id), FOREIGN KEY(actor_id) REFERENCES users(id) ON DELETE SET NULL,
+    CHECK(available_before>=0 AND available_after>=0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT INTO inventory_movements(variant_id,available_before,available_after,kind,reason)
 SELECT v.id,v.stock_quantity,v.stock_quantity,'OPENING','Số dư tại thời điểm bắt đầu theo dõi; không phải lịch sử cũ'
 FROM product_variants v WHERE NOT EXISTS(SELECT 1 FROM inventory_movements m WHERE m.variant_id=v.id);
@@ -2635,16 +2635,16 @@ CREATE INDEX IF NOT EXISTS idx_notify_user_read_id ON customer_notifications(use
 ALTER TABLE customer_notifications ADD COLUMN IF NOT EXISTS notification_type VARCHAR(20) NOT NULL DEFAULT 'OTHER';
 -- Only infer historical type once; explicit new writes use the same classification in Java.
 UPDATE customer_notifications SET notification_type=CASE
- WHEN title REGEXP 'khiếu nại|hồ sơ|bảo hành|đổi trả|yêu cầu đã hoàn tất|kết quả xử lý yêu cầu|kiểm tra sản phẩm|tiếp nhận yêu cầu' THEN 'CASE'
- WHEN title REGEXP 'ưu đãi|khuyến mãi|giảm giá|voucher|coupon' AND order_id IS NULL THEN 'PROMO'
+                                                        WHEN title REGEXP 'khiếu nại|hồ sơ|bảo hành|đổi trả|yêu cầu đã hoàn tất|kết quả xử lý yêu cầu|kiểm tra sản phẩm|tiếp nhận yêu cầu' THEN 'CASE'
+                                                        WHEN title REGEXP 'ưu đãi|khuyến mãi|giảm giá|voucher|coupon' AND order_id IS NULL THEN 'PROMO'
  WHEN order_id IS NOT NULL THEN 'ORDER' ELSE 'OTHER' END WHERE notification_type='OTHER';
 CREATE INDEX IF NOT EXISTS idx_notify_type ON customer_notifications(user_id,notification_type,id);
 CREATE TABLE IF NOT EXISTS ai_request_metrics (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
- duration_ms BIGINT NOT NULL, outcome VARCHAR(20) NOT NULL, used_gemini BOOLEAN NOT NULL,
- used_catalog BOOLEAN NOT NULL, used_redis BOOLEAN NOT NULL, cached BOOLEAN NOT NULL DEFAULT FALSE,
- INDEX idx_ai_metrics_time(created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                  id BIGINT AUTO_INCREMENT PRIMARY KEY, created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    duration_ms BIGINT NOT NULL, outcome VARCHAR(20) NOT NULL, used_gemini BOOLEAN NOT NULL,
+    used_catalog BOOLEAN NOT NULL, used_redis BOOLEAN NOT NULL, cached BOOLEAN NOT NULL DEFAULT FALSE,
+    INDEX idx_ai_metrics_time(created_at)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 ALTER TABLE ai_messages ADD COLUMN IF NOT EXISTS source_codes VARCHAR(150) NULL;
 
@@ -2656,21 +2656,21 @@ USE musicstoredb_v2;
 -- Chạy trên DB đã áp dụng bản 20261127-091607. Không chạy lại seed.
 ALTER TABLE shipments ADD COLUMN IF NOT EXISTS retry_at DATETIME(6) NULL, ADD COLUMN IF NOT EXISTS retry_approved BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE TABLE IF NOT EXISTS shipment_attempts (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, shipment_id BIGINT NOT NULL, order_id BIGINT NOT NULL,
- tracking_code VARCHAR(100), assigned_staff_id BIGINT NULL, actor_id BIGINT NOT NULL,
- status VARCHAR(25) NOT NULL, started_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), finished_at DATETIME(6), reason VARCHAR(500),
- INDEX idx_attempt_ship(shipment_id,id), FOREIGN KEY(shipment_id) REFERENCES shipments(id), FOREIGN KEY(order_id) REFERENCES orders(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                 id BIGINT AUTO_INCREMENT PRIMARY KEY, shipment_id BIGINT NOT NULL, order_id BIGINT NOT NULL,
+                                                 tracking_code VARCHAR(100), assigned_staff_id BIGINT NULL, actor_id BIGINT NOT NULL,
+    status VARCHAR(25) NOT NULL, started_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), finished_at DATETIME(6), reason VARCHAR(500),
+    INDEX idx_attempt_ship(shipment_id,id), FOREIGN KEY(shipment_id) REFERENCES shipments(id), FOREIGN KEY(order_id) REFERENCES orders(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ALTER TABLE product_variants ADD COLUMN IF NOT EXISTS reorder_min INT NOT NULL DEFAULT 5;
 CREATE TABLE IF NOT EXISTS instrument_serials (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, order_item_id BIGINT NOT NULL, serial_code VARCHAR(120) NOT NULL UNIQUE, created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6), actor_id BIGINT NOT NULL,
- FOREIGN KEY(order_item_id) REFERENCES order_items(id), INDEX idx_serial_item(order_item_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                  id BIGINT AUTO_INCREMENT PRIMARY KEY, order_item_id BIGINT NOT NULL, serial_code VARCHAR(120) NOT NULL UNIQUE, created_at DATETIME(6) DEFAULT CURRENT_TIMESTAMP(6), actor_id BIGINT NOT NULL,
+    FOREIGN KEY(order_item_id) REFERENCES order_items(id), INDEX idx_serial_item(order_item_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS audit_logs (
- id BIGINT AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT NOT NULL, actor_name VARCHAR(150) NOT NULL, actor_role VARCHAR(30) NOT NULL,
- action VARCHAR(60) NOT NULL, target VARCHAR(80) NOT NULL, target_id BIGINT, before_json TEXT, after_json TEXT,
- created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), INDEX idx_audit_time(created_at,id), INDEX idx_audit_actor(actor_id,id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                          id BIGINT AUTO_INCREMENT PRIMARY KEY, actor_id BIGINT NOT NULL, actor_name VARCHAR(150) NOT NULL, actor_role VARCHAR(30) NOT NULL,
+    action VARCHAR(60) NOT NULL, target VARCHAR(80) NOT NULL, target_id BIGINT, before_json TEXT, after_json TEXT,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), INDEX idx_audit_time(created_at,id), INDEX idx_audit_actor(actor_id,id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ALTER TABLE instrument_serials ADD COLUMN IF NOT EXISTS retired_at DATETIME(6) NULL;
 ALTER TABLE order_cases ADD COLUMN IF NOT EXISTS serial_id BIGINT NULL;
 -- Không backfill serial; chỉ gán serial thực tế. Dữ liệu lịch sử cũ giữ nguyên.
@@ -2687,7 +2687,7 @@ INSERT INTO loyalty_point_history(customer_id,delta,balance_after)
 SELECT u.id,u.loyalty_points,u.loyalty_points FROM users u WHERE u.role='CUSTOMER' AND NOT EXISTS(SELECT 1 FROM loyalty_point_history h WHERE h.customer_id=u.id);
 -- One-statement trigger; no custom DELIMITER required. Covers existing order award/refund and redemption.
 CREATE TRIGGER IF NOT EXISTS ms_loyalty_points_history AFTER UPDATE ON users FOR EACH ROW
-INSERT INTO loyalty_point_history(customer_id,delta,balance_after)
+                                                             INSERT INTO loyalty_point_history(customer_id,delta,balance_after)
 SELECT NEW.id,NEW.loyalty_points-OLD.loyalty_points,NEW.loyalty_points FROM DUAL WHERE NEW.role='CUSTOMER' AND NEW.loyalty_points<>OLD.loyalty_points;
 INSERT INTO coupons(code,description,discount_type,discount_value,min_order_amount,start_at,end_at,is_active) SELECT 'MSPOINT10','Đổi 10 điểm giảm 20,000đ hóa đơn','FIXED',20000,200000,CURRENT_TIMESTAMP, '2030-12-31 23:59:59',TRUE WHERE NOT EXISTS(SELECT 1 FROM coupons WHERE code='MSPOINT10');
 INSERT IGNORE INTO loyalty_rewards(coupon_id,points_cost) SELECT id,10 FROM coupons WHERE code='MSPOINT10';
@@ -2727,45 +2727,45 @@ SELECT p.id,p.sku_code,p.name,f.dimensions,f.weight_kg,f.box_contents,f.manual_u
 USE musicstoredb_v2;
 -- Historical balances remain unchanged. Old history does not distinguish refunds/redemptions.
 CREATE TABLE IF NOT EXISTS loyalty_accounts (
- customer_id BIGINT PRIMARY KEY, rank_points BIGINT NOT NULL DEFAULT 0, recovery_points BIGINT NOT NULL DEFAULT 0,
- FOREIGN KEY(customer_id) REFERENCES users(id) ON DELETE CASCADE,
- CHECK(rank_points>=0 AND recovery_points>=0)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+                                                customer_id BIGINT PRIMARY KEY, rank_points BIGINT NOT NULL DEFAULT 0, recovery_points BIGINT NOT NULL DEFAULT 0,
+                                                FOREIGN KEY(customer_id) REFERENCES users(id) ON DELETE CASCADE,
+    CHECK(rank_points>=0 AND recovery_points>=0)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO loyalty_accounts(customer_id,rank_points,recovery_points)
 SELECT u.id,GREATEST(u.loyalty_points,COALESCE(SUM(CASE WHEN h.delta>0 THEN h.delta ELSE 0 END),0)),0
 FROM users u LEFT JOIN loyalty_point_history h ON h.customer_id=u.id WHERE u.role='CUSTOMER' GROUP BY u.id,u.loyalty_points;
 ALTER TABLE loyalty_point_history ADD COLUMN IF NOT EXISTS event_kind VARCHAR(24) NOT NULL DEFAULT 'LEGACY',
- ADD COLUMN IF NOT EXISTS order_code VARCHAR(40) NULL,
- ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(40) NULL,
- ADD COLUMN IF NOT EXISTS rank_delta BIGINT NULL,
- ADD COLUMN IF NOT EXISTS recovery_after BIGINT NULL;
+    ADD COLUMN IF NOT EXISTS order_code VARCHAR(40) NULL,
+    ADD COLUMN IF NOT EXISTS coupon_code VARCHAR(40) NULL,
+    ADD COLUMN IF NOT EXISTS rank_delta BIGINT NULL,
+    ADD COLUMN IF NOT EXISTS recovery_after BIGINT NULL;
 -- New service writes exactly one audit entry per transaction, including zero balance changes.
 DROP TRIGGER IF EXISTS ms_loyalty_points_history;
 CREATE TABLE IF NOT EXISTS loyalty_program (
- id INT PRIMARY KEY, spend_per_point DECIMAL(15,2) NOT NULL,
- silver_points BIGINT NOT NULL, gold_points BIGINT NOT NULL, platinum_points BIGINT NOT NULL,
- CHECK(spend_per_point>0 AND silver_points>0 AND gold_points>silver_points AND platinum_points>gold_points)
-) ENGINE=InnoDB;
+                                               id INT PRIMARY KEY, spend_per_point DECIMAL(15,2) NOT NULL,
+    silver_points BIGINT NOT NULL, gold_points BIGINT NOT NULL, platinum_points BIGINT NOT NULL,
+    CHECK(spend_per_point>0 AND silver_points>0 AND gold_points>silver_points AND platinum_points>gold_points)
+    ) ENGINE=InnoDB;
 INSERT IGNORE INTO loyalty_program VALUES(1,100000,500,2000,5000);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS loyalty_spend_per_point DECIMAL(15,2) NULL,
- ADD COLUMN IF NOT EXISTS shipping_region VARCHAR(12) NULL,
- ADD COLUMN IF NOT EXISTS shipping_province VARCHAR(120) NULL,
- ADD COLUMN IF NOT EXISTS delivery_min_days INT NULL,
- ADD COLUMN IF NOT EXISTS delivery_max_days INT NULL,
- ADD COLUMN IF NOT EXISTS shipping_policy_snapshot TEXT NULL;
+    ADD COLUMN IF NOT EXISTS shipping_region VARCHAR(12) NULL,
+    ADD COLUMN IF NOT EXISTS shipping_province VARCHAR(120) NULL,
+    ADD COLUMN IF NOT EXISTS delivery_min_days INT NULL,
+    ADD COLUMN IF NOT EXISTS delivery_max_days INT NULL,
+    ADD COLUMN IF NOT EXISTS shipping_policy_snapshot TEXT NULL;
 ALTER TABLE products ADD COLUMN IF NOT EXISTS shipping_group VARCHAR(16) NULL;
 -- Initial classification from current taxonomy; Admin can correct each product. Never overwrite an existing group.
 UPDATE products SET shipping_group=CASE
- WHEN LOWER(COALESCE(instrument_type,''))='grand piano' OR LOWER(name) LIKE '%grand piano%' THEN 'SPECIAL'
- WHEN LOWER(COALESCE(instrument_type,'')) IN ('piano co','trong co') OR LOWER(name) LIKE '%piano cơ%' OR LOWER(name) LIKE '%trống cơ%' OR LOWER(name) LIKE '%bộ trống pearl%' THEN 'BULKY'
- WHEN LOWER(COALESCE(instrument_type,'')) IN ('piano dien','keyboard','synthesizer','trong dien') OR LOWER(name) LIKE '%piano điện%' OR LOWER(name) LIKE '%keyboard%' OR LOWER(name) LIKE '%trống điện%' THEN 'LARGE'
- WHEN LOWER(COALESCE(instrument_type,'')) IN ('day guitar','phu kien','recorder','sao','harmonica','flute') OR LOWER(name) LIKE '%dây guitar%' THEN 'SMALL'
- ELSE 'REGULAR' END WHERE shipping_group IS NULL;
+                                       WHEN LOWER(COALESCE(instrument_type,''))='grand piano' OR LOWER(name) LIKE '%grand piano%' THEN 'SPECIAL'
+                                       WHEN LOWER(COALESCE(instrument_type,'')) IN ('piano co','trong co') OR LOWER(name) LIKE '%piano cơ%' OR LOWER(name) LIKE '%trống cơ%' OR LOWER(name) LIKE '%bộ trống pearl%' THEN 'BULKY'
+                                       WHEN LOWER(COALESCE(instrument_type,'')) IN ('piano dien','keyboard','synthesizer','trong dien') OR LOWER(name) LIKE '%piano điện%' OR LOWER(name) LIKE '%keyboard%' OR LOWER(name) LIKE '%trống điện%' THEN 'LARGE'
+                                       WHEN LOWER(COALESCE(instrument_type,'')) IN ('day guitar','phu kien','recorder','sao','harmonica','flute') OR LOWER(name) LIKE '%dây guitar%' THEN 'SMALL'
+                                       ELSE 'REGULAR' END WHERE shipping_group IS NULL;
 -- Preserve the old fee schedule by default: large = regular; special = bulky until Admin sets different amounts.
 ALTER TABLE shipping_rates ADD COLUMN IF NOT EXISTS large_fee DECIMAL(15,2) NULL,
- ADD COLUMN IF NOT EXISTS large_extra_days INT NULL,
- ADD COLUMN IF NOT EXISTS special_fee DECIMAL(15,2) NULL,
- ADD COLUMN IF NOT EXISTS special_extra_days INT NULL;
+    ADD COLUMN IF NOT EXISTS large_extra_days INT NULL,
+    ADD COLUMN IF NOT EXISTS special_fee DECIMAL(15,2) NULL,
+    ADD COLUMN IF NOT EXISTS special_extra_days INT NULL;
 -- NULL means inherit old rates (large 0 surcharge; special inherits bulky fee/days).
 SELECT COUNT(*) AS loyalty_accounts FROM loyalty_accounts;
 SELECT shipping_group,COUNT(*) AS products FROM products GROUP BY shipping_group;
@@ -2797,12 +2797,12 @@ ALTER TABLE orders
 -- Existing completed/cancelled orders are untouched. A legacy pending request
 -- without sufficient history remains blocked until a manual audit.
 UPDATE orders o
-JOIN order_status_history h ON h.id = (
+    JOIN order_status_history h ON h.id = (
     SELECT MAX(h2.id) FROM order_status_history h2
     WHERE h2.order_id=o.id AND h2.new_status='CANCEL_REQUESTED'
-)
-LEFT JOIN users u ON u.id=h.changed_by
-SET o.cancel_request_origin=CASE WHEN u.role='CUSTOMER' THEN 'CUSTOMER' ELSE 'STAFF' END,
+    )
+    LEFT JOIN users u ON u.id=h.changed_by
+    SET o.cancel_request_origin=CASE WHEN u.role='CUSTOMER' THEN 'CUSTOMER' ELSE 'STAFF' END,
     o.cancel_previous_status=h.old_status,
     o.cancel_request_reason=COALESCE(NULLIF(o.cancel_reason,''), NULLIF(h.note,'')),
     o.cancel_requested_by=h.changed_by,
@@ -2814,9 +2814,9 @@ WHERE o.status='CANCEL_REQUESTED' AND o.cancel_decision IS NULL
     AND CHAR_LENGTH(COALESCE(NULLIF(o.cancel_reason,''), NULLIF(h.note,'')))>=5;
 
 CREATE TABLE IF NOT EXISTS support_conversations (
-    customer_id BIGINT NOT NULL PRIMARY KEY,
-    assigned_staff_id BIGINT NULL,
-    status VARCHAR(15) NOT NULL DEFAULT 'WAITING',
+                                                     customer_id BIGINT NOT NULL PRIMARY KEY,
+                                                     assigned_staff_id BIGINT NULL,
+                                                     status VARCHAR(15) NOT NULL DEFAULT 'WAITING',
     round_no BIGINT NOT NULL DEFAULT 1,
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     resolved_at DATETIME(6) NULL,
@@ -2824,10 +2824,10 @@ CREATE TABLE IF NOT EXISTS support_conversations (
     CONSTRAINT fk_support_customer FOREIGN KEY (customer_id) REFERENCES users(id),
     CONSTRAINT fk_support_staff FOREIGN KEY (assigned_staff_id) REFERENCES users(id),
     CONSTRAINT ck_support_state CHECK (
-        (status='ACTIVE' AND assigned_staff_id IS NOT NULL) OR
-        (status IN ('WAITING','RESOLVED') AND assigned_staff_id IS NULL)
+(status='ACTIVE' AND assigned_staff_id IS NOT NULL) OR
+(status IN ('WAITING','RESOLVED') AND assigned_staff_id IS NULL)
     )
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Preserve every historical message. Unassigned customer messages no longer
 -- need a fake staff_id, and messages retain their conversation round.
@@ -2840,7 +2840,7 @@ ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS round_no BIGINT NOT NULL DEFA
 INSERT INTO support_conversations(customer_id, status, round_no, updated_at)
 SELECT customer_id, 'WAITING', 1, COALESCE(MAX(sent_at), CURRENT_TIMESTAMP(6))
 FROM chat_messages GROUP BY customer_id
-ON DUPLICATE KEY UPDATE updated_at=support_conversations.updated_at;
+    ON DUPLICATE KEY UPDATE updated_at=support_conversations.updated_at;
 
 -- Review these rows if returned; do not guess the original order status.
 SELECT id, order_code, status FROM orders
@@ -2854,11 +2854,3 @@ ALTER TABLE wishlists
 
 -- Kiem tra sau khi chay:
 -- SHOW COLUMNS FROM wishlists LIKE 'saved_price';
-
--- MusicStore - Chat ho tro: danh dau tin nhan co kem anh (ChatMessage.hasImage).
--- Chay 1 lan trong HeidiSQL sau khi backup database; an toan khi chay lai.
-ALTER TABLE chat_messages
-    ADD COLUMN IF NOT EXISTS has_image BOOLEAN NOT NULL DEFAULT FALSE;
-
--- Kiem tra sau khi chay:
--- SHOW COLUMNS FROM chat_messages LIKE 'has_image';
