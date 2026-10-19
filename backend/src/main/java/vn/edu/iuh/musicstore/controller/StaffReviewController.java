@@ -34,6 +34,7 @@ public class StaffReviewController {
             throw ErrorUtil.forbidden();
         var review = reviews.lockById(id)
             .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
+        // Fix logic: kiểm tra body và tham số visible != null trước khi cập nhật để tránh ghi đè null vào DB hoặc NullPointerException
         if (body == null || body.get("visible") == null)
             throw ErrorUtil.bad("Thiếu trạng thái hiển thị");
         var before = audit.snapshot(review);
@@ -59,6 +60,7 @@ public class StaffReviewController {
             throw ErrorUtil.bad("Phản hồi tối đa 2000 ký tự");
         var review = reviews.lockById(id)
             .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
+        // Fix logic: không cho phép staff phản hồi các đánh giá đang bị ẩn (isVisible != true) để đảm bảo đúng nghiệp vụ kiểm duyệt
         if (!Boolean.TRUE.equals(review.getIsVisible())) {
             throw ErrorUtil.bad("Không thể phản hồi đánh giá đang ẩn");
         }
