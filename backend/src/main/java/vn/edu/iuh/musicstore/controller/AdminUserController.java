@@ -155,6 +155,8 @@ public class AdminUserController {
             if (f.password().length() < 6)
                 throw ErrorUtil.bad("Mật khẩu ít nhất 6 ký tự");
             u.setPasswordHash(enc.encode(f.password()));
+            u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1); // vô hiệu hóa token cũ
+            passwordReset = true;
         }
         unique(u);
         u.setUpdatedAt(LocalDateTime.now());
