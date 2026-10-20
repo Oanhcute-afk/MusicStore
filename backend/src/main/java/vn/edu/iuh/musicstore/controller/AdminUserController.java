@@ -163,4 +163,14 @@ public class AdminUserController {
         audit.record("UPDATE", "users", id, before, audit.snapshot(u));
         return AuthController.safe(repo.save(u));
     }
+    @PostMapping("/{id}/force-logout")
+    @Transactional
+    public Object forceLogout(@PathVariable Long id) {
+        User u = repo.findById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy tài khoản"));
+        u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
+        u.setUpdatedAt(LocalDateTime.now());
+        repo.save(u);
+        audit.record("FORCE_LOGOUT", "users", id, Map.of(), Map.of());
+        return Map.of("message", "Đã đăng xuất tài khoản khỏi mọi thiết bị");
+    }
 }
