@@ -1,3 +1,4 @@
+import { ProductSkeleton, RequestError, loadError } from '../components/LoadState.jsx';
 import { CompareButton } from '../context/CompareContext';
 import { confirmAction } from '../components/Feedback';
 import FrequentlyBought from '../components/FrequentlyBought';
@@ -831,6 +832,7 @@ export default function ProductDetail() {
     [reviewOpen, setReviewOpen] = useState(false),
     [activeInfoTab, setActiveInfoTab] = useState('details');
   const [compareVisited, setCompareVisited] = useState(false);
+  const [productRetry, setProductRetry] = useState(0);
   useEffect(() => {
     setCompareVisited(false);
   }, [id]);
@@ -873,7 +875,7 @@ export default function ProductDetail() {
         }).catch(() => { });
       }
     }).catch(e => {
-      if (active) setError(errorText(e));
+      if (active) setError(loadError(e));
     });
     loadReviews().catch(() => { });
     loadComments().catch(() => { });
@@ -886,7 +888,7 @@ export default function ProductDetail() {
     return () => {
       active = false;
     };
-  }, [id, loadReviews, loadComments, requestedTab]);
+  }, [id, loadReviews, loadComments, requestedTab, productRetry]);
   useEffect(() => {
     if (p && requestedTab !== 'details') {
       const timer = setTimeout(() => document.getElementById('ms-product-info-tabs')?.scrollIntoView({
@@ -899,9 +901,9 @@ export default function ProductDetail() {
   useEffect(() => {
     if (p && user?.role === 'CUSTOMER' && String(p.id) === String(id)) api.post(`/account/view-history/${p.id}`).catch(() => { });
   }, [p?.id, id, user?.id, user?.role]);
-  if (!p) return <div className="container section">
-    <Notice error={error} />
-    {!error && <Loading />}
+  if (!p || String(p.id) !== String(id)) return <div className="container section">
+    <RequestError message={error} onRetry={() => setProductRetry(x => x + 1)} />
+    {!error && <ProductSkeleton detail />}
   </div>;
   const chosen = (p.variants || []).find(v => String(v.id) === variantId);
   const available = Number(chosen?.stock || 0);

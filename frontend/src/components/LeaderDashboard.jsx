@@ -1,7 +1,9 @@
+import { LoadingSkeleton } from './Feedback';
+import { loadError } from './LoadState.jsx';
 import FinancialReport from './FinancialReport';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api, errorText, money, statusLabel } from '../api';
+import { api, money, statusLabel } from '../api';
 import { Banknote, ShoppingBag, Package, MessageCircle, Download, RefreshCw } from 'lucide-react';
 const colors = [
   '#356c9a',
@@ -42,8 +44,11 @@ export function useDashboard(period = 'month', enabled = true) {
   useEffect(() => {
     if (!enabled) return;
     let active = true;
+    let inFlight = false;
     const ac = new AbortController();
     async function load() {
+      if (inFlight || !active) return;
+      inFlight = true;
       try {
         const r = await api.get('/leader/dashboard', {
           params: {
@@ -56,8 +61,9 @@ export function useDashboard(period = 'month', enabled = true) {
           setError('');
         }
       } catch (e) {
-        if (active) setError(errorText(e));
+        if (active) setError(loadError(e));
       } finally {
+        inFlight = false;
         if (active) setLoading(false);
       }
     }
@@ -149,9 +155,10 @@ export default function LeaderDashboard({
       </div>
     </div>
     {error && <p className="alert error">
-      {error}
+      {error}{d ? " Đang hiển thị dữ liệu lần tải thành công gần nhất." : ""}
     </p>}
-    {loading && <p className="muted">Đang cập nhật...</p>}
+    {loading && !d && <LoadingSkeleton />}
+    {loading && d && <p className="muted" role="status">Đang cập nhật...</p>}
     {d && <>
       <div className="ms-dashboard-grid">
         {metrics.map(([name, value, Icon, to]) => <button

@@ -1,6 +1,8 @@
+import { LoadingSkeleton } from './Feedback';
+import { loadError } from './LoadState.jsx';
 import { useEffect, useState } from 'react';
 import { Clock, RefreshCw, ChevronRight } from 'lucide-react';
-import { api, errorText } from '../api';
+import { api } from '../api';
 import './operations-upgrade.css';
 function duration(v) {
   const n = Math.abs(Number(v)),
@@ -33,7 +35,7 @@ export default function WorkDashboard({
           E('');
         }
       } catch (e) {
-        if (live) E(e.response?.status >= 500 ? 'Không thể tải công việc từ máy chủ. Vui lòng làm mới hoặc kiểm tra log Backend.' : errorText(e));
+        if (live) E(loadError(e));
       } finally {
         inFlight = false;
         if (live) L(false);
@@ -67,7 +69,7 @@ export default function WorkDashboard({
       {error}
       {data ? ' Đang hiển thị dữ liệu lần tải thành công gần nhất.' : ''}
     </p>}
-    {!data ? loading ? <p role="status">Đang tải công việc...</p> : <p className="muted">Chưa tải được danh sách. Hãy bấm Làm mới để thử lại.</p> : <>
+    {!data ? loading ? <LoadingSkeleton /> : <p className="muted">Chưa tải được danh sách. Hãy bấm Làm mới để thử lại.</p> : <>
       <div className="ms-ops-metrics">
         {[
           ['all', 'Chờ xử lý', data.summary.pending],

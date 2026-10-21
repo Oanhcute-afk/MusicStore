@@ -1,8 +1,9 @@
+import { ProductSkeleton, RequestError, loadError } from '../components/LoadState.jsx';
 import InstrumentQuiz from '../components/InstrumentQuiz';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight, ShieldCheck, Truck, Headphones, Music2, Sparkles, BookOpen, Tag } from 'lucide-react';
-import { api, errorText } from '../api';
+import { api } from '../api';
 import { ProductCard } from '../components/Layout';
 import { LOCAL_PHOTO, exactLocalPhoto } from '../photoRepair';
 import { mediaForProduct, resolvePhotoUrl, repairPhotoError, photoAttributes } from '../productMedia';
@@ -226,13 +227,17 @@ function ProductSection({
   products,
   loading,
   empty,
+  error,
+  onRetry,
   to = '/products'
 }) {
   return <section className="msh-section">
     <SectionTitle title={title} kicker={kicker} to={to} />
-    {loading ? <p className="msh-status" role="status">Đang tải nhạc cụ…</p> : products.length ? <div className="msh-product-grid">
+    <RequestError message={error} onRetry={onRetry} stale={products.length > 0} />
+    {loading && products.length > 0 && <p className="muted small" role="status">Đang cập nhật…</p>}
+    {products.length ? <div className="msh-product-grid" aria-busy={loading}>
       {products.slice(0, 8).map(p => <ProductCard p={p} key={p.id} />)}
-    </div> : <p className="msh-status">
+    </div> : loading ? <ProductSkeleton gridClass="msh-product-grid" count={8} /> : !error && <p className="msh-status">
       {empty}
     </p>}
   </section>;
@@ -272,7 +277,7 @@ export function Home() {
         }
         if (alive) setCatalog(unique(rows));
       } catch (e) {
-        if (alive) setErr(errorText(e));
+        if (alive) setErr(loadError(e));
       } finally {
         if (alive) setLoading(false);
       }
@@ -280,10 +285,10 @@ export function Home() {
     loadCatalog();
     const request = (url, setter, key) => api.get(url, config).then(r => {
       if (alive) setter(Array.isArray(r.data) ? r.data : r.data?.content || []);
-    }).catch(() => {
-      if (alive) setTrendErrors(e => ({
-        ...e,
-        [key]: true
+    }).catch(e => {
+      if (alive) setTrendErrors(previous => ({
+        ...previous,
+        [key]: loadError(e)
       }));
     });
     Promise.all([
@@ -391,9 +396,9 @@ export function Home() {
           to="/products"
           label="Tất cả nhạc cụ"
         />
-        {err && <p className="msh-status" role="alert">Không tải được danh mục: {err} <button className="msh-retry" onClick={() => setRetry(x => x + 1)}>Thử lại</button></p>}
-        {loading && <p className="msh-status" role="status">Đang tải danh mục…</p>}
-        {!loading && !err && <div className="msh-category-grid">
+        <RequestError message={err} onRetry={() => setRetry(x => x + 1)} stale={catalog.length > 0} />
+        {loading && !catalog.length && <ProductSkeleton gridClass="msh-category-grid" count={6} />}
+        {(catalog.length > 0 || (!loading && !err)) && <div className="msh-category-grid" aria-busy={loading}>
           {groups.map(g => {
             const items = catalog.filter(p => inGroup(p, g));
             const p = prefer(items);
@@ -435,10 +440,12 @@ export function Home() {
         kicker="LỰA CHỌN CỦA MUSICSTORE"
         title="Nhạc cụ nổi bật"
         products={featured}
+        error={trendErrors.featured}
+        onRetry={() => setRetry(x => x + 1)}
         loading={trendLoading}
         empty={trendErrors.featured ? 'Không tải được sản phẩm nổi bật.' : 'Chưa có sản phẩm nổi bật.'}
       />
-      {!loading && catalog.length > 0 && <div className="msh-collections">
+      {catalog.length > 0 && <div className="msh-collections" aria-busy={loading}>
         {shelves.map((g, i) => <Shelf
           key={g.title}
           group={g}
@@ -450,6 +457,8 @@ export function Home() {
         kicker="XU HƯỚNG · 30 NGÀY"
         title="Nhạc cụ được quan tâm"
         products={hot}
+        error={trendErrors.hot}
+        onRetry={() => setRetry(x => x + 1)}
         loading={trendLoading}
         empty={trendErrors.hot ? 'Không tải được thống kê lượt xem.' : 'Chưa có lượt xem ghi nhận trong 30 ngày.'}
       />
@@ -457,6 +466,8 @@ export function Home() {
         kicker="BEST SELLER · 30 NGÀY"
         title="Nhạc cụ bán chạy"
         products={best}
+        error={trendErrors.best}
+        onRetry={() => setRetry(x => x + 1)}
         loading={trendLoading}
         empty={trendErrors.best ? 'Không tải được thống kê bán chạy.' : 'Chưa có đơn giao thành công trong 30 ngày.'}
       />

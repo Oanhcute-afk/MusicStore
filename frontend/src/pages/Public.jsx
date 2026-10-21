@@ -1,3 +1,4 @@
+import { ProductSkeleton, RequestError, loadError } from '../components/LoadState.jsx';
 import '../components/operations-upgrade.css';
 import AdvancedCatalogFilters from '../components/AdvancedCatalogFilters';
 import { toggleValue, changeCategory } from '../components/catalogFilterState.mjs';
@@ -84,6 +85,7 @@ export function Catalog() {
     [facetCategory, setFacetCategory] = useState(null),
     [badges, setBadges] = useState({}),
     [lastResult, setResult] = useState(null),
+    [retry, setRetry] = useState(0),
     [request, setRequest] = useState({
       key: null,
       status: 'loading',
@@ -109,9 +111,11 @@ export function Catalog() {
     setQuery(p);
   };
   useEffect(() => {
-    api.get('/catalog/categories').then(r => setCategories(r.data));
-    api.get('/catalog/brands').then(r => setBrands(r.data));
-    Promise.all([api.get('/trends/hot?limit=12'), api.get('/trends/best-sellers?limit=12')]).then(([hot, best]) => {
+    const ac = new AbortController();
+    const config = { signal: ac.signal };
+    api.get('/catalog/categories', config).then(r => { if (!ac.signal.aborted) setCategories(r.data); }).catch(() => {});
+    api.get('/catalog/brands', config).then(r => { if (!ac.signal.aborted) setBrands(r.data); }).catch(() => {});
+    Promise.all([api.get('/trends/hot?limit=12', config), api.get('/trends/best-sellers?limit=12', config)]).then(([hot, best]) => {
       const flags = {};
       best.data.forEach(p => {
         flags[p.id] = p;
@@ -123,9 +127,10 @@ export function Catalog() {
           bestSeller: Boolean(flags[p.id]?.bestSeller)
         };
       });
-      setBadges(flags);
-    }).catch(console.error);
-  }, []);
+      if (!ac.signal.aborted) setBadges(flags);
+    }).catch(() => {});
+    return () => ac.abort();
+  }, [retry]);
   const categoryKey = query.get('categoryId') || '';
   const facets = facetCategory === categoryKey ? facetData : {};
   const selectedBrands = query.getAll('brandId');
@@ -214,19 +219,18 @@ export function Catalog() {
       }
     }).catch(e => {
       if (ac.signal.aborted) return;
-      setResult(null);
-      // Preserve known facet options for this category so the user can retry or change filters.
+      // Preserve last successful data and known facet options for this category so the user can retry or change filters.
       setRequest({
         key: queryKey,
         status: 'error',
-        error: errorText(e)
+        error: loadError(e)
       });
     }), 180);
     return () => {
       clearTimeout(timer);
       ac.abort();
     };
-  }, [queryKey, badPriceRange]);
+  }, [queryKey, badPriceRange, retry]);
   return <div className="container section">
     <nav className="ms-crumb" aria-label="Đường dẫn">
       <Link to="/">Trang chủ</Link>
@@ -412,14 +416,14 @@ export function Catalog() {
             <span className="muted">Trang {Number(result.number || 0) + 1}/{Math.max(result.totalPages || 1, 1)}</span>
           </div>
         </div>
-        <Notice error={err} />
+        <RequestError message={err} onRetry={badPriceRange ? undefined : () => setRetry(x => x + 1)} stale={!!lastResult} />
         <div className="ms-catalog-result-body" aria-busy={loading}>
-          {err ? null : loading && !lastResult ? <Loading /> : result.content.length ? <div className="product-grid" inert={loading}>
+          {loading && !lastResult ? <ProductSkeleton count={8} /> : result.content.length ? <div className="product-grid" inert={loading || !!err}>
             {result.content.map(p => <ProductCard key={p.id} p={{
               ...p,
               ...badges[p.id]
             }} />)}
-          </div> : loading ? <div className="ms-catalog-pending-empty" aria-hidden="true" /> : <div className="ms-no-results ms-no-results-clean" role="status">
+          </div> : loading ? <div className="ms-catalog-pending-empty" aria-hidden="true" /> : err ? null : <div className="ms-no-results ms-no-results-clean" role="status">
             <Filter size={39} strokeWidth={1.25} />
             <h3>Không có sản phẩm nào phù hợp với bộ lọc hiện tại</h3>
             <p>Hãy chọn danh mục, thương hiệu hoặc khoảng giá khác để tìm sản phẩm phù hợp.</p>
@@ -473,10 +477,24 @@ export function Articles() {
   useEffect(() => setKeyword(topicParams.get('topic') || ''), [topicParams]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
-    api.get('/articles').then(response => setItems(response.data)).catch(e => setError(errorText(e))).finally(() => setLoading(false));
-    api.get('/articles/categories').then(response => setCategories(response.data)).catch(() => { });
-  }, []);
+    const ac = new AbortController();
+    const config = { signal: ac.signal };
+    setLoading(true);
+    setError('');
+    api.get('/articles', config).then(response => {
+      if (!ac.signal.aborted) setItems(response.data);
+    }).catch(e => {
+      if (!ac.signal.aborted) setError(loadError(e));
+    }).finally(() => {
+      if (!ac.signal.aborted) setLoading(false);
+    });
+    api.get('/articles/categories', config).then(response => {
+      if (!ac.signal.aborted) setCategories(response.data);
+    }).catch(() => {});
+    return () => ac.abort();
+  }, [retry]);
   const catName = new Map(categories.map(category => [Number(category.id), category.name]));
   const filtered = items.filter(article => {
     if (selectedCategory !== 'all' && Number(article.categoryId) !== Number(selectedCategory)) return false;
@@ -526,8 +544,8 @@ export function Articles() {
           {category.name}
         </button>)}
       </div>
-      {error && <Notice error={error} />}
-      {loading && <Loading />}
+      <RequestError message={error} onRetry={() => setRetry(x => x + 1)} stale={items.length > 0} />
+      {loading && !items.length && <Loading />}
       {!loading && !error && !filtered.length && <div className="ms-blog-empty">Không có bài viết phù hợp. Hãy thử chủ đề hoặc từ khóa khác.</div>}
       <div className="ms-blog-grid">
         {filtered.map((article, index) => <Link className="ms-blog-card" to={`/articles/${article.id}`} key={article.id}>
@@ -564,13 +582,20 @@ export function ArticleDetail() {
   } = useParams();
   const [article, setArticle] = useState(null);
   const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
+    const ac = new AbortController();
     setArticle(null);
     setError('');
-    api.get('/articles/' + id).then(response => setArticle(response.data)).catch(e => setError(errorText(e)));
-  }, [id]);
+    api.get('/articles/' + id, { signal: ac.signal }).then(response => {
+      if (!ac.signal.aborted) setArticle(response.data);
+    }).catch(e => {
+      if (!ac.signal.aborted) setError(loadError(e));
+    });
+    return () => ac.abort();
+  }, [id, retry]);
   if (error) return <div className="container section">
-    <Notice error={error} />
+    <RequestError message={error} onRetry={() => setRetry(x => x + 1)} />
   </div>;
   if (!article) return <Loading />;
   return <div className="ms-blog-detail-page">
@@ -616,10 +641,22 @@ export function ArticleDetail() {
 }
 export function Promotions() {
   const [items, setItems] = useState([]),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [loading, setLoading] = useState(true),
+    [retry, setRetry] = useState(0);
   useEffect(() => {
-    api.get('/catalog/promotions').then(r => setItems(r.data)).catch(e => setError(errorText(e)));
-  }, []);
+    const ac = new AbortController();
+    setLoading(true);
+    setError('');
+    api.get('/catalog/promotions', { signal: ac.signal }).then(r => {
+      if (!ac.signal.aborted) setItems(r.data);
+    }).catch(e => {
+      if (!ac.signal.aborted) setError(loadError(e));
+    }).finally(() => {
+      if (!ac.signal.aborted) setLoading(false);
+    });
+    return () => ac.abort();
+  }, [retry]);
   return <div className="container section">
     <nav className="ms-crumb">
       <Link to="/">Trang chủ</Link>
@@ -631,8 +668,9 @@ export function Promotions() {
       <h1>Chương trình khuyến mãi</h1>
       <p>Khám phá ưu đãi đang áp dụng cho các nhạc cụ yêu thích.</p>
     </div>
-    <Notice error={error} />
-    {!error && items.length === 0 && <p className="muted">Hiện chưa có chương trình khuyến mãi đang áp dụng.</p>}
+    <RequestError message={error} onRetry={() => setRetry(x => x + 1)} stale={items.length > 0} />
+    {loading && !items.length && <ProductSkeleton count={4} />}
+    {!loading && !error && items.length === 0 && <p className="muted">Hiện chưa có chương trình khuyến mãi đang áp dụng.</p>}
     <div className="ms-promotion-grid">
       {items.map(p => <section key={p.id} className="panel ms-promotion-card">
         <span className="ms-promotion-discount">

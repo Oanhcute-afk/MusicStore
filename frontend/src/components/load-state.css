@@ -1,0 +1,18 @@
+.ms-product-loading { min-width: 0; }
+.ms-skeleton-card { min-width: 0; padding: 10px; border: 1px solid #dfd3c3; border-radius: 10px; background: #fffdfa; display: grid; gap: 8px; }
+.ms-skeleton-photo, .ms-skeleton-line, .ms-skeleton-action { border-radius: 6px; background: linear-gradient(100deg, #e7e1d8 15%, #f4efe8 48%, #e7e1d8 80%); background-size: 250% 100%; animation: ms-product-shimmer 1.7s ease-in-out infinite; }
+.ms-skeleton-photo { aspect-ratio: 1 / 1; }
+.ms-skeleton-line { height: 12px; width: 90%; }
+.ms-skeleton-line.medium { width: 65%; }
+.ms-skeleton-line.short { width: 50%; }
+.ms-skeleton-action { height: 32px; }
+.ms-loading-caption { margin: 10px 0 0; }
+.ms-detail-skeleton { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.ms-detail-skeleton .ms-skeleton-card:nth-child(2) .ms-skeleton-photo { aspect-ratio: 3 / 1; }
+.ms-load-error { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 1px solid #e8c9bc; border-radius: 9px; background: #fbefe9; color: #8c382d; padding: 12px; margin: 10px 0; }
+.ms-load-error > div { flex: 1 1 160px; min-width: 0; }
+.ms-load-error strong, .ms-load-error small { display: block; font-size: 13px; }
+.ms-load-error small { margin-top: 4px; font-weight: normal; }
+@keyframes ms-product-shimmer { to { background-position: -250% 0; } }
+@media (max-width: 650px) { .ms-detail-skeleton { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ms-skeleton-photo, .ms-skeleton-line, .ms-skeleton-action { animation: none; } }
