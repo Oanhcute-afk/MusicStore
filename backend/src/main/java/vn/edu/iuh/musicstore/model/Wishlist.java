@@ -22,7 +22,18 @@ public class Wishlist {
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
+    @Column(name = "saved_price", precision = 15, scale = 2)
+    private BigDecimal savedPrice;
+
     public Wishlist() {}
+
+    public BigDecimal getSavedPrice() {
+        return savedPrice;
+    }
+
+    public void setSavedPrice(BigDecimal value) {
+        this.savedPrice = value;
+    }
 
     public Long getUserId() {
         return userId;
