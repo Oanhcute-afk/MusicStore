@@ -1,0 +1,25 @@
+.ms-wishlist-panel { min-width: 0; display: grid; gap: 14px; }
+.ms-wish-heading, .ms-wish-bulk, .ms-wish-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ms-wish-heading h1 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: clamp(22px, 2.3vw, 29px); }
+.ms-wish-toolbar { display: flex; flex-wrap: wrap; align-items: center; padding: 14px; gap: 12px; }
+.ms-wish-toolbar label, .ms-wish-bulk label, .ms-wish-card-top label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.ms-wish-search { flex: 1 1 230px; }
+.ms-wish-search input { min-width: 0; width: 100%; }
+.ms-wishlist-panel input[type=checkbox] { width: 16px; height: 16px; flex: none; accent-color: #895635; margin: 0; }
+.ms-wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 14px; align-items: start; }
+.ms-wish-card { border: 1px solid #e0d4c4; border-radius: 11px; overflow: hidden; background: #fffdfa; min-width: 0; }
+.ms-wish-card-top { padding: 8px 10px; }
+.ms-wish-photo { display: block; position: relative; background: white; aspect-ratio: 1/1; }
+.ms-wish-photo img { width: 100%; height: 100%; object-fit: contain; padding: 10px; }
+.ms-wish-sale { position: absolute; top: 8px; right: 8px; color: white; background: #bd342e; padding: 4px 8px; border-radius: 12px; font-size: 12px; }
+.ms-wish-content { display: grid; gap: 8px; padding: 12px; }
+.ms-wish-name { font-weight: 650; color: inherit; min-height: 2.6em; overflow-wrap: anywhere; }
+.ms-wish-prices { display: flex; flex-wrap: wrap; gap: 7px; align-items: baseline; }
+.ms-wish-prices del { font-size: 11px; color: #796d61; }
+.ms-wish-in-stock, .ms-wish-out-stock { font-size: 12px; color: #226c55; }
+.ms-wish-out-stock { color: #a5352c; }
+.ms-wish-drop { color: #226c55; background: #e8f2eb; border-radius: 6px; padding: 8px; font-size: 13px; }
+.ms-wish-drop small { display: block; margin-top: 4px; }
+.ms-wish-variants { display: grid; gap: 7px; min-width: 0; }
+.ms-wish-variants select { width: 100%; min-width: 0; font-size: 12px; }
+.ms-wish-empty { text-align: center; display: grid; justify-items: center; gap: 12px; padding: 28px; }

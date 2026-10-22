@@ -1,3 +1,4 @@
+import WishlistPanel from '../components/WishlistPanel';
 import { CustomerSupportChat } from '../components/SupportChat';
 import VerificationResend from '../components/VerificationResend';
 import ShippingAddress, { canonicalProvince } from '../components/ShippingAddress';
@@ -10,7 +11,7 @@ import { ShoppingBag, Trash2, Plus, Minus, MapPin, Package, CheckCircle2, Heart,
 import { api, errorText, money, dateText, statusLabel, orderDisplay } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
-import { Empty, Loading, Notice, ProductCard } from '../components/Layout';
+import { Empty, Loading, Notice } from '../components/Layout';
 import { mediaForProduct, repairPhotoError, photoAttributes } from '../productMedia';
 const NOTIFICATION_PAGE_SIZE = 4;
 const MIN_CANCEL_REASON_LENGTH = 5;
@@ -1606,28 +1607,7 @@ export function OrderDetail() {
   </div>;
 }
 export function Wishlist() {
-  const [items, setItems] = useState([]);
-  const load = () => api.get('/wishlist').then(r => setItems(r.data));
-  useEffect(() => {
-    load();
-  }, []);
-  return <div className="container section">
-    <h1>Sản phẩm yêu thích</h1>
-    {items.length ? <>
-      <div className="product-grid">
-        {items.map(p => <div key={p.id}>
-          <ProductCard p={p} />
-          <button
-            className="btn outline small full"
-            onClick={async () => {
-              await api.delete(`/wishlist/${p.id}`);
-              load();
-            }}
-          >Xóa yêu thích</button>
-        </div>)}
-      </div>
-    </> : <Empty text="Chưa có sản phẩm yêu thích" />}
-  </div>;
+  return <WishlistPanel />;
 }
 export function Chat(props) {
   return <CustomerSupportChat {...props} />;
