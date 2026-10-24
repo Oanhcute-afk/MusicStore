@@ -35,6 +35,7 @@ public class ShipmentService {
         var auditBefore = auditTrail == null ? Map. < String, Object > of() : new LinkedHashMap<>(auditTrail.snapshot(s));
         if (auditTrail != null)
             auditBefore.putAll(db.queryForMap("SELECT retry_at,retry_approved FROM shipments WHERE id=?", id));
+        // Fix logic: chỉ cho phép lên lịch giao lại khi chuyến vận chuyển đang ở đúng trạng thái WAITING_REDELIVERY
         if (!"WAITING_REDELIVERY".equals(s.getStatus()))
             throw ErrorUtil.bad("Chỉ xử lý chuyến chờ giao lại");
         if (reason == null || reason.trim().length() < 5 || reason.length() > 400)
@@ -49,6 +50,7 @@ public class ShipmentService {
             db.update("UPDATE shipments SET retry_at=NULL,retry_approved=0 WHERE id=?", id);
             orderService.cancelFailedShipment(o.getId(), "Hủy do giao thất bại: " + reason);
         } else {
+            // Fix logic: bắt buộc thời gian hẹn giao lại phải khác null và lớn hơn thời điểm hiện tại để tránh tạo lịch trong quá khứ
             if (at == null || !at.isAfter(LocalDateTime.now()))
                 throw ErrorUtil.bad("Lịch giao lại phải ở tương lai");
             db.update("UPDATE shipments SET retry_at=?,retry_approved=1 WHERE id=?", at, id);
