@@ -78,6 +78,7 @@ public class ComplaintCaseService {
     }
 
     private void checkQty(OrderItem line, int qty) {
+        // Fix logic: phải trừ đi số lượng đã hoàn trước đó (refundedQuantity) để tránh cho phép hoàn tiền nhiều lần vượt quá số lượng đã mua
         if (qty < 1 || qty > line.getQuantity() - line.getRefundedQuantity())
             throw ErrorUtil.bad("Số lượng vượt số lượng chưa hoàn tiền");
     }
