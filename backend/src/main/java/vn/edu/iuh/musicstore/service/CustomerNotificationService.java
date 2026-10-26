@@ -24,9 +24,27 @@ public class CustomerNotificationService {
             userId, orderId, title, message, type);
     }
 
+    /** Persist a separate notification for each active employee. */
+    public void staffNotice(Long orderId, String tab, Long targetId, String title, String message, String... roles) {
+        for (String role : roles) {
+            jdbc.update("""
+                INSERT INTO customer_notifications(user_id,order_id,title,message,notification_type,target_tab,target_id)
+                SELECT id,?,?,?, ?,?,? FROM users WHERE role=? AND is_active=1
+                """, orderId, title, message, orderId == null ? "OTHER" : "ORDER", tab, targetId, role);
+        }
+    }
+
+    public void employeeNotice(Long userId, Long orderId, String tab, Long targetId, String title, String message) {
+        if (userId == null) return;
+        jdbc.update("""
+            INSERT INTO customer_notifications(user_id,order_id,title,message,notification_type,target_tab,target_id)
+            SELECT id,?,?,?,'ORDER',?,? FROM users WHERE id=? AND is_active=1 AND role IN ('STAFF','STAFF_LEADER','ADMIN')
+            """, orderId, title, message, tab, targetId, userId);
+    }
+
     public List<Map<String, Object>> mine() {
         Long userId = current.get().getId();
-        return jdbc.queryForList("SELECT id,order_id,title,message,created_at,read_at,notification_type FROM customer_notifications "
+        return jdbc.queryForList("SELECT id,order_id,title,message,created_at,read_at,notification_type,target_tab,target_id FROM customer_notifications "
             + "WHERE user_id=? ORDER BY created_at DESC, id DESC LIMIT 100", userId);
     }
 
@@ -55,7 +73,7 @@ public class CustomerNotificationService {
             args.toArray());
         args.add(size);
         args.add((long) page * size);
-        return Map.of("items", jdbc.queryForList("SELECT id,order_id,title,message,created_at,read_at,notification_type FROM customer_notifications"
+        return Map.of("items", jdbc.queryForList("SELECT id,order_id,title,message,created_at,read_at,notification_type,target_tab,target_id FROM customer_notifications"
             + where + " ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?", args.toArray()), "total", total,
             "unread", jdbc.queryForObject("SELECT COUNT(*) FROM customer_notifications WHERE user_id=? AND read_at IS NULL",
             Long.class, user));

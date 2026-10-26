@@ -78,7 +78,6 @@ public class ComplaintCaseService {
     }
 
     private void checkQty(OrderItem line, int qty) {
-        // Fix logic: phải trừ đi số lượng đã hoàn trước đó (refundedQuantity) để tránh cho phép hoàn tiền nhiều lần vượt quá số lượng đã mua
         if (qty < 1 || qty > line.getQuantity() - line.getRefundedQuantity())
             throw ErrorUtil.bad("Số lượng vượt số lượng chưa hoàn tiền");
     }
@@ -127,6 +126,7 @@ public class ComplaintCaseService {
         for (byte[] photo : images)
             db.update("INSERT INTO order_case_images(case_id,image_bytes) VALUES(?,?)", id, photo);
         event(id, u, "SUBMITTED", reason);
+        notifications.staffNotice(orderId, "cases", id, "Hồ sơ mới", "Có yêu cầu khiếu nại / bảo hành mới", "STAFF", "STAFF_LEADER", "ADMIN");
         return detail(id);
     }
 
