@@ -576,194 +576,239 @@ function UsersManager() {
             setError(errorText(e));
         }
     }
-    const filtered = paging.data.items;
-    return <div>
-        <div className="section-title">
-            <div>
-                <h2>Quản lý Khách hàng / Nhân viên</h2>
-                <p className="muted">Tìm tên, SĐT, mã nhân viên; xem lịch sử mua của Customer.</p>
-            </div>
-            <button
-                className="btn primary"
-                onClick={() => {
-                    setSelected('new');
-                    setDraft({
-                        role: 'STAFF',
-                        active: true,
-                        employeeCode: ''
-                    });
-                    setError('');
-                }}
-            >
-                + Tạo tài khoản
-            </button>
-        </div>
-        <Notice error={error} success={success} />
-        <div className="ms-admin-user-filter panel">
-            <input
-                placeholder="Tìm theo tên, SĐT, email, mã NV..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-            />
-            <select value={role} onChange={e => setRole(e.target.value)}>
-                <option value="">Tất cả tài khoản</option>
-                {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(r => <option key={r} value={r}>
-                    {r}
-                </option>)}
-            </select>
-            <StateFilter
-                value={activeFilter}
-                onChange={setActiveFilter}
-                options={[["active", "Hoạt động"], ["inactive", "Đã khóa"]]}
-            />
-        </div>
-        {selected !== null && <form className="panel form-panel" onSubmit={save}>
-            <h3>
-                {selected === 'new' ? 'Thêm tài khoản' : 'Chỉnh sửa tài khoản'}
-            </h3>
-            <div className="form-grid">
-                {[
-                    ['username', 'Tên đăng nhập'],
-                    ['email', 'Email'],
-                    ['password', 'Mật khẩu (để trống nếu giữ cũ)'],
-                    ['fullName', 'Họ tên'],
-                    ['phone', 'SĐT'],
-                    ['employeeCode', 'Mã nhân viên']
-                ].map(([k, label]) => <label key={k}>
-                    {label}
-                    <input
-                        type={k === 'password' ? 'password' : k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
-                        required={['fullName', 'email'].includes(k) || selected === 'new' && ['username', 'password'].includes(k) || k === 'employeeCode' && draft.role !== 'CUSTOMER'}
-                        pattern={k === 'phone' ? '(0[35789][0-9]{8}|\+84[35789][0-9]{8})' : undefined}
-                        value={draft[k] ?? ''}
-                        onChange={e => setDraft(x => ({
-                            ...x,
-                            [k]: e.target.value
-                        }))}
-                    />
-                </label>)}
-                <label>Quyền<select
-                    value={draft.role || 'STAFF'}
-                    onChange={e => setDraft(x => ({
-                        ...x,
-                        role: e.target.value,
-                        employeeCode: e.target.value === 'CUSTOMER' ? '' : x.employeeCode
-                    }))}
-                >
-                    {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(x => <option key={x} disabled={Number(selected) === Number(me?.id) && x !== 'ADMIN'}>
-                        {x}
-                    </option>)}
-                </select></label>
-                <label className="toggle"><input
-                    type="checkbox"
-                    disabled={Number(selected) === Number(me?.id)}
-                    checked={draft.active ?? true}
-                    onChange={e => setDraft(x => ({
-                        ...x,
-                        active: e.target.checked
-                    }))}
-                /> Đang hoạt động</label>
-            </div>
-            <button className="btn primary">Lưu tài khoản</button>
-            <button type="button" className="btn outline" onClick={() => setSelected(null)}>Đóng</button>
-        </form>}
-        <div className="panel table-scroll">
-            <table>
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Username</th>
-                    <th>Họ tên</th>
-                    <th>Email</th>
-                    <th>SĐT</th>
-                    <th>Điểm tích lũy</th>
-                    <th>Mã NV</th>
-                    <th>Vai trò</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-                </thead>
-                <tbody>
-                {filtered.map(u => <tr key={u.id}>
-                    <td>
-                        {u.id}
-                    </td>
-                    <td>
-                        {u.username}
-                    </td>
-                    <td>
-                        {u.fullName}
-                    </td>
-                    <td>
-                        {u.email}
-                    </td>
-                    <td>
-                        {u.phone || '—'}
-                    </td>
-                    <td>
-                        {u.role === 'CUSTOMER' ? u.loyaltyPoints ?? 0 : '—'}
-                    </td>
-                    <td>
-                        {u.employeeCode || '—'}
-                    </td>
-                    <td>
-                        {u.role}
-                    </td>
-                    <td>
-                        {u.isActive ? 'Hoạt động' : 'Đã khóa'}
-                    </td>
-                    <td>
-                        <div className="table-actions">
-                            <button type="button" className="text-link" onClick={() => openEdit(u)}>Sửa</button>
-                            {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link danger" onClick={() => toggleActive(u)}>
-                                {u.isActive ? 'Khóa' : 'Mở khóa'}
-                                {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link" onClick={() => forceLogout(u)}>Đăng xuất thiết bị</button>}
-                            </button>}
-                            {u.role === 'CUSTOMER' && <button type="button" className="text-link" onClick={() => showOrders(u)}>Lịch sử mua</button>}
-                        </div>
-                    </td>
-                </tr>)}
-                </tbody>
-            </table>
-            {!filtered.length && <p className="muted">Không tìm thấy tài khoản phù hợp.</p>}
-        </div>
-        <ManagementPaging paging={paging} />
-        {viewOrders && <div className="panel form-panel">
-            <div className="section-title">
-                <h3>Lịch sử mua của {viewOrders.user.fullName}</h3>
-                <button className="btn outline small" onClick={() => setViewOrders(null)}>Đóng</button>
-            </div>
-            <div className="table-scroll">
-                <table>
-                    <thead>
-                    <tr>
-                        <th>Mã đơn</th>
-                        <th>Ngày</th>
-                        <th>Trạng thái</th>
-                        <th>Tổng tiền</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    {viewOrders.orders.map(o => <tr key={o.id}>
-                        <td>
-                            {o.orderCode}
-                        </td>
-                        <td>
-                            {dateText(o.createdAt)}
-                        </td>
-                        <td>
-                            {statusLabel(o.status)}
-                        </td>
-                        <td>
-                            {money(o.totalAmount)}
-                        </td>
-                    </tr>)}
-                    </tbody>
-                </table>
-            </div>
-            {!viewOrders.orders.length && <p>Khách hàng chưa có đơn mua.</p>}
-        </div>}
-    </div>;
+    try {
+      if (selected === 'new') await api.post('/admin/users', draft); else await api.put(`/admin/users/${selected}`, draft);
+      setSelected(null);
+      setDraft({});
+      await load();
+      setSuccess('Đã lưu thông tin tài khoản');
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function toggleActive(u) {
+    const action = u.isActive ? 'khóa' : 'mở khóa';
+    if (!(await confirmAction(`Bạn có chắc muốn ${action} tài khoản ${u.username} (${u.fullName})?`))) return;
+    try {
+      await api.put(`/admin/users/${u.id}`, {
+        active: !u.isActive
+      });
+      await load();
+      setSuccess(`Đã ${action} tài khoản ${u.username}`);
+      setError('');
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function forceLogout(u) {
+    if (!(await confirmAction(`Đăng xuất ${u.username} khỏi mọi thiết bị?`))) return;
+    try {
+      await api.post(`/admin/users/${u.id}/force-logout`);
+      setSuccess('Đã đăng xuất tài khoản khỏi mọi thiết bị');
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function showOrders(u) {
+    try {
+      const {
+        data
+      } = await api.get(`/admin/users/${u.id}/orders`);
+      setViewOrders({
+        user: u,
+        orders: data || []
+      });
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  const filtered = paging.data.items;
+  return <div>
+    <div className="section-title">
+      <div>
+        <h2>Quản lý Khách hàng / Nhân viên</h2>
+        <p className="muted">Tìm tên, SĐT, mã nhân viên; xem lịch sử mua của Customer.</p>
+      </div>
+      <button
+        className="btn primary"
+        onClick={() => {
+          setSelected('new');
+          setDraft({
+            role: 'STAFF',
+            active: true,
+            employeeCode: ''
+          });
+          setError('');
+        }}
+      >
+        + Tạo tài khoản
+      </button>
+    </div>
+    <Notice error={error} success={success} />
+    <div className="ms-admin-user-filter panel">
+      <input
+        placeholder="Tìm theo tên, SĐT, email, mã NV..."
+        value={search}
+        onChange={e => setSearch(e.target.value)}
+      />
+      <select value={role} onChange={e => setRole(e.target.value)}>
+        <option value="">Tất cả tài khoản</option>
+        {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(r => <option key={r} value={r}>
+          {r}
+        </option>)}
+      </select>
+      <StateFilter
+        value={activeFilter}
+        onChange={setActiveFilter}
+        options={[["active", "Hoạt động"], ["inactive", "Đã khóa"]]}
+      />
+    </div>
+    {selected !== null && <form className="panel form-panel" onSubmit={save}>
+      <h3>
+        {selected === 'new' ? 'Thêm tài khoản' : 'Chỉnh sửa tài khoản'}
+      </h3>
+      <div className="form-grid">
+        {[
+          ['username', 'Tên đăng nhập'],
+          ['email', 'Email'],
+          ['password', 'Mật khẩu (để trống nếu giữ cũ)'],
+          ['fullName', 'Họ tên'],
+          ['phone', 'SĐT'],
+          ['employeeCode', 'Mã nhân viên']
+        ].map(([k, label]) => <label key={k}>
+          {label}
+          <input
+            type={k === 'password' ? 'password' : k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}
+            required={['fullName', 'email'].includes(k) || selected === 'new' && ['username', 'password'].includes(k) || k === 'employeeCode' && draft.role !== 'CUSTOMER'}
+            pattern={k === 'phone' ? '(0[35789][0-9]{8}|\+84[35789][0-9]{8})' : undefined}
+            value={draft[k] ?? ''}
+            onChange={e => setDraft(x => ({
+              ...x,
+              [k]: e.target.value
+            }))}
+          />
+        </label>)}
+        <label>Quyền<select
+          value={draft.role || 'STAFF'}
+          onChange={e => setDraft(x => ({
+            ...x,
+            role: e.target.value,
+            employeeCode: e.target.value === 'CUSTOMER' ? '' : x.employeeCode
+          }))}
+        >
+          {['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].map(x => <option key={x} disabled={Number(selected) === Number(me?.id) && x !== 'ADMIN'}>
+            {x}
+          </option>)}
+        </select></label>
+        <label className="toggle"><input
+          type="checkbox"
+          disabled={Number(selected) === Number(me?.id)}
+          checked={draft.active ?? true}
+          onChange={e => setDraft(x => ({
+            ...x,
+            active: e.target.checked
+          }))}
+        /> Đang hoạt động</label>
+      </div>
+      <button className="btn primary">Lưu tài khoản</button>
+      <button type="button" className="btn outline" onClick={() => setSelected(null)}>Đóng</button>
+    </form>}
+    <div className="panel table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Họ tên</th>
+            <th>Email</th>
+            <th>SĐT</th>
+            <th>Điểm tích lũy</th>
+            <th>Mã NV</th>
+            <th>Vai trò</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map(u => <tr key={u.id}>
+            <td>
+              {u.id}
+            </td>
+            <td>
+              {u.username}
+            </td>
+            <td>
+              {u.fullName}
+            </td>
+            <td>
+              {u.email}
+            </td>
+            <td>
+              {u.phone || '—'}
+            </td>
+            <td>
+              {u.role === 'CUSTOMER' ? u.loyaltyPoints ?? 0 : '—'}
+            </td>
+            <td>
+              {u.employeeCode || '—'}
+            </td>
+            <td>
+              {u.role}
+            </td>
+            <td>
+              {u.isActive ? 'Hoạt động' : 'Đã khóa'}
+            </td>
+            <td>
+              <div className="table-actions">
+                <button type="button" className="text-link" onClick={() => openEdit(u)}>Sửa</button>
+                {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link danger" onClick={() => toggleActive(u)}>
+                  {u.isActive ? 'Khóa' : 'Mở khóa'}
+                </button>}
+                {u.role === 'CUSTOMER' && <button type="button" className="text-link" onClick={() => showOrders(u)}>Lịch sử mua</button>}
+              </div>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+      {!filtered.length && <p className="muted">Không tìm thấy tài khoản phù hợp.</p>}
+    </div>
+    <ManagementPaging paging={paging} />
+    {viewOrders && <div className="panel form-panel">
+      <div className="section-title">
+        <h3>Lịch sử mua của {viewOrders.user.fullName}</h3>
+        <button className="btn outline small" onClick={() => setViewOrders(null)}>Đóng</button>
+      </div>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Ngày</th>
+              <th>Trạng thái</th>
+              <th>Tổng tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {viewOrders.orders.map(o => <tr key={o.id}>
+              <td>
+                {o.orderCode}
+              </td>
+              <td>
+                {dateText(o.createdAt)}
+              </td>
+              <td>
+                {statusLabel(o.status)}
+              </td>
+              <td>
+                {money(o.totalAmount)}
+              </td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+      {!viewOrders.orders.length && <p>Khách hàng chưa có đơn mua.</p>}
+    </div>}
+  </div>;
 }
 // Luong trang thai don hang chung. Giao hang duoc xu ly rieng trong ShipmentsManager.
 const ORDER_FLOW = {
