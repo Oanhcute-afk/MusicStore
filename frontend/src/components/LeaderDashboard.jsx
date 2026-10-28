@@ -1,3 +1,4 @@
+import { serializeDashboardCsv } from './dashboardCsv.mjs';
 import { LoadingSkeleton } from './Feedback';
 import { loadError } from './LoadState.jsx';
 import FinancialReport from './FinancialReport';
@@ -18,13 +19,8 @@ const colors = [
   '#5d716b',
   '#bb8255'
 ];
-function safeCell(value) {
-  let s = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return '"' + s.replaceAll('"', '""') + '"';
-}
 export function downloadCsv(name, rows) {
-  const blob = new Blob(['\ufeff' + rows.map(r => r.map(safeCell).join(',')).join('\r\n')], {
+  const blob = new Blob([serializeDashboardCsv(rows)], {
     type: 'text/csv;charset=utf-8;'
   }),
     url = URL.createObjectURL(blob),
