@@ -59,6 +59,7 @@ public class WorkDashboardController {
         boolean leader = Set.of("ADMIN", "STAFF_LEADER").contains(user.getRole());
         if (!leader && !"STAFF".equals(user.getRole()))
             throw ErrorUtil.forbidden();
+        // Fix logic: truyền đúng cờ leaderFlag theo role (leader ? 1 : 0) để STAFF thường không thấy việc duyệt của LEADER hay đơn giao của nhân viên khác
         int leaderFlag = leader ? 1 : 0;
         var queries = List.of(new QueueQuery(ORDERS, new Object[] {
             leaderFlag, leaderFlag
