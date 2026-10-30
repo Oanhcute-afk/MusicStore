@@ -13,6 +13,10 @@ import java.util.Set;
 @RestController
 @RequestMapping("/api/staff/reviews")
 public class StaffReviewController {
+    private static final Set<String> VISIBILITY_ROLES = Set.of("ADMIN", "STAFF_LEADER");
+    private static final Set<String> REPLY_ROLES = Set.of("STAFF", "STAFF_LEADER", "ADMIN");
+    private static final int MAX_REPLY_LENGTH = 2000;
+
     @org.springframework.beans.factory.annotation.Autowired
     private vn.edu.iuh.musicstore.service.AuditLog audit;
     private final ReviewRepository reviews;
@@ -30,7 +34,7 @@ public class StaffReviewController {
     @PutMapping("/{id}/visibility")
     @Transactional
     public Object show(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
-        if (!Set.of("ADMIN", "STAFF_LEADER").contains(current.get().getRole()))
+        if (!VISIBILITY_ROLES.contains(current.get().getRole()))
             throw ErrorUtil.forbidden();
         var review = reviews.lockById(id)
             .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
@@ -49,14 +53,14 @@ public class StaffReviewController {
     @Transactional
     public Object reply(@PathVariable Long id, @RequestBody ReplyRequest request) {
         User staff = current.get();
-        if (!Boolean.TRUE.equals(staff.getIsActive()) || !Set.of("STAFF", "STAFF_LEADER", "ADMIN").contains(staff.getRole())) {
+        if (!Boolean.TRUE.equals(staff.getIsActive()) || !REPLY_ROLES.contains(staff.getRole())) {
             throw ErrorUtil.forbidden();
         }
         if (request == null || request.content() == null || request.content().isBlank()) {
             throw ErrorUtil.bad("Vui lòng nhập nội dung phản hồi");
         }
         String text = request.content().trim();
-        if (text.length() > 2000)
+        if (text.length() > MAX_REPLY_LENGTH)
             throw ErrorUtil.bad("Phản hồi tối đa 2000 ký tự");
         var review = reviews.lockById(id)
             .orElseThrow(() -> ErrorUtil.notFound("Đánh giá không tồn tại"));
