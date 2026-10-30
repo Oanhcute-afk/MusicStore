@@ -12,6 +12,10 @@ import java.util.*;
 @RestController
 @RequestMapping("/api")
 public class ManagementPageController {
+    private static final String DEFAULT_PAGE_SIZE = "20";
+    private static final int MAX_PAGE_SIZE = 100;
+    private static final int MAX_SEARCH_LENGTH = 150;
+
     private final JdbcTemplate db;
     private final EntityManager em;
     private final CurrentUser current;
@@ -25,7 +29,7 @@ public class ManagementPageController {
     @Transactional(readOnly = true)
     public Object products(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) Long categoryId,
     @RequestParam(required = false) Long brandId, @RequestParam(defaultValue = "") String status, @RequestParam(defaultValue = "") String stock,
-    @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var w = new Where(" FROM products x LEFT JOIN categories c ON c.id=x.category_id LEFT JOIN brands b ON b.id=x.brand_id LEFT JOIN (SELECT product_id,SUM(stock_quantity) qty FROM product_variants WHERE is_active=1 GROUP BY product_id) v ON v.product_id=x.id WHERE 1=1");
         w.search(q, "x.name,x.sku_code,c.name,b.name,CAST(x.id AS CHAR)");
         if (categoryId != null)
@@ -53,7 +57,7 @@ public class ManagementPageController {
     @GetMapping("/admin/users/page")
     @Transactional(readOnly = true)
     public Object users(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String role,
-    @RequestParam(defaultValue = "") String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    @RequestParam(defaultValue = "") String status, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var w = new Where(" FROM users x WHERE 1=1");
         w.search(q, "x.username,x.full_name,x.phone,x.email,x.employee_code");
         if (!role.isBlank())
@@ -69,7 +73,7 @@ public class ManagementPageController {
     @GetMapping("/staff/orders/page")
     @Transactional(readOnly = true)
     public Object orders(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String status,
-    @RequestParam(defaultValue = "false") boolean attention, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    @RequestParam(defaultValue = "false") boolean attention, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var w = new Where(" FROM orders x WHERE 1=1");
         w.search(q, "x.order_code,x.recipient_name,x.recipient_phone,x.status,CAST(x.id AS CHAR)");
         if (attention)
@@ -97,7 +101,7 @@ public class ManagementPageController {
     @GetMapping("/staff/shipments/page")
     @Transactional(readOnly = true)
     public Object shipments(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String status,
-    @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var u = current.get();
         var w = new Where(" FROM shipments x JOIN orders o ON o.id=x.order_id LEFT JOIN users u ON u.id=x.assigned_staff_id WHERE 1=1");
         if ("STAFF".equals(u.getRole()))
@@ -128,7 +132,7 @@ public class ManagementPageController {
     @GetMapping("/staff/reviews/page")
     @Transactional(readOnly = true)
     public Object reviews(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "") String status,
-    @RequestParam(defaultValue = "0") int rating, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+    @RequestParam(defaultValue = "0") int rating, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var w = new Where(" FROM reviews x JOIN products p ON p.id=x.product_id JOIN users u ON u.id=x.customer_id WHERE 1=1");
         w.search(q, "p.name,u.full_name,x.content,CAST(x.id AS CHAR)");
         if (!status.isBlank())
@@ -150,7 +154,7 @@ public class ManagementPageController {
 
     private Map<String, Object> result(Where w, String fields, String sort, int requested, int size, java.util.function.Function<Map<String,
         Object>, Object> map) {
-        size = Math.max(1, Math.min(100, size));
+        size = Math.max(1, Math.min(MAX_PAGE_SIZE, size));
         long count = Objects.requireNonNull(db.queryForObject("SELECT COUNT(*)" + w.sql, Long.class, w.args.toArray()));
         long pages = (count + size - 1) / size;
         int page = (int) Math.max(0, Math.min(requested, Math.max(0, pages - 1)));
@@ -183,7 +187,7 @@ public class ManagementPageController {
         void search(String q, String fields) {
             if (q == null || q.isBlank())
                 return;
-            String needle = q.trim().substring(0, Math.min(150, q.trim().length())).replace("!", "!!").replace("%",
+            String needle = q.trim().substring(0, Math.min(MAX_SEARCH_LENGTH, q.trim().length())).replace("!", "!!").replace("%",
                 "!%").replace("_", "!_");
             String[] columns = fields.split(",");
             sql += " AND (" + String.join(" OR ", Arrays.stream(columns).map(c -> c + " LIKE ? ESCAPE '!'").toList())
