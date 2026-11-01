@@ -14,6 +14,9 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
+    private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final String EMPLOYEE_CODE_PATTERN = "[A-Za-z0-9_-]{2,30}";
+
     @org.springframework.beans.factory.annotation.Autowired
     private vn.edu.iuh.musicstore.service.AuditLog audit;
     private final UserRepository repo;
@@ -21,7 +24,6 @@ public class AdminUserController {
     private final PasswordEncoder enc;
     private final CurrentUser current;
     private static final Set<String> ROLES = Set.of("ADMIN", "STAFF", "STAFF_LEADER", "CUSTOMER");
-    private static final String PHONE = "^(?:0[35789][0-9]{8}|\\+84[35789][0-9]{8})$";
     private static final String EMAIL = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
     public AdminUserController(UserRepository repo, OrderRepository orders, PasswordEncoder enc, CurrentUser current) {
         this.repo = repo;
@@ -75,7 +77,7 @@ public class AdminUserController {
             return null;
         if (value == null || value.isBlank())
             throw ErrorUtil.bad("Nhân viên phải có mã nhân viên");
-        if (!value.trim().matches("[A-Za-z0-9_-]{2,30}"))
+        if (!value.trim().matches(EMPLOYEE_CODE_PATTERN))
             throw ErrorUtil.bad("Mã NV chỉ dùng chữ, số, _ hoặc - (2–30 ký tự)");
         return value.trim();
     }
@@ -98,9 +100,8 @@ public class AdminUserController {
     @Transactional
     public Object create(@RequestBody Form f) {
         if (f.username() == null || f.username().trim().isBlank() || f.fullName() == null || f.fullName().trim().isBlank()
-                || f.password() == null || f.password().length() < MIN_PASSWORD_LENGTH
-                || f.password().length() > MAX_PASSWORD_LENGTH)
-            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (8 đến 72 ký tự)");
+            || f.password() == null || f.password().length() < MIN_PASSWORD_LENGTH)
+            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (6+ ký tự)");
         if (!ROLES.contains(f.role()))
             throw ErrorUtil.bad("Vai trò không hợp lệ");
         User u = new User();
@@ -152,7 +153,7 @@ public class AdminUserController {
         if (f.active() != null)
             u.setIsActive(f.active());
         if (f.password() != null && !f.password().isBlank()) {
-            if (f.password().length() < 6)
+            if (f.password().length() < MIN_PASSWORD_LENGTH)
                 throw ErrorUtil.bad("Mật khẩu ít nhất 6 ký tự");
             u.setPasswordHash(enc.encode(f.password()));
             u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1); // vô hiệu hóa token cũ
