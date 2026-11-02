@@ -11,6 +11,13 @@ import vn.edu.iuh.musicstore.service.*;
 @RestController
 @RequestMapping("/api/admin/loyalty")
 public class AdminLoyaltyController {
+    private static final BigDecimal MAX_PROGRAM_AMOUNT = new BigDecimal("1000000000");
+    private static final BigDecimal MIN_SPEND_PER_POINT = new BigDecimal("1000");
+    private static final long MAX_TIER_POINTS = 1000000000L;
+    private static final int MAX_REWARD_POINTS = 1000000000;
+    private static final int MAX_HISTORY_PAGE = 100000;
+    private static final int HISTORY_PAGE_SIZE = 30;
+
     private final JdbcTemplate db;
     private final LoyaltyLedger ledger;
     private final AuditLog audit;
@@ -28,10 +35,10 @@ public class AdminLoyaltyController {
 
     @GetMapping("/redemptions")
     public Object history(@RequestParam(defaultValue = "0") int page) {
-        int p = Math.max(0, Math.min(100000, page));
+        int p = Math.max(0, Math.min(MAX_HISTORY_PAGE, page));
         long count = db.queryForObject("SELECT COUNT(*) FROM loyalty_redemptions", Long.class);
-        return Map.of("total", count, "items", db.queryForList("SELECT r.id,u.full_name,c.code,r.points_cost,r.created_at FROM loyalty_redemptions r JOIN coupons c ON c.id=r.coupon_id JOIN users u ON u.id=r.customer_id ORDER BY r.id DESC LIMIT 30 OFFSET ?",
-            p * 30));
+        return Map.of("total", count, "items", db.queryForList("SELECT r.id,u.full_name,c.code,r.points_cost,r.created_at FROM loyalty_redemptions r JOIN coupons c ON c.id=r.coupon_id JOIN users u ON u.id=r.customer_id ORDER BY r.id DESC LIMIT " + HISTORY_PAGE_SIZE + " OFFSET ?",
+            p * HISTORY_PAGE_SIZE));
     }
 
     public record Program(BigDecimal spendPerPoint, Long silver, Long gold, Long platinum) {}
@@ -39,10 +46,10 @@ public class AdminLoyaltyController {
     @PutMapping("/program")
     @Transactional
     public void program(@RequestBody Program p) {
-        if (p == null || p.spendPerPoint() == null || p.spendPerPoint().compareTo(new BigDecimal("1000")) < 0
-            || p.spendPerPoint().compareTo(new BigDecimal("1000000000")) > 0 || p.spendPerPoint().scale() > 2
+        if (p == null || p.spendPerPoint() == null || p.spendPerPoint().compareTo(MIN_SPEND_PER_POINT) < 0
+            || p.spendPerPoint().compareTo(MAX_PROGRAM_AMOUNT) > 0 || p.spendPerPoint().scale() > 2
             || p.silver() == null || p.gold() == null || p.platinum() == null || p.silver() < 1 || p.gold() <= p.silver()
-            || p.platinum() <= p.gold() || p.platinum() > 1000000000L)
+            || p.platinum() <= p.gold() || p.platinum() > MAX_TIER_POINTS)
             throw ErrorUtil.bad("Tỷ lệ tích điểm hoặc ngưỡng hạng không hợp lệ");
         var old = db.queryForMap("SELECT * FROM loyalty_program WHERE id=1 FOR UPDATE");
         db.update("UPDATE loyalty_program SET spend_per_point=?,silver_points=?,gold_points=?,platinum_points=? WHERE id=1",
@@ -58,7 +65,7 @@ public class AdminLoyaltyController {
     public void create(@RequestBody Reward r) {
         if (r == null || r.code() == null || !r.code().trim().matches("[A-Za-z0-9_-]{3,40}") || r.description() == null
             || r.description().length() > 300 || !Set.of("FIXED", "PERCENT").contains(Objects.toString(r.discountType(),
-            "")) || r.discountValue() == null || r.discountValue().signum() <= 0 || r.discountValue().compareTo(new BigDecimal("1000000000")) > 0
+            "")) || r.discountValue() == null || r.discountValue().signum() <= 0 || r.discountValue().compareTo(MAX_PROGRAM_AMOUNT) > 0
             || ("PERCENT".equals(r.discountType()) && r.discountValue().compareTo(BigDecimal.valueOf(100)) > 0)
             || !validAmount(r.minOrderAmount()) || (r.maxDiscount() != null && !validAmount(r.maxDiscount()))
             || (r.usageLimit() != null && r.usageLimit() < 1) || r.startAt() == null || r.endAt() == null || !r.endAt()
@@ -80,11 +87,11 @@ public class AdminLoyaltyController {
     }
 
     private boolean validAmount(BigDecimal v) {
-        return v != null && v.signum() >= 0 && v.compareTo(new BigDecimal("1000000000")) <= 0 && v.scale() <= 2;
+        return v != null && v.signum() >= 0 && v.compareTo(MAX_PROGRAM_AMOUNT) <= 0 && v.scale() <= 2;
     }
 
     private boolean validPoints(Integer n) {
-        return n != null && n > 0 && n <= 1000000000;
+        return n != null && n > 0 && n <= MAX_REWARD_POINTS;
     }
 
     public record Update(Integer pointsCost, Boolean active) {}
