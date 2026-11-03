@@ -1,8 +1,11 @@
+import { useAuth } from '../context/AuthContext';
+import { employeeNotificationPath } from '../components/notificationRoutes.mjs';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Bell, Package, MessageCircle, Tag } from 'lucide-react';
 import { api, dateText, errorText } from '../api';
 export default function Notifications() {
+  const { user } = useAuth();
   const [filter, F] = useState('ALL'),
     [page, P] = useState(0),
     [data, D] = useState(null),
@@ -39,7 +42,8 @@ export default function Notifications() {
       R(x => x + 1);
       window.dispatchEvent(new Event('musicstore:notifications-refresh'));
       window.dispatchEvent(new Event('musicstore:notifications-read'));
-      if (n.order_id) nav(`/orders/${n.order_id}`);
+      if (user?.role !== 'CUSTOMER') nav(employeeNotificationPath(user?.role, n));
+      else if (n.order_id) nav(`/orders/${n.order_id}`);
     } catch (e) {
       E(errorText(e));
     }
@@ -59,7 +63,7 @@ export default function Notifications() {
     }
   }
   return <main className="container section ms-ops">
-    <Link to="/account">← Tài khoản</Link>
+    <Link to={user?.role === 'CUSTOMER' ? '/account' : user?.role === 'ADMIN' ? '/admin' : '/staff'}>← Quay lại</Link>
     <div className="section-title">
       <h1>Thông báo</h1>
       <span>{data?.unread ?? '—'} chưa đọc</span>

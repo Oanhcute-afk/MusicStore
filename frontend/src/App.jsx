@@ -19,6 +19,11 @@ import { Login, Register, Verify, Cart, Checkout, Account, Orders, OrderDetail, 
 import { Admin, Staff } from './pages/Admin';
 import MyCoupons from './pages/MyCoupons';
 import ForgotPassword from './pages/ForgotPassword';
+function NotificationPage() {
+  const { user } = useAuth();
+  return user?.role === 'CUSTOMER' ? <AccountCenter><Notifications /></AccountCenter> : <Notifications />;
+}
+
 function Secure({
   children,
   roles
@@ -120,7 +125,7 @@ export default function App() {
         />
         <Route
           path="/notifications"
-          element={<Secure roles={['CUSTOMER']}><AccountCenter><Notifications /></AccountCenter></Secure>}
+          element={<Secure roles={['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN']}><NotificationPage /></Secure>}
         />
         <Route path="/invoice/:id" element={<Secure><Invoice /></Secure>} />
         <Route

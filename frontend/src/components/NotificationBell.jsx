@@ -1,3 +1,4 @@
+import { employeeNotificationPath } from './notificationRoutes.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { Bell, Package, MessageCircle, X } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -31,7 +32,7 @@ export default function NotificationBell() {
     }
   }
   useEffect(() => {
-    if (user?.role !== 'CUSTOMER') return;
+    if (!['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].includes(user?.role)) return;
     alive.current = true;
     setData({
       items: [],
@@ -72,12 +73,15 @@ export default function NotificationBell() {
       document.removeEventListener('keydown', key);
     };
   }, [open]);
-  if (user?.role !== 'CUSTOMER') return null;
+  if (!['CUSTOMER', 'STAFF', 'STAFF_LEADER', 'ADMIN'].includes(user?.role)) return null;
   async function read(n) {
     try {
       if (!n.read_at) await api.put(`/notifications/${n.id}/read`);
       await load();
-      if (n.order_id) {
+      if (user.role !== 'CUSTOMER') {
+        setOpen(false);
+        nav(employeeNotificationPath(user.role, n));
+      } else if (n.order_id) {
         setOpen(false);
         nav(`/orders/${n.order_id}`);
         window.dispatchEvent(new Event('musicstore:order-refresh'));

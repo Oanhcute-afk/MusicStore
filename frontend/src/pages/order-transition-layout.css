@@ -1,0 +1,65 @@
+/* Order management: keep each control in its own horizontal space. */
+.ms-staff-order-table.ms-order-table-layout {
+  overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.ms-staff-order-table.ms-order-table-layout table {
+  table-layout: auto;
+  min-width: 1160px;
+  width: 100%;
+}
+/* The previous fixed widths assumed a table without the assignment column. */
+.ms-staff-order-table.ms-order-table-layout th:nth-child(n) {
+  width: auto;
+}
+.ms-order-table-layout th:nth-child(1) { min-width: 120px; }
+.ms-order-table-layout th:nth-child(3) { min-width: 108px; }
+.ms-order-table-layout th:nth-child(4) { min-width: 108px; }
+.ms-order-table-layout th:nth-child(5) { min-width: 108px; }
+.ms-order-table-layout th:nth-child(6) { min-width: 110px; }
+.ms-order-table-layout td.ms-order-transition-cell {
+  min-width: 0;
+}
+.ms-staff-order-table.ms-order-table-layout .ms-order-transition {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ms-staff-order-table.ms-order-table-layout .ms-order-transition select {
+  flex: 0 0 144px;
+  width: 144px;
+  min-width: 144px;
+}
+.ms-staff-order-table.ms-order-table-layout .ms-order-transition input {
+  flex: 1 0 120px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 200px;
+}
+.ms-order-table-layout .ms-order-transition .btn {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: max-content;
+  margin: 0;
+  white-space: nowrap;
+}
+.ms-order-table-layout .ms-order-transition > .muted {
+  flex: 1 0 150px;
+  min-width: 150px;
+}
+.ms-order-table-layout .ms-assignment {
+  display: grid;
+  gap: 6px;
+  min-width: 150px;
+}
+.ms-order-table-layout .ms-assignment select,
+.ms-order-table-layout .ms-assignment input {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+}

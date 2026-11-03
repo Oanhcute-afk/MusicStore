@@ -6,16 +6,23 @@ import VerificationResend from '../components/VerificationResend';
 import ShippingAddress, { canonicalProvince } from '../components/ShippingAddress';
 import { AccountOverview } from '../components/AccountCenter';
 import { InvoiceButton } from '../components/Invoice';
-import { CustomerCases } from '../components/OrderCases';
-import { useEffect, useState, useRef } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, Trash2, Plus, Minus, MapPin, Package, CheckCircle2, Heart, Star, UserRound } from 'lucide-react';
-import { api, errorText, money, dateText, statusLabel, orderDisplay } from '../api';
+import AiSystemMonitor from '../components/AiSystemMonitor';
+import FinancialReport from '../components/FinancialReport';
+import { useManagementPage, ManagementPaging, StateFilter } from '../components/ManagementPaging';
+import ShippingRateManager from '../components/ShippingRateManager';
+import ProductContentManager from '../components/ProductContentManager';
+import CatalogQualityOverview from '../components/CatalogQualityOverview';
+import CatalogQuality from '../components/CatalogQuality';
+import LeaderDashboard, { useDashboard, downloadCsv } from '../components/LeaderDashboard';
+import { StaffCases } from '../components/OrderCases';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { api, dateText, errorText, money, statusLabel } from '../api';
+import { Notice, Loading } from '../components/Layout';
 import { useAuth } from '../context/AuthContext';
 import { LayoutDashboard, ShoppingBag, Truck, ShieldAlert, MessageSquare, Star, MessageCircle, PackagePlus, TrendingUp, History, BarChart3, Award, ArrowLeft } from 'lucide-react';
 import './shipment-create.css';
 import './order-transition-layout.css';
-import '../components/staff-ui.css';
 const catalogSchemas = {
     products: {
         label: 'Nhạc cụ',
@@ -925,178 +932,176 @@ export function StaffOrders({
             setError(errorText(e));
         }
     }
-    const shown = paging.data.items;
-    return <div>
-        <h2>Quản lý / xử lý đơn hàng</h2>
-        {user?.role !== 'STAFF_LEADER' && (
-            <p className="muted">Đơn đang <b>Chờ giao hàng</b> phải được tạo đơn vận chuyển trong tab <b>Giao hàng</b>. Sau đó cập nhật <b>Đang giao</b> ngay tại tab Giao hàng để đồng bộ cả hai trạng thái.</p>
-        )}
-        <Notice error={error} success={success} />
-        <input
-            className="admin-search"
-            placeholder="Tìm mã đơn, tên khách hoặc trạng thái"
-            value={filter}
-            onChange={e => setFilter(e.target.value)}
-        />
-        <div className="ms-case-actions">
-            <StateFilter
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={[
-                    ...Object.keys(ORDER_FLOW),
-                    "COMPLETED",
-                    "DELIVERED",
-                    "CANCELLED",
-                    "REFUNDED_ALL",
-                    "REFUNDED_PART",
-                    "EXPIRED"
-                ].filter((v, i, a) => a.indexOf(v) === i).map(v => [v, statusLabel(v)])}
-            />
-            <button type="button" className="btn outline small" onClick={() => setAttentionOnly(v => !v)}>
-                {attentionOnly ? 'Xem tất cả đơn' : `Đơn cần xử lý (${paging.data.attentionCount || 0})`}
-            </button>
-        </div>
-        <div className="panel table-scroll ms-staff-order-table ms-order-table-layout">
-            <table>
-                <thead>
-                <tr>
-                    <th>Mã đơn</th>
-                    <th>ID nội bộ</th>
-                    <th>Ngày</th>
-                    <th>Người nhận</th>
-                    <th>Tổng tiền</th>
-                    <th>Trạng thái</th>
-                    <th>Phụ trách</th>
-                    <th>Chuyển trạng thái</th>
-                </tr>
-                </thead>
-                <tbody>
-                {shown.map(o => {
-                    const options = canProcess(o, user) ? ORDER_FLOW[o.status] || [] : [];
-                    return <tr key={o.id}>
-                        <td>
-                            <button className="text-link" onClick={() => show(o.id)}>
-                                {o.orderCode}
-                            </button>
-                        </td>
-                        <td>#{o.id}</td>
-                        <td>
-                            {dateText(o.createdAt)}
-                        </td>
-                        <td>
-                            {o.recipientName}
-                        </td>
-                        <td>
-                            {money(o.totalAmount)}
-                        </td>
-                        <td>
+  }
+  const shown = paging.data.items;
+  return <div>
+    <h2>Quản lý / xử lý đơn hàng</h2>
+    {user?.role !== 'STAFF_LEADER' && (
+      <p className="muted">Đơn đang <b>Chờ giao hàng</b> phải được tạo đơn vận chuyển trong tab <b>Giao hàng</b>. Sau đó cập nhật <b>Đang giao</b> ngay tại tab Giao hàng để đồng bộ cả hai trạng thái.</p>
+    )}
+    <Notice error={error} success={success} />
+    <input
+      className="admin-search"
+      placeholder="Tìm mã đơn, tên khách hoặc trạng thái"
+      value={filter}
+      onChange={e => setFilter(e.target.value)}
+    />
+    <div className="ms-case-actions">
+      <StateFilter
+        value={statusFilter}
+        onChange={setStatusFilter}
+        options={[
+          ...Object.keys(ORDER_FLOW),
+          "COMPLETED",
+          "DELIVERED",
+          "CANCELLED",
+          "REFUNDED_ALL",
+          "REFUNDED_PART",
+          "EXPIRED"
+        ].filter((v, i, a) => a.indexOf(v) === i).map(v => [v, statusLabel(v)])}
+      />
+      <button type="button" className="btn outline small" onClick={() => setAttentionOnly(v => !v)}>
+        {attentionOnly ? 'Xem tất cả đơn' : `Đơn cần xử lý (${paging.data.attentionCount || 0})`}
+      </button>
+    </div>
+    <div className="panel table-scroll ms-staff-order-table ms-order-table-layout">
+      <table>
+        <thead>
+          <tr>
+            <th>Mã đơn</th>
+            <th>ID nội bộ</th>
+            <th>Ngày</th>
+            <th>Người nhận</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th>Chuyển trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          {shown.map(o => {
+            const options = ORDER_FLOW[o.status] || [];
+            return <tr key={o.id}>
+              <td>
+                <button className="text-link" onClick={() => show(o.id)}>
+                  {o.orderCode}
+                </button>
+              </td>
+              <td>#{o.id}</td>
+              <td>
+                {dateText(o.createdAt)}
+              </td>
+              <td>
+                {o.recipientName}
+              </td>
+              <td>
+                {money(o.totalAmount)}
+              </td>
+              <td>
                 <span className="status">
                   {orderDisplay(o)}
                 </span>
-                            {o.complaintAt && !o.complaintResolvedAt && <p className="muted small">⚠ Có khiếu nại đang xử lý</p>}
-                        </td>
-                        <td><OrderAssignment order={o} user={user} staff={processingStaff} onChanged={async () => { await load(); if (detail?.order.id === o.id) await show(o.id); }} /></td>
-                        <td className="ms-order-transition-cell">
-                            <div className="ms-order-transition">
-                                {options.length ? <>
-                                    <select
-                                        aria-label={`Trạng thái mới của ${o.orderCode}`}
-                                        value={statuses[o.id] || ''}
-                                        onChange={e => setStatuses(old => ({
-                                            ...old,
-                                            [o.id]: e.target.value
-                                        }))}
-                                    >
-                                        <option value="">Chọn...</option>
-                                        {options.map(s => <option key={s} value={s}>
-                                            {statusLabel(s)}
-                                        </option>)}
-                                    </select>
-                                    <input
-                                        placeholder="Ghi chú"
-                                        aria-label={`Ghi chú cho ${o.orderCode}`}
-                                        value={notes[o.id] || ''}
-                                        onChange={e => setNotes(old => ({
-                                            ...old,
-                                            [o.id]: e.target.value
-                                        }))}
-                                    />
-                                </> : <span className="muted">
+                {o.complaintAt && !o.complaintResolvedAt && <p className="muted small">⚠ Có khiếu nại đang xử lý</p>}
+              </td>
+              <td className="ms-order-transition-cell">
+                <div className="ms-order-transition">
+                  {options.length ? <>
+                    <select
+                      aria-label={`Trạng thái mới của ${o.orderCode}`}
+                      value={statuses[o.id] || ''}
+                      onChange={e => setStatuses(old => ({
+                        ...old,
+                        [o.id]: e.target.value
+                      }))}
+                    >
+                      <option value="">Chọn...</option>
+                      {options.map(s => <option key={s} value={s}>
+                        {statusLabel(s)}
+                      </option>)}
+                    </select>
+                    <input
+                      placeholder="Ghi chú"
+                      aria-label={`Ghi chú cho ${o.orderCode}`}
+                      value={notes[o.id] || ''}
+                      onChange={e => setNotes(old => ({
+                        ...old,
+                        [o.id]: e.target.value
+                      }))}
+                    />
+                  </> : <span className="muted">
                     {['SHIPPING', 'DELIVERY_FAILED', 'WAITING_REDELIVERY'].includes(o.status) ? 'Cập nhật tại Giao hàng' : 'Không có trạng thái tiếp theo'}
                   </span>}
-                                {options.length > 0 && <button disabled={!statuses[o.id]} className="btn primary small" onClick={() => update(o.id)}>Cập nhật</button>}
-                                {(canStaffRequest(user?.role, o) || canReviewCancellation(user?.role, o) || o.status === 'CANCEL_REQUESTED') && <button type="button" className="btn outline small" onClick={() => show(o.id)}>
-                                    {o.status === 'CANCEL_REQUESTED' ? 'Xem yêu cầu hủy' : 'Đề nghị hủy'}
-                                </button>}
-                            </div>
-                        </td>
-                    </tr>;
-                })}
-                </tbody>
-            </table>
-        </div>
-        <ManagementPaging paging={paging} />
-        {detail && <div className="panel form-panel">
-            <div className="section-title">
-                <h3>Chi tiết {detail.order.orderCode} (ID #{detail.order.id})</h3>
-                <InvoiceButton order={detail.order} />
-                <button onClick={() => setDetail(null)} className="btn outline small">Đóng</button>
-            </div>
-            <p>{detail.order.shippingAddress} | {detail.order.recipientPhone}</p>
-            <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={canProcess(detail.order, user) ? user?.role : null} onChanged={async () => {
-                load();
-                await show(detail.order.id);
-            }} />
-            {detail.order.deliveryMinDays != null && <p>Khu vực: {{
-                HCM: "TP. Hồ Chí Minh",
-                SOUTH: "Miền Nam",
-                OTHER: "Khu vực còn lại"
-            }[detail.order.shippingRegion] || detail.order.shippingRegion} · Dự kiến tại lúc đặt: {detail.order.deliveryMinDays}–{detail.order.deliveryMaxDays} ngày giao tới · Phí vận chuyển: {money(detail.order.shippingFee)}</p>}
-            {detail.order.complaintAt && <div className="panel form-panel">
-                <h4>Khiếu nại giao hàng</h4>
-                <p>
-                    {detail.order.complaintReason}
-                </p>
-                <p>
-                    {detail.order.complaintResolvedAt ? 'Đã xử lý' : 'Đang xử lý'}
-                </p>
-                {!detail.order.complaintResolvedAt && <p className="muted">Mở mục Khiếu nại &amp; bảo hành để tiếp nhận và xử lý hồ sơ.</p>}
-            </div>}
-            {canProcess(detail.order, user) && detail.order.status === 'INFO_INVALID' && <div className="panel ms-recipient-fix">
-                <h4>Sửa thông tin không hợp lệ</h4>
-                <label>Người nhận<input
-                    value={recipientEdit.recipientName || ''}
-                    onChange={e => setRecipientEdit(x => ({
-                        ...x,
-                        recipientName: e.target.value
-                    }))}
-                /></label>
-                <label>SĐT<input
-                    type="tel"
-                    value={recipientEdit.recipientPhone || ''}
-                    onChange={e => setRecipientEdit(x => ({
-                        ...x,
-                        recipientPhone: e.target.value
-                    }))}
-                /></label>
-                <label>Địa chỉ<input
-                    value={recipientEdit.shippingAddress || ''}
-                    onChange={e => setRecipientEdit(x => ({
-                        ...x,
-                        shippingAddress: e.target.value
-                    }))}
-                /></label>
-                <button type="button" className="btn primary small" onClick={saveRecipient}>Lưu và tiếp tục xử lý</button>
-            </div>}
-            {user?.role === 'ADMIN' && detail.payments?.some(p => p.status === 'REFUND_PENDING') && <button type="button" className="btn outline small" onClick={() => refundDemo(detail.order.id)}>
-                Xác nhận hoàn tiền mô phỏng
-            </button>}
-            {detail.items.map(i => <p key={i.id}>{i.productName} × {i.quantity} — {money(i.lineTotal)}</p>)}
-            <AssignmentHistory id={detail.order.id} owner={detail.order.processingStaffId} />
-            <h4>Timeline</h4>
-            {detail.timeline.map(t => <p key={t.id} className="small">{dateText(t.changedAt)} · {statusLabel(t.newStatus)} · {t.note}</p>)}
-        </div>}
-    </div>;
+                  {options.length > 0 && <button disabled={!statuses[o.id]} className="btn primary small" onClick={() => update(o.id)}>Cập nhật</button>}
+                  {(canStaffRequest(user?.role, o) || canReviewCancellation(user?.role, o) || o.status === 'CANCEL_REQUESTED') && <button type="button" className="btn outline small" onClick={() => show(o.id)}>
+                    {o.status === 'CANCEL_REQUESTED' ? 'Xem yêu cầu hủy' : 'Đề nghị hủy'}
+                  </button>}
+                </div>
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+    </div>
+    <ManagementPaging paging={paging} />
+    {detail && <div className="panel form-panel">
+      <div className="section-title">
+        <h3>Chi tiết {detail.order.orderCode} (ID #{detail.order.id})</h3>
+        <InvoiceButton order={detail.order} />
+        <button onClick={() => setDetail(null)} className="btn outline small">Đóng</button>
+      </div>
+      <p>{detail.order.shippingAddress} | {detail.order.recipientPhone}</p>
+      <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={user?.role} onChanged={async () => {
+        load();
+        await show(detail.order.id);
+      }} />
+      {detail.order.deliveryMinDays != null && <p>Khu vực: {{
+        HCM: "TP. Hồ Chí Minh",
+        SOUTH: "Miền Nam",
+        OTHER: "Khu vực còn lại"
+      }[detail.order.shippingRegion] || detail.order.shippingRegion} · Dự kiến tại lúc đặt: {detail.order.deliveryMinDays}–{detail.order.deliveryMaxDays} ngày giao tới · Phí vận chuyển: {money(detail.order.shippingFee)}</p>}
+      {detail.order.complaintAt && <div className="panel form-panel">
+        <h4>Khiếu nại giao hàng</h4>
+        <p>
+          {detail.order.complaintReason}
+        </p>
+        <p>
+          {detail.order.complaintResolvedAt ? 'Đã xử lý' : 'Đang xử lý'}
+        </p>
+        {!detail.order.complaintResolvedAt && <p className="muted">Mở mục Khiếu nại &amp; bảo hành để tiếp nhận và xử lý hồ sơ.</p>}
+      </div>}
+      {detail.order.status === 'INFO_INVALID' && <div className="panel ms-recipient-fix">
+        <h4>Sửa thông tin không hợp lệ</h4>
+        <label>Người nhận<input
+          value={recipientEdit.recipientName || ''}
+          onChange={e => setRecipientEdit(x => ({
+            ...x,
+            recipientName: e.target.value
+          }))}
+        /></label>
+        <label>SĐT<input
+          type="tel"
+          value={recipientEdit.recipientPhone || ''}
+          onChange={e => setRecipientEdit(x => ({
+            ...x,
+            recipientPhone: e.target.value
+          }))}
+        /></label>
+        <label>Địa chỉ<input
+          value={recipientEdit.shippingAddress || ''}
+          onChange={e => setRecipientEdit(x => ({
+            ...x,
+            shippingAddress: e.target.value
+          }))}
+        /></label>
+        <button type="button" className="btn primary small" onClick={saveRecipient}>Lưu và tiếp tục xử lý</button>
+      </div>}
+      {user?.role === 'ADMIN' && detail.payments?.some(p => p.status === 'REFUND_PENDING') && <button type="button" className="btn outline small" onClick={() => refundDemo(detail.order.id)}>
+        Xác nhận hoàn tiền mô phỏng
+      </button>}
+      {detail.items.map(i => <p key={i.id}>{i.productName} × {i.quantity} — {money(i.lineTotal)}</p>)}
+      <h4>Timeline</h4>
+      {detail.timeline.map(t => <p key={t.id} className="small">{dateText(t.changedAt)} · {statusLabel(t.newStatus)} · {t.note}</p>)}
+    </div>}
+  </div>;
 }
 export function ShipmentsManager({
                                      initialId,
@@ -1778,198 +1783,133 @@ export function TrendsManager() {
     </div>;
 }
 export function Admin() {
-    const [params, setParams] = useSearchParams();
-    const [tab, setTab] = useState('overview');
-    const [target, setTarget] = useState(null);
-    useEffect(() => {
-        const next = params.get('tab');
-        if (adminTabs.some(([key]) => key === next)) {
-            setTab(next);
-            setTarget(Number(params.get('id')) || null);
-        }
-    }, [params]);
-    const {
-        data: alerts
-    } = useDashboard('month');
-    const tabs = adminTabs;
-    const navigate = k => {
-        setTarget(null);
-        setParams({});
-        setTab(k);
-        window.scrollTo({
-            top: 0,
-            behavior: 'instant'
-        });
-    };
-    return <div className="admin-layout ms-admin-grouped-layout">
-        <AdminSidebar tab={tab} onTab={navigate} alerts={alerts} />
-        <div className="admin-main">
-            <div className="admin-title">
-                <div>
-                    <span className="eyebrow dark">QUẢN TRỊ HỆ THỐNG</span>
-                    <h1>
-                        {tabs.find(t => t[0] === tab)?.[1]}
-                    </h1>
-                </div>
-                <span className="status">ADMIN</span>
-            </div>
-            {tab === 'audit' || tab === 'reorder' ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <LeaderDashboard onTab={navigate} /> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'ai-monitor' ? <AiSystemMonitor /> : tab === 'cases' ? <StaffCases key={target || 'cases'} initialId={target} /> : tab === 'catalog-quality' ? <CatalogQualityOverview /> : tab === 'loyalty' ? <AdminLoyalty /> : tab === 'shipping-rates' ? <ShippingRateManager /> : tab === 'editorials' ? <ProductContentManager /> : catalogSchemas[tab] ? <CrudManager resource={tab} /> : tab === 'category-brands' ? <ConnectionsManager type="brands" /> : tab === 'attribute-values' ? <ConnectionsManager type="attributes" /> : tab === 'comments-replies' ? <ProductCommentsManager /> : tab === 'users' ? <UsersManager /> : tab === 'orders' ? <StaffOrders key={target || 'orders'} initialAttention={!target} initialId={target} /> : tab === 'shipments' ? <ShipmentsManager key={target || 'shipments'} initialId={target} /> : tab === 'stock' ? <StockManager /> : tab === 'inventory' ? <InventoryManager /> : tab === 'reports' ? <ReportsManager /> : tab === 'trends' ? <TrendsManager /> : tab === 'reviews' ? <ReviewsManager /> : null}
+  const [params, setParams] = useSearchParams();
+  const [tab, setTab] = useState('overview');
+  const [target, setTarget] = useState(null);
+  useEffect(() => {
+    const next = params.get('tab');
+    if (adminTabs.some(([key]) => key === next)) {
+      setTab(next);
+      setTarget(Number(params.get('id')) || null);
+    }
+  }, [params]);
+  const {
+    data: alerts
+  } = useDashboard('month');
+  const tabs = adminTabs;
+  const navigate = k => {
+    setTarget(null);
+    setParams({});
+    setTab(k);
+    window.scrollTo({
+      top: 0,
+      behavior: 'instant'
+    });
+  };
+  return <div className="admin-layout ms-admin-grouped-layout">
+    <AdminSidebar tab={tab} onTab={navigate} alerts={alerts} />
+    <div className="admin-main">
+      <div className="admin-title">
+        <div>
+          <span className="eyebrow dark">QUẢN TRỊ HỆ THỐNG</span>
+          <h1>
+            {tabs.find(t => t[0] === tab)?.[1]}
+          </h1>
         </div>
-    </div>;
+        <span className="status">ADMIN</span>
+      </div>
+      {tab === 'audit' || tab === 'reorder' ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <LeaderDashboard onTab={navigate} /> : tab === 'ai-monitor' ? <AiSystemMonitor /> : tab === 'cases' ? <StaffCases key={target || 'cases'} initialId={target} /> : tab === 'catalog-quality' ? <CatalogQualityOverview /> : tab === 'loyalty' ? <AdminLoyalty /> : tab === 'shipping-rates' ? <ShippingRateManager /> : tab === 'editorials' ? <ProductContentManager /> : catalogSchemas[tab] ? <CrudManager resource={tab} /> : tab === 'category-brands' ? <ConnectionsManager type="brands" /> : tab === 'attribute-values' ? <ConnectionsManager type="attributes" /> : tab === 'comments-replies' ? <ProductCommentsManager /> : tab === 'users' ? <UsersManager /> : tab === 'orders' ? <StaffOrders key={target || 'orders'} initialAttention={!target} initialId={target} /> : tab === 'shipments' ? <ShipmentsManager key={target || 'shipments'} initialId={target} /> : tab === 'stock' ? <StockManager /> : tab === 'inventory' ? <InventoryManager /> : tab === 'reports' ? <ReportsManager /> : tab === 'trends' ? <TrendsManager /> : tab === 'reviews' ? <ReviewsManager /> : null}
+    </div>
+  </div>;
 }
 export function Staff() {
-    const {
-        user
-    } = useAuth();
-    const [params, setParams] = useSearchParams();
-    const leader = ['STAFF_LEADER', 'ADMIN'].includes(user.role);
-    const [tab, setTab] = useState('overview'),
-        [task, setTask] = useState(null);
-    const {
-        data: alerts
-    } = useDashboard('month', leader);
-    const staffGroups = [
-        {
-            id: 'ops',
-            label: 'Vận hành',
-            items: [
-                ['overview', 'Dashboard', LayoutDashboard, 'Tổng quan công việc ưu tiên và hiệu suất vận hành'],
-                ['orders', 'Đơn hàng', ShoppingBag, 'Theo dõi, phân công và xử lý đơn đặt hàng'],
-                ['shipments', 'Giao hàng', Truck, 'Tạo vận đơn và cập nhật tiến độ giao hàng'],
-                ['cases', 'Khiếu nại & bảo hành', ShieldAlert, 'Tiếp nhận và giải quyết yêu cầu sau bán hàng']
-            ]
-        },
-        {
-            id: 'care',
-            label: 'Chăm sóc khách hàng',
-            items: [
-                ['chat', 'Chat', MessageSquare, 'Hỗ trợ tư vấn và giải đáp khách hàng trực tuyến'],
-                ['reviews', 'Đánh giá', Star, 'Kiểm duyệt và phản hồi đánh giá sản phẩm'],
-                ['comments-replies', 'Bình luận', MessageCircle, 'Quản lý hỏi đáp và bình luận trên sản phẩm']
-            ]
-        },
-        ...(leader ? [{
-            id: 'leader',
-            label: 'Quản lý & báo cáo',
-            items: [
-                ['stock', 'Nhập kho', PackagePlus, 'Ghi nhận phiếu nhập và cập nhật tồn kho'],
-                ['reorder', 'Dự báo nhập kho', TrendingUp, 'Theo dõi SKU sắp hết hàng và đề xuất nhập thêm'],
-                ['audit', 'Nhật ký hoạt động', History, 'Tra cứu lịch sử thao tác nghiệp vụ trong hệ thống'],
-                ['reports', 'Báo cáo', BarChart3, 'Thống kê doanh thu và chỉ số kinh doanh'],
-                ['support-ratings', 'Chất lượng hỗ trợ', Award, 'Đánh giá mức độ hài lòng của khách hàng khi hỗ trợ']
-            ]
-        }] : [])
-    ];
-    const tabs = staffGroups.flatMap(g => g.items);
-    const currentTab = tabs.find(t => t[0] === tab);
-    const roleLabel = user.role === 'ADMIN' ? 'Quản trị viên' : user.role === 'STAFF_LEADER' ? 'Trưởng nhóm' : 'Nhân viên';
-    const initials = (user.fullName || user.email || 'NV')
-        .trim()
-        .split(/\s+/)
-        .slice(-2)
-        .map(w => w[0]?.toUpperCase() || '')
-        .join('') || 'NV';
-    useEffect(() => {
-        const next = params.get('tab');
-        if (tabs.some(([key]) => key === next)) {
-            setTab(next);
-            setTask({ tab: next, id: Number(params.get('id')) || undefined });
-        }
-    }, [params, leader]);
-    const navigate = k => {
-        setParams({});
-        setTask(null);
-        setTab(k);
-        window.scrollTo({
-            top: 0,
-            behavior: 'instant'
-        });
-    };
-    const open = t => {
-        setTask(t);
-        setTab(t.tab === 'ready' ? 'shipments' : t.tab);
-        window.scrollTo({
-            top: 0,
-            behavior: 'instant'
-        });
-    };
-    const content = ['audit', 'reorder'].includes(tab) ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <>
-        <WorkDashboard onOpen={open} />
-        {leader && <LeaderDashboard onTab={navigate} />}
-    </> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'reports' ? <ReportsManager leader /> : tab === 'cases' ? <StaffCases key={task?.id || 'cases'} initialId={task?.id} initialQuery={task?.code} /> : tab === 'orders' ? <StaffOrders
-        key={task?.id || 'orders'}
-        initialAttention={leader && !task}
-        initialId={task?.id}
-        initialQuery={task?.code}
-    /> : tab === 'shipments' ? <ShipmentsManager
-        key={task?.id || 'shipments'}
-        initialId={task?.tab === 'ready' ? undefined : task?.id}
-        initialQuery={task?.code}
-        initialReadyCode={task?.tab === 'ready' ? task.code : undefined}
-    /> : tab === 'chat' ? <StaffChat /> : tab === 'reviews' ? <ReviewsManager /> : tab === 'comments-replies' ? <ProductCommentsManager /> : <StockManager />;
-    return <div className="admin-layout ms-staff-layout">
-        <aside className="admin-sidebar ms-staff-sidebar">
-            <div className="ms-staff-brand">
-                <h2>MusicStore <small>
-                    {leader ? 'STAFF LEADER' : 'STAFF'}
-                </small></h2>
-            </div>
-            <nav className="ms-staff-nav" aria-label="Điều hướng nhân viên">
-                {staffGroups.map(group => <div className="ms-staff-group" key={group.id}>
-                    <span className="ms-staff-group-title">{group.label}</span>
-                    {group.items.map(([k, n, Icon]) => <button
-                        type="button"
-                        key={k}
-                        className={tab === k ? 'active' : ''}
-                        aria-current={tab === k ? 'page' : undefined}
-                        onClick={() => navigate(k)}
-                    >
-                        <Icon size={17} aria-hidden="true" />
-                        <span className="ms-staff-nav-label">{n}</span>
-                        {k === 'orders' && alerts?.pending > 0 && <span className="ms-admin-count">
-              {alerts.pending}
-            </span>}
-                        {k === 'cases' && alerts?.newComplaints > 0 && <span className="ms-admin-count">
-              {alerts.newComplaints}
-            </span>}
-                    </button>)}
-                </div>)}
-            </nav>
-            <div className="ms-staff-sidebar-footer">
-                <div className="ms-staff-user">
-                    <span className="ms-staff-avatar" aria-hidden="true">{initials}</span>
-                    <div className="ms-staff-user-meta">
-                        <strong>{user.fullName}</strong>
-                        <span>{roleLabel}</span>
-                    </div>
-                </div>
-                <Link to="/" className="ms-staff-back-link">
-                    <ArrowLeft size={15} aria-hidden="true" />
-                    <span>Trở về website</span>
-                </Link>
-            </div>
-        </aside>
-        <div className="admin-main">
-            <header className="admin-title ms-staff-header">
-                <div className="ms-staff-header-copy">
-                    <span className="eyebrow dark">ĐIỀU HÀNH CỬA HÀNG</span>
-                    <h1>
-                        {currentTab?.[1]}
-                    </h1>
-                    {currentTab?.[3] && <p className="ms-staff-header-sub">{currentTab[3]}</p>}
-                </div>
-                <div className="ms-staff-header-right">
-                    <div className="ms-staff-greeting">
-                        <span>Xin chào,</span>
-                        <strong>{user.fullName}</strong>
-                    </div>
-                    <span className="ms-staff-role-pill">
-            <span className="ms-staff-role-dot" aria-hidden="true" />
-                        {roleLabel}
-          </span>
-                </div>
-            </header>
-            {content}
+  const {
+    user
+  } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const leader = ['STAFF_LEADER', 'ADMIN'].includes(user.role);
+  const [tab, setTab] = useState('overview'),
+    [task, setTask] = useState(null);
+  const {
+    data: alerts
+  } = useDashboard('month', leader);
+  const tabs = [
+    ['overview', 'Dashboard'],
+    ['orders', 'Đơn hàng'],
+    ['shipments', 'Giao hàng'],
+    ['cases', 'Khiếu nại & bảo hành'],
+    ['chat', 'Chat'],
+    ['reviews', 'Đánh giá'],
+    ['comments-replies', 'Bình luận'],
+    ...(leader ? [
+      ['stock', 'Nhập kho'],
+      ['reorder', 'Dự báo nhập kho'],
+      ['audit', 'Nhật ký hoạt động'],
+      ['reports', 'Báo cáo']
+    ] : [])
+  ];
+  useEffect(() => {
+    const next = params.get('tab');
+    if (tabs.some(([key]) => key === next)) {
+      setTab(next);
+      setTask({ tab: next, id: Number(params.get('id')) || undefined });
+    }
+  }, [params, leader]);
+  const navigate = k => {
+    setParams({});
+    setTask(null);
+    setTab(k);
+    window.scrollTo({
+      top: 0,
+      behavior: 'instant'
+    });
+  };
+  const open = t => {
+    setTask(t);
+    setTab(t.tab === 'ready' ? 'shipments' : t.tab);
+    window.scrollTo({
+      top: 0,
+      behavior: 'instant'
+    });
+  };
+  const content = ['audit', 'reorder'].includes(tab) ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <>
+    <WorkDashboard onOpen={open} />
+    {leader && <LeaderDashboard onTab={navigate} />}
+  </> : tab === 'reports' ? <ReportsManager leader /> : tab === 'cases' ? <StaffCases key={task?.id || 'cases'} initialId={task?.id} initialQuery={task?.code} /> : tab === 'orders' ? <StaffOrders
+    key={task?.id || 'orders'}
+    initialAttention={leader && !task}
+    initialId={task?.id}
+    initialQuery={task?.code}
+  /> : tab === 'shipments' ? <ShipmentsManager
+    key={task?.id || 'shipments'}
+    initialId={task?.tab === 'ready' ? undefined : task?.id}
+    initialQuery={task?.code}
+    initialReadyCode={task?.tab === 'ready' ? task.code : undefined}
+  /> : tab === 'chat' ? <StaffChat /> : tab === 'reviews' ? <ReviewsManager /> : tab === 'comments-replies' ? <ProductCommentsManager /> : <StockManager />;
+  return <div className="admin-layout">
+    <aside className="admin-sidebar">
+      <h2>MusicStore <small>
+        {leader ? 'STAFF LEADER' : 'STAFF'}
+      </small></h2>
+      {tabs.map(([k, n]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => navigate(k)}>
+        {n}
+        {k === 'orders' && alerts?.pending > 0 && <span className="ms-admin-count">
+          {alerts.pending}
+        </span>}
+        {k === 'cases' && alerts?.newComplaints > 0 && <span className="ms-admin-count">
+          {alerts.newComplaints}
+        </span>}
+      </button>)}
+      <Link to="/">← Trở về website</Link>
+    </aside>
+    <div className="admin-main">
+      <div className="admin-title">
+        <div>
+          <span className="eyebrow dark">ĐIỀU HÀNH CỬA HÀNG</span>
+          <h1>
+            {tabs.find(t => t[0] === tab)?.[1]}
+          </h1>
+          <p>Xin chào, {user.fullName}</p>
         </div>
     </div>;
 }
