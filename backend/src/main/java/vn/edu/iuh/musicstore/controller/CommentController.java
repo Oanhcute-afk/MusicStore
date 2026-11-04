@@ -58,6 +58,7 @@ public class CommentController {
     @PutMapping("/staff/{id}/visibility")
     @Transactional
     public Object moderate(@PathVariable Long id, @RequestBody Map<String, Boolean> body) {
+        // Fix logic: bắt buộc kiểm tra quyền staff vì đường dẫn /api/comments/staff/** không nằm dưới /api/staff/** trong SecurityConfig, thiếu dòng này khách hàng thường cũng ẩn được bình luận
         if (!current.staff())
             throw ErrorUtil.forbidden();
         if (body == null || body.get("visible") == null)
