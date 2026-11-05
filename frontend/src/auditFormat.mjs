@@ -24,7 +24,7 @@ export const actionLabels = {
   INSPECT: 'Kiểm tra sản phẩm',
   DECIDE: 'Đưa ra quyết định',
   COMPLETE: 'Hoàn tất xử lý',
-  REOPEN_DECISION: 'Mở lại quyết định',
+  REOPEN_DECISION: 'Mở lại quyết định'
   PASSWORD_RESET: 'Đặt lại mật khẩu',
   FORCE_LOGOUT: 'Đăng xuất mọi thiết bị',
 };
