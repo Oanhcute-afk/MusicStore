@@ -770,6 +770,7 @@ function UsersManager() {
                 <button type="button" className="text-link" onClick={() => openEdit(u)}>Sửa</button>
                 {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link danger" onClick={() => toggleActive(u)}>
                   {u.isActive ? 'Khóa' : 'Mở khóa'}
+                  {Number(u.id) !== Number(me?.id) && <button type="button" className="text-link" onClick={() => forceLogout(u)}>Đăng xuất thiết bị</button>}
                 </button>}
                 {u.role === 'CUSTOMER' && <button type="button" className="text-link" onClick={() => showOrders(u)}>Lịch sử mua</button>}
               </div>
