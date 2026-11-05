@@ -1,10 +1,13 @@
-import CheckoutVoucherPicker from '../components/CheckoutVoucherPicker.jsx';
-import { DeliveryTracking, dateRange } from '../components/DeliveryTracking.jsx';
-import WishlistPanel from '../components/WishlistPanel';
-import { CustomerSupportChat } from '../components/SupportChat';
-import VerificationResend from '../components/VerificationResend';
-import ShippingAddress, { canonicalProvince } from '../components/ShippingAddress';
-import { AccountOverview } from '../components/AccountCenter';
+import { OrderAssignment, AssignmentHistory, canProcess } from '../components/OrderAssignment.jsx';
+import OrderCancellationPanel, { canStaffRequest, canReviewCancellation } from '../components/OrderCancellationPanel';
+import { EmployeeSupportChat } from '../components/SupportChat';
+import AdminSidebar, { adminTabs } from '../components/AdminSidebar';
+import AdminLoyalty from '../components/AdminLoyalty';
+import WorkDashboard from '../components/WorkDashboard';
+import InventoryManager from '../components/InventoryManager';
+import { OpsList, SerialEditor, RetryEditor, DocumentButton } from '../components/Operations';
+import { confirmAction } from '../components/Feedback';
+import { orderDisplay } from '../api';
 import { InvoiceButton } from '../components/Invoice';
 import AiSystemMonitor from '../components/AiSystemMonitor';
 import FinancialReport from '../components/FinancialReport';
@@ -849,52 +852,51 @@ const deliveryStatusLabel = s => ({
     CANCELLED: 'Đã hủy chuyến'
 })[s] || s;
 export function StaffOrders({
-                                initialAttention = false,
-                                initialId,
-                                initialQuery = ""
-                            } = {}) {
-    const [attentionOnly, setAttentionOnly] = useState(initialAttention),
-        [attention, setAttention] = useState([]);
-    const {
-        user
-    } = useAuth();
-    const [recipientEdit, setRecipientEdit] = useState({});
-    const [processingStaff, setProcessingStaff] = useState([]);
-    useEffect(() => { api.get('/staff/orders/processing-staff').then(r => setProcessingStaff(r.data)).catch(e => setError(errorText(e))); }, []);
-    const [items, setItems] = useState([]),
-        [error, setError] = useState(''),
-        [success, setSuccess] = useState(''),
-        [filter, setFilter] = useState(initialQuery),
-        [notes, setNotes] = useState({}),
-        [statuses, setStatuses] = useState({}),
-        [detail, setDetail] = useState(null);
-    const [statusFilter, setStatusFilter] = useState('');
-    const paging = useManagementPage('/staff/orders/page', {
-        q: filter,
-        status: statusFilter,
-        attention: attentionOnly
-    });
-    const load = () => {
-        paging.reload();
-        window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
-    };
-    async function update(id) {
-        try {
-            setError('');
-            setSuccess('');
-            await api.put(`/staff/orders/${id}/status`, {
-                status: statuses[id],
-                note: notes[id] || ''
-            });
-            setStatuses(old => ({
-                ...old,
-                [id]: ''
-            }));
-            await load();
-            setSuccess('Đã cập nhật trạng thái và ghi lịch sử đơn hàng');
-        } catch (e) {
-            setError(errorText(e));
-        }
+  initialAttention = false,
+  initialId,
+  initialQuery = ""
+} = {}) {
+  const [attentionOnly, setAttentionOnly] = useState(initialAttention),
+    [attention, setAttention] = useState([]);
+  const {
+    user
+  } = useAuth();
+  const [recipientEdit, setRecipientEdit] = useState({});
+  const [processingStaff, setProcessingStaff] = useState([]);
+  useEffect(() => { api.get('/staff/orders/processing-staff').then(r => setProcessingStaff(r.data)).catch(e => setError(errorText(e))); }, []);
+  const [items, setItems] = useState([]),
+    [error, setError] = useState(''),
+    [success, setSuccess] = useState(''),
+    [filter, setFilter] = useState(initialQuery),
+    [notes, setNotes] = useState({}),
+    [statuses, setStatuses] = useState({}),
+    [detail, setDetail] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('');
+  const paging = useManagementPage('/staff/orders/page', {
+    q: filter,
+    status: statusFilter,
+    attention: attentionOnly
+  });
+  const load = () => {
+    paging.reload();
+    window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
+  };
+  async function update(id) {
+    try {
+      setError('');
+      setSuccess('');
+      await api.put(`/staff/orders/${id}/status`, {
+        status: statuses[id],
+        note: notes[id] || ''
+      });
+      setStatuses(old => ({
+        ...old,
+        [id]: ''
+      }));
+      await load();
+      setSuccess('Đã cập nhật trạng thái và ghi lịch sử đơn hàng');
+    } catch (e) {
+      setError(errorText(e));
     }
     useEffect(() => {
         if (initialId) show(initialId);
@@ -975,12 +977,13 @@ export function StaffOrders({
             <th>Người nhận</th>
             <th>Tổng tiền</th>
             <th>Trạng thái</th>
+            <th>Phụ trách</th>
             <th>Chuyển trạng thái</th>
           </tr>
         </thead>
         <tbody>
           {shown.map(o => {
-            const options = ORDER_FLOW[o.status] || [];
+            const options = canProcess(o, user) ? ORDER_FLOW[o.status] || [] : [];
             return <tr key={o.id}>
               <td>
                 <button className="text-link" onClick={() => show(o.id)}>
@@ -1003,6 +1006,7 @@ export function StaffOrders({
                 </span>
                 {o.complaintAt && !o.complaintResolvedAt && <p className="muted small">⚠ Có khiếu nại đang xử lý</p>}
               </td>
+              <td><OrderAssignment order={o} user={user} staff={processingStaff} onChanged={async () => { await load(); if (detail?.order.id === o.id) await show(o.id); }} /></td>
               <td className="ms-order-transition-cell">
                 <div className="ms-order-transition">
                   {options.length ? <>
@@ -1050,7 +1054,7 @@ export function StaffOrders({
         <button onClick={() => setDetail(null)} className="btn outline small">Đóng</button>
       </div>
       <p>{detail.order.shippingAddress} | {detail.order.recipientPhone}</p>
-      <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={user?.role} onChanged={async () => {
+      <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={canProcess(detail.order, user) ? user?.role : null} onChanged={async () => {
         load();
         await show(detail.order.id);
       }} />
@@ -1069,7 +1073,7 @@ export function StaffOrders({
         </p>
         {!detail.order.complaintResolvedAt && <p className="muted">Mở mục Khiếu nại &amp; bảo hành để tiếp nhận và xử lý hồ sơ.</p>}
       </div>}
-      {detail.order.status === 'INFO_INVALID' && <div className="panel ms-recipient-fix">
+      {canProcess(detail.order, user) && detail.order.status === 'INFO_INVALID' && <div className="panel ms-recipient-fix">
         <h4>Sửa thông tin không hợp lệ</h4>
         <label>Người nhận<input
           value={recipientEdit.recipientName || ''}
@@ -1099,6 +1103,7 @@ export function StaffOrders({
         Xác nhận hoàn tiền mô phỏng
       </button>}
       {detail.items.map(i => <p key={i.id}>{i.productName} × {i.quantity} — {money(i.lineTotal)}</p>)}
+      <AssignmentHistory id={detail.order.id} owner={detail.order.processingStaffId} />
       <h4>Timeline</h4>
       {detail.timeline.map(t => <p key={t.id} className="small">{dateText(t.changedAt)} · {statusLabel(t.newStatus)} · {t.note}</p>)}
     </div>}
