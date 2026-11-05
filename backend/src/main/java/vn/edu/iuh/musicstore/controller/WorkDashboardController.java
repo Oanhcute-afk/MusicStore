@@ -32,6 +32,7 @@ public class WorkDashboardController {
             AND (o.status='CANCEL_REQUESTED' OR o.payment_method='COD' OR EXISTS(SELECT 1 FROM payments p WHERE p.order_id=o.id AND p.status='PAID'))
             AND (o.status<>'CANCEL_REQUESTED' OR COALESCE(o.cancel_request_origin,'')<>'STAFF' OR ?=1)
             AND (o.status<>'READY_TO_SHIP' OR (?=1 AND NOT EXISTS(SELECT 1 FROM shipments s WHERE s.order_id=o.id AND s.status<>'CANCELLED')))
+            AND (?=1 OR o.processing_staff_id IS NULL OR o.processing_staff_id=?)
             """;
     static final String CASES = """
             SELECT 'cases' AS tab,c.id,o.order_code AS code,c.status AS state,
@@ -61,7 +62,7 @@ public class WorkDashboardController {
             throw ErrorUtil.forbidden();
         int leaderFlag = leader ? 1 : 0;
         var queries = List.of(new QueueQuery(ORDERS, new Object[] {
-            leaderFlag, leaderFlag
+            leaderFlag, leaderFlag, leaderFlag, user.getId()
         }),
             new QueueQuery(CASES, new Object[] {
             leaderFlag

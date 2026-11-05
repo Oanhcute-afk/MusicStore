@@ -31,6 +31,7 @@ class OrderCancellationApprovalTest {
 
     @BeforeEach
     void setup() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "orderPagingDb", mock(org.springframework.jdbc.core.JdbcTemplate.class));
         actor(2L, "CUSTOMER");
         order.setId(1L);
         order.setCustomerId(2L);
@@ -113,6 +114,14 @@ class OrderCancellationApprovalTest {
         service.decideCancellation(1L, true, "", requestVersion());
         assertEquals("REFUND_PENDING", payment.getStatus());
         verify(payments).save(payment);
+    }
+
+    @Test
+    void anotherStaffCannotRequestCancellationOfAssignedOrder() {
+        order.setProcessingStaffId(3L);
+        actor(4L, "STAFF");
+        assertThrows(ResponseStatusException.class, () -> service.requestStaffCancellation(1L, "Nhạc cụ bị lỗi"));
+        assertEquals("PREPARING", order.getStatus());
     }
 
     @Test

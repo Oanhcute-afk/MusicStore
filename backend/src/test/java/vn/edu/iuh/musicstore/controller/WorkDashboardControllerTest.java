@@ -75,7 +75,7 @@ class WorkDashboardControllerTest {
         assertEquals(Map.of("pending", 0L, "soon", 0L, "overdue", 0L), result.get("summary"));
         assertEquals(List.of(), result.get("items"));
         assertArrayEquals(new Object[] {
-            1, 1
+            1, 1, 1, 9L
         }, db.calls.get(0));
         assertArrayEquals(new Object[] {
             1, 9L

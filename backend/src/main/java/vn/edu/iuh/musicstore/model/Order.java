@@ -11,6 +11,12 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @DynamicInsert
 @Table(name = "orders")
 public class Order {
+    @Column(name = "processing_staff_id")
+    private Long processingStaffId;
+
+    public Long getProcessingStaffId() { return processingStaffId; }
+    public void setProcessingStaffId(Long value) { processingStaffId = value; }
+
     @Column(name = "loyalty_spend_per_point", precision = 15, scale = 2)
     private BigDecimal loyaltySpendPerPoint;
     public BigDecimal getLoyaltySpendPerPoint() {

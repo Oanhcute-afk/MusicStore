@@ -67,7 +67,7 @@ public class OrderService {
         o.setProcessingStaffId(target);
         orders.save(o);
         orderPagingDb.update("INSERT INTO order_assignment_history(order_id,previous_staff_id,staff_id,actor_id,reason) VALUES(?,?,?,?,?)",
-                o.getId(), previous, target, actor.getId(), reason);
+            o.getId(), previous, target, actor.getId(), reason);
         notifications.employeeNotice(target, o.getId(), "orders", o.getId(), "Đơn hàng được phân công", o.getOrderCode() + " cần xử lý");
     }
 
@@ -111,7 +111,7 @@ public class OrderService {
     public Object processingStaffOptions() {
         if (!current.staff()) throw ErrorUtil.forbidden();
         return users.findAll().stream().filter(u -> "STAFF".equals(u.getRole()) && Boolean.TRUE.equals(u.getIsActive()))
-                .map(u -> Map.of("id", u.getId(), "fullName", u.getFullName())).toList();
+            .map(u -> Map.of("id", u.getId(), "fullName", u.getFullName())).toList();
     }
 
     private BigDecimal zero() {
@@ -512,6 +512,7 @@ public class OrderService {
                 "CANCEL_REQUESTED".equals(o.getStatus())) {
             throw ErrorUtil.bad("Vui lòng sử dụng quy trình yêu cầu và xét duyệt hủy đơn");
         }
+        if (!"SHIPPING".equals(to)) requireProcessingOwner(o, actor);
         return applyTransition(o, actor, to, note);
     }
 
@@ -662,6 +663,7 @@ public class OrderService {
             throw ErrorUtil.forbidden();
         }
         Order order = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không tìm thấy đơn"));
+        requireProcessingOwner(order, actor);
         return requestCancellation(order, actor, "STAFF", reason);
     }
 
@@ -721,6 +723,7 @@ public class OrderService {
         } catch (java.time.format.DateTimeParseException ex) {
             throw ErrorUtil.bad("Mã phiên yêu cầu hủy không hợp lệ");
         }
+        requireProcessingOwner(order, actor);
         String previous = order.getCancelPreviousStatus();
         if (previous == null || !STAFF_CANCEL_STATES.contains(previous)) {
             throw ErrorUtil.bad("Yêu cầu cũ thiếu trạng thái gốc; cần kiểm tra lịch sử trước khi xử lý");
@@ -1184,6 +1187,7 @@ public class OrderService {
                 || address == null || address.isBlank())
             throw ErrorUtil.bad("Tên/SĐT/địa chỉ chưa hợp lệ");
         Order o = orders.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
+        requireProcessingOwner(o, actor);
         if (!"INFO_INVALID".equals(o.getStatus()))
             throw ErrorUtil.bad("Chỉ sửa thông tin khi đang chờ bổ sung thông tin");
         if (o.getShippingProvince() != null)

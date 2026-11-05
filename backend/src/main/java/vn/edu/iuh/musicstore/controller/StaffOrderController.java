@@ -21,6 +21,19 @@ public class StaffOrderController {
         return orders.all();
     }
 
+    public record Assignment(Long staffId, Long expectedStaffId, String reason) {}
+
+    @GetMapping("/processing-staff")
+    public Object processingStaff() { return orders.processingStaffOptions(); }
+
+    @GetMapping("/{id}/assignments")
+    public Object assignments(@PathVariable Long id) { return orders.assignmentHistory(id); }
+
+    @PutMapping("/{id}/assignment")
+    public Object assign(@PathVariable Long id, @RequestBody Assignment request) {
+        return orders.assign(id, request.staffId(), request.reason(), request.expectedStaffId());
+    }
+
     @GetMapping("/attention")
     public Object attention() {
         // Fix logic: chỉ lấy đơn PENDING khi là COD hoặc đã thanh toán (PAID), tránh báo nhầm đơn thanh toán online chưa trả tiền
