@@ -1,9 +1,7 @@
+import { localDay } from './financeDates.mjs';
 import { useEffect, useState } from 'react';
 import { api, errorText, money } from '../api';
 import { downloadCsv } from './LeaderDashboard';
-function localDay(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 export default function FinancialReport() {
   const today = new Date(),
     [from, setFrom] = useState(localDay(new Date(today.getFullYear(), today.getMonth(), 1))),
