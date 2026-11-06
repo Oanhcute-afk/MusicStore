@@ -162,6 +162,8 @@ public class AdminUserController {
         unique(u);
         u.setUpdatedAt(LocalDateTime.now());
         audit.record("UPDATE", "users", id, before, audit.snapshot(u));
+        if (passwordReset)
+            audit.record("PASSWORD_RESET", "users", id, Map.of(), Map.of());
         return AuthController.safe(repo.save(u));
     }
     @PostMapping("/{id}/force-logout")
