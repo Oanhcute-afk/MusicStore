@@ -1,9 +1,10 @@
+import { DEFAULT_PAGE_SIZE, MANAGEMENT_PAGE_SIZES, MANAGEMENT_SEARCH_DELAY_MS, managementPageLabel } from './managementPageState.mjs';
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api';
 export function useManagementPage(path, params = {}) {
   const key = JSON.stringify(params),
     [page, setPage] = useState(0),
-    [size, setSize] = useState(20),
+    [size, setSize] = useState(DEFAULT_PAGE_SIZE),
     [version, setVersion] = useState(0),
     [data, setData] = useState({
       items: [],
@@ -42,7 +43,7 @@ export function useManagementPage(path, params = {}) {
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
-    }, 250);
+    }, MANAGEMENT_SEARCH_DELAY_MS);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -74,7 +75,7 @@ export function ManagementPaging({
       {error}
     </span>}
     <span aria-live="polite">
-      {loading ? 'Đang tải…' : `${d.total || 0} bản ghi · Trang ${d.pages ? d.page + 1 : 0}/${d.pages || 0}`}
+      {managementPageLabel(d, loading)}
     </span>
     <label> Mỗi trang <select
       value={size}
@@ -83,7 +84,7 @@ export function ManagementPaging({
         setPage(0);
       }}
     >
-      {[10, 20, 50].map(n => <option key={n}>
+      {MANAGEMENT_PAGE_SIZES.map(n => <option key={n}>
         {n}
       </option>)}
     </select></label>
