@@ -1,15 +1,10 @@
+import { duration, filterWorkTasks, workDeadlineClass } from './workDashboardState.mjs';
 import { LoadingSkeleton } from './Feedback';
 import { loadError } from './LoadState.jsx';
 import { useEffect, useState } from 'react';
 import { Clock, RefreshCw, ChevronRight } from 'lucide-react';
 import { api } from '../api';
 import './operations-upgrade.css';
-function duration(v) {
-  const n = Math.abs(Number(v)),
-    h = Math.floor(n / 60),
-    m = n % 60;
-  return `${h ? `${h} giờ ` : ''}${m} phút`.trim();
-}
 export default function WorkDashboard({
   onOpen
 }) {
@@ -51,7 +46,7 @@ export default function WorkDashboard({
       window.removeEventListener('musicstore:dashboard-refresh', load);
     };
   }, [version]);
-  const tasks = (data?.items || []).filter(t => filter === 'all' || (filter === 'soon' ? t.remaining_minutes >= 0 && t.remaining_minutes <= 120 : t.remaining_minutes < 0));
+  const tasks = filterWorkTasks(data?.items || [], filter);
   return <section className="panel form-panel ms-work-dashboard">
     <div className="ms-ops-title">
       <div>
@@ -108,7 +103,7 @@ export default function WorkDashboard({
             </small>
           </div>
           <span
-            className={t.remaining_minutes < 0 ? 'overdue' : t.remaining_minutes <= 120 ? 'soon' : 'on-time'}
+            className={workDeadlineClass(t.remaining_minutes)}
           >
             {t.remaining_minutes < 0 ? 'Quá hạn ' : 'Còn '}
             {duration(t.remaining_minutes)}
