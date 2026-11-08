@@ -26,6 +26,8 @@ public final class CheckoutIdentity {
         fields.add(req.expectedQuantities() == null ? null : new TreeMap<>(req.expectedQuantities()).toString());
         if (req.province() != null)
             fields.add(req.province());
+        if (req.deliveryWindow() != null && !req.deliveryWindow().isBlank())
+            fields.add(req.deliveryWindow());
         // Legacy replay hash remains stable.
         StringBuilder canonical = new StringBuilder();
         for (String s : fields) {

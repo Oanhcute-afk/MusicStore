@@ -290,6 +290,11 @@ public class OrderService {
         o.setShippingAddress(req.province() == null ? req.shippingAddress() : ShippingRules.validatedAddress(req.province(),
                 req.shippingAddress()));
         o.setCustomerNote(req.customerNote());
+        if (req.deliveryWindow() != null && !req.deliveryWindow().isBlank()) {
+            if (!Set.of("MORNING", "AFTERNOON", "EVENING").contains(req.deliveryWindow()))
+                throw ErrorUtil.bad("Khung giờ nhận hàng không hợp lệ");
+            o.setDeliveryWindow(req.deliveryWindow());
+        }
         o.setSubtotal(subtotal);
         o.setDiscountAmount(discount);
         o.setShippingFee(shipping);
@@ -481,6 +486,13 @@ public class OrderService {
                 .toInstant().toEpochMilli());
         result.put("payments", payments.findByOrderIdOrderByCreatedAtDesc(o.getId()));
         result.put("timeline", history.findByOrderIdOrderByChangedAtAsc(o.getId()));
+        if (orderPagingDb != null) {
+            var delivery = orderPagingDb.queryForList("""
+                SELECT status,tracking_code,retry_at,failure_reason,delay_reason,delivered_at
+                FROM shipments WHERE order_id=? AND status<>'CANCELLED' ORDER BY id DESC LIMIT 1
+                """, o.getId());
+            result.put("delivery", delivery.isEmpty() ? null : delivery.get(0));
+        }
         return result;
     }
 

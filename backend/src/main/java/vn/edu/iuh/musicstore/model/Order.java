@@ -11,6 +11,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @DynamicInsert
 @Table(name = "orders")
 public class Order {
+    @Column(name = "delivery_window", length = 20)
+    private String deliveryWindow;
+    public String getDeliveryWindow() { return deliveryWindow; }
+    public void setDeliveryWindow(String value) { deliveryWindow = value; }
+
     @Column(name = "processing_staff_id")
     private Long processingStaffId;
 

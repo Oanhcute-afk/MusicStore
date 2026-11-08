@@ -113,7 +113,8 @@ public class ShipmentService {
         s.setStatus("WAITING");
         s.setTrackingCode("SHIP-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
         s.setCreatedAt(LocalDateTime.now());
-        Shipment saved = ships.save(s);
+        Shipment saved = ships.saveAndFlush(s);
+        db.update("UPDATE shipments SET delay_reason=NULL,delay_notified=0 WHERE id=?", saved.getId());
         orderService.logShipment(o, u.getId(), "Tạo chuyến giao: " + s.getTrackingCode());
         if (auditTrail != null)
             auditTrail.record("SHIP_CREATE", "shipments", saved.getId(), prior, auditTrail.snapshot(saved));
@@ -215,6 +216,23 @@ public class ShipmentService {
         orders.lockById(orderId).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
     }
 
+    @Transactional
+    public Object delay(Long id, String reason) {
+        User actor = current.get();
+        lockShipmentOrder(id);
+        Shipment s = ships.lockShipmentById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy vận chuyển"));
+        if (!Set.of("ADMIN", "STAFF_LEADER").contains(actor.getRole()) && !Objects.equals(actor.getId(), s.getAssignedStaffId()))
+            throw ErrorUtil.forbidden();
+        if (!Set.of("WAITING", "SHIPPING", "WAITING_REDELIVERY").contains(s.getStatus())) throw ErrorUtil.bad("Chuyến giao đã kết thúc");
+        if (reason == null || reason.isBlank() || reason.length() > 400) throw ErrorUtil.bad("Nhập lý do chậm giao tối đa 400 ký tự");
+        Order o = orders.findById(s.getOrderId()).orElseThrow();
+        int changed = db.update("UPDATE shipments SET delay_reason=? WHERE id=? AND NOT (delay_reason <=> ?)", reason.trim(), id, reason.trim());
+        if (changed == 0) return detail(id);
+        orderService.logShipment(o, actor.getId(), "Chậm giao: " + reason.trim());
+        notifications.send(o.getCustomerId(), o.getId(), "Giao hàng chậm", reason.trim());
+        return detail(id);
+    }
+
     public Object detail(Long id) {
         User u = current.get();
         Shipment shipment = ships.findById(id).orElseThrow(() -> ErrorUtil.notFound("Không thấy vận chuyển"));
@@ -226,7 +244,7 @@ public class ShipmentService {
         result.put("attempts", db.queryForList("SELECT id,tracking_code,status,started_at,finished_at,reason FROM shipment_attempts WHERE shipment_id=? ORDER BY id DESC",
             id));
         result.put("failures", failures(shipment.getOrderId()));
-        result.put("retry", db.queryForMap("SELECT retry_at,retry_approved FROM shipments WHERE id=?", id));
+        result.put("retry", db.queryForMap("SELECT retry_at,retry_approved,delay_reason FROM shipments WHERE id=?", id));
         result.put("orderDetail", orderService.adminDetail(shipment.getOrderId()));
         return result;
     }

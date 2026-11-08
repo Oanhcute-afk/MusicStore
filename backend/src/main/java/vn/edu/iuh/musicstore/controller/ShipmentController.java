@@ -44,6 +44,11 @@ public class ShipmentController {
         return s.schedule(id, r.at(), r.reason(), r.cancel(), r.returned());
     }
 
+    @PutMapping("/{id}/delay")
+    public Object delay(@PathVariable Long id, @RequestBody Map<String, String> request) {
+        return s.delay(id, request.get("reason"));
+    }
+
     @PutMapping("/{id}/status")
     public Object update(@PathVariable Long id, @RequestBody Map<String, String> p) {
         return s.status(id, p.get("status"), p.get("reason"));
