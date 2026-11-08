@@ -1,3 +1,4 @@
+import { DeliveryTracking, dateRange } from '../components/DeliveryTracking.jsx';
 import WishlistPanel from '../components/WishlistPanel';
 import { CustomerSupportChat } from '../components/SupportChat';
 import VerificationResend from '../components/VerificationResend';
@@ -335,6 +336,7 @@ export function Checkout() {
       ward: '',
       addressLine: '',
       customerNote: '',
+      deliveryWindow: '',
       paymentMethod: 'COD',
       couponCode: ''
     }),
@@ -550,7 +552,11 @@ export function Checkout() {
             customerNote: e.target.value
           })}
         /></label>
-        <h3>Phương thức thanh toán</h3>
+        <label>Khung giờ nhận hàng mong muốn (không bắt buộc)
+          <select value={form.deliveryWindow} onChange={e => setForm(f => ({ ...f, deliveryWindow: e.target.value }))}>
+            <option value="">Linh hoạt</option><option value="MORNING">08:00–12:00</option><option value="AFTERNOON">12:00–17:00</option><option value="EVENING">17:00–20:00</option>
+          </select><small className="muted">Cửa hàng sẽ cố gắng sắp xếp, khung giờ không phải cam kết.</small>
+        </label><h3>Phương thức thanh toán</h3>
         <div className="pay-options">
           {[
             ['COD', 'Thanh toán khi nhận hàng (COD)'],
@@ -623,7 +629,7 @@ export function Checkout() {
         <div className="summary-line total">Tổng cộng <strong>
           {money(totals?.total)}
         </strong></div>
-        {totals?.deliveryMinDays > 0 && <p className="muted">Dự kiến {totals.deliveryMinDays}–{totals.deliveryMaxDays} ngày giao tới{totals.bulky ? ' · Có hàng cồng kềnh, phụ phí không được miễn' : ''}</p>}
+        {totals?.deliveryMinDays > 0 && <p className="muted">Dự kiến giao tới: {dateRange(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Ho_Chi_Minh" }), totals.deliveryMinDays, totals.deliveryMaxDays)}{totals.bulky ? ' · Có hàng cồng kềnh, phụ phí không được miễn' : ''}</p>}
         {!form.province && <p className="muted">Chọn tỉnh/thành để tính phí giao hàng chính xác.</p>}
         {totals && <p className="ms-saving">Bạn tiết kiệm {money(Number(totals.promotionDiscount || 0) + Number(totals.discount || 0))}</p>}
         <Notice error={error} />
@@ -1456,7 +1462,6 @@ export function OrderDetail() {
           <b>Địa chỉ: </b>
           {order.shippingAddress}
         </p>
-        {order.deliveryMinDays != null && <p>Dự kiến tại lúc đặt: {order.deliveryMinDays}–{order.deliveryMaxDays} ngày giao tới · Phí vận chuyển: {money(order.shippingFee)}</p>}
         <p><b>Phương thức: </b>{order.paymentMethod} ({payments[0]?.status || 'PENDING'})</p>
         {canCancel && <div className="ms-cancel-order-box">
           <label>Lý do hủy đơn (bắt buộc)<textarea
@@ -1588,7 +1593,8 @@ export function OrderDetail() {
         >Mua lại</button>}
       </div>
       <div className="panel form-panel">
-        <h3><Package /> Lịch sử trạng thái</h3>
+        <h3><Package /> Theo dõi đơn hàng</h3>
+        <DeliveryTracking order={order} delivery={data.delivery} />
         <div className="timeline">
           {timeline.map(t => <div className="timeline-item" key={t.id}>
             <b>

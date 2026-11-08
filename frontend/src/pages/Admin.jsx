@@ -1,3 +1,4 @@
+import { DelayEditor } from '../components/DeliveryTracking.jsx';
 import { OrderAssignment, AssignmentHistory, canProcess } from '../components/OrderAssignment.jsx';
 import OrderCancellationPanel, { canStaffRequest, canReviewCancellation } from '../components/OrderCancellationPanel';
 import { EmployeeSupportChat } from '../components/SupportChat';
@@ -1361,52 +1362,52 @@ export function ShipmentsManager({
                             </div> : <span className="muted">
                   {s.status === 'DELIVERED' ? 'Đã giao thành công' : 'Không có quyền cập nhật / không có bước tiếp theo'}
                 </span>}
-                        </td>
-                        <td>
-                            <button type="button" className="btn outline small" onClick={() => showShipment(s.id)}>
-                                Chi tiết giao
-                            </button>
-                            {canCreate && s.status === 'WAITING' && <button type="button" className="btn outline danger small" onClick={() => cancelShipment(s)}>Hủy chuyến chờ giao</button>}
-                        </td>
-                    </tr>;
-                })}
-                </tbody>
-            </table>
-            {!paging.data.items.length && <p className="muted text-center">Chưa có đơn vận chuyển nào</p>}
-        </div>
-        <ManagementPaging paging={paging} />
-        {shipmentDetail && <div className="panel form-panel ms-shipment-detail">
-            <div className="section-title">
-                <h3>Thông tin giao hàng #{shipmentDetail.shipment.trackingCode}</h3>
-                <button type="button" className="btn outline small" onClick={() => setShipmentDetail(null)}>Đóng</button>
-            </div>
-            <p><b>Người nhận:</b> {shipmentDetail.orderDetail.order.recipientName}</p>
-            <p><b>Số điện thoại:</b> {shipmentDetail.orderDetail.order.recipientPhone}</p>
-            <p><b>Địa chỉ:</b> {shipmentDetail.orderDetail.order.shippingAddress}</p>
-            <p><b>Ghi chú:</b> {shipmentDetail.orderDetail.order.customerNote || 'Không có'}</p>
-            <h4>Sản phẩm cần giao</h4>
-            {shipmentDetail.orderDetail.items.map(i => <div key={i.id}>
-                <p>{i.productName} · SKU {i.sku} · SL {i.quantity} · {money(i.lineTotal)}</p>
-                {canCreate && <SerialEditor item={i} />}
-            </div>)}
-            <p><b>Tổng đơn:</b> {money(shipmentDetail.orderDetail.order.totalAmount)}</p>
-            <p><b>Trạng thái:</b> {deliveryStatusLabel(shipmentDetail.shipment.status)}</p>
-            <h4>Lịch sử lần giao · {shipmentDetail.failures || 0} lần thất bại</h4>
-            {(shipmentDetail.attempts || []).map(a => <p key={a.id}>{a.tracking_code} · {deliveryStatusLabel(a.status)} · {dateText(a.started_at)} {a.reason || ''}</p>)}
-            {canCreate && shipmentDetail.shipment.status === 'WAITING_REDELIVERY' && <RetryEditor
-                id={shipmentDetail.shipment.id}
-                detail={shipmentDetail}
-                onChanged={async () => {
-                    await load();
-                    await showShipment(shipmentDetail.shipment.id);
-                }}
-            />}
-            {shipmentDetail.orderDetail.order.deliveryWindow && <p>Khung giờ mong muốn: {{ MORNING: '08:00–12:00', AFTERNOON: '12:00–17:00', EVENING: '17:00–20:00' }[shipmentDetail.orderDetail.order.deliveryWindow]}</p>}
-            {shipmentDetail.retry?.delay_reason && <p>Lý do chậm giao: {shipmentDetail.retry.delay_reason}</p>}
-            {['WAITING', 'SHIPPING', 'WAITING_REDELIVERY'].includes(shipmentDetail.shipment.status) && <DelayEditor id={shipmentDetail.shipment.id} onChanged={() => showShipment(shipmentDetail.shipment.id)} />}
-            {shipmentDetail.shipment.failureReason && <p><b>Lý do giao thất bại:</b> {shipmentDetail.shipment.failureReason}</p>}
-        </div>}
-    </div>;
+              </td>
+              <td>
+                <button type="button" className="btn outline small" onClick={() => showShipment(s.id)}>
+                  Chi tiết giao
+                </button>
+                {canCreate && s.status === 'WAITING' && <button type="button" className="btn outline danger small" onClick={() => cancelShipment(s)}>Hủy chuyến chờ giao</button>}
+              </td>
+            </tr>;
+          })}
+        </tbody>
+      </table>
+      {!paging.data.items.length && <p className="muted text-center">Chưa có đơn vận chuyển nào</p>}
+    </div>
+    <ManagementPaging paging={paging} />
+    {shipmentDetail && <div className="panel form-panel ms-shipment-detail">
+      <div className="section-title">
+        <h3>Thông tin giao hàng #{shipmentDetail.shipment.trackingCode}</h3>
+        <button type="button" className="btn outline small" onClick={() => setShipmentDetail(null)}>Đóng</button>
+      </div>
+      <p><b>Người nhận:</b> {shipmentDetail.orderDetail.order.recipientName}</p>
+      <p><b>Số điện thoại:</b> {shipmentDetail.orderDetail.order.recipientPhone}</p>
+      <p><b>Địa chỉ:</b> {shipmentDetail.orderDetail.order.shippingAddress}</p>
+      <p><b>Ghi chú:</b> {shipmentDetail.orderDetail.order.customerNote || 'Không có'}</p>
+      <h4>Sản phẩm cần giao</h4>
+      {shipmentDetail.orderDetail.items.map(i => <div key={i.id}>
+        <p>{i.productName} · SKU {i.sku} · SL {i.quantity} · {money(i.lineTotal)}</p>
+        {canCreate && <SerialEditor item={i} />}
+      </div>)}
+      <p><b>Tổng đơn:</b> {money(shipmentDetail.orderDetail.order.totalAmount)}</p>
+      <p><b>Trạng thái:</b> {deliveryStatusLabel(shipmentDetail.shipment.status)}</p>
+      <h4>Lịch sử lần giao · {shipmentDetail.failures || 0} lần thất bại</h4>
+      {(shipmentDetail.attempts || []).map(a => <p key={a.id}>{a.tracking_code} · {deliveryStatusLabel(a.status)} · {dateText(a.started_at)} {a.reason || ''}</p>)}
+      {canCreate && shipmentDetail.shipment.status === 'WAITING_REDELIVERY' && <RetryEditor
+        id={shipmentDetail.shipment.id}
+        detail={shipmentDetail}
+        onChanged={async () => {
+          await load();
+          await showShipment(shipmentDetail.shipment.id);
+        }}
+      />}
+      {shipmentDetail.orderDetail.order.deliveryWindow && <p>Khung giờ mong muốn: {{ MORNING: '08:00–12:00', AFTERNOON: '12:00–17:00', EVENING: '17:00–20:00' }[shipmentDetail.orderDetail.order.deliveryWindow]}</p>}
+      {shipmentDetail.retry?.delay_reason && <p>Lý do chậm giao: {shipmentDetail.retry.delay_reason}</p>}
+      {['WAITING', 'SHIPPING', 'WAITING_REDELIVERY'].includes(shipmentDetail.shipment.status) && <DelayEditor id={shipmentDetail.shipment.id} onChanged={() => showShipment(shipmentDetail.shipment.id)} />}
+      {shipmentDetail.shipment.failureReason && <p><b>Lý do giao thất bại:</b> {shipmentDetail.shipment.failureReason}</p>}
+    </div>}
+  </div>;
 }
 export function StockManager() {
     const [items, setItems] = useState([]),
