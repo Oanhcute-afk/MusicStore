@@ -1,3 +1,4 @@
+import { adminAlertCount } from './adminSidebarState.mjs';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3, Package, ShoppingBag, Warehouse, TicketPercent, FileText, Settings, ChevronDown } from 'lucide-react';
@@ -79,7 +80,7 @@ export default function AdminSidebar({
   useEffect(() => {
     if (activeGroup) setExpanded(activeGroup);
   }, [activeGroup, tab]);
-  const count = key => key === 'orders' ? Number(alerts?.pending) || 0 : key === 'cases' ? Number(alerts?.newComplaints) || 0 : 0;
+  const count = key => adminAlertCount(key, alerts);
   return <aside className="admin-sidebar ms-grouped-sidebar">
     <h2>MusicStore <small>ADMIN</small></h2>
     <nav className="ms-admin-groups" aria-label="Điều hướng quản trị">
