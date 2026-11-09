@@ -14,7 +14,8 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/admin/users")
 public class AdminUserController {
-    private static final int MIN_PASSWORD_LENGTH = 6;
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int MAX_PASSWORD_LENGTH = 72;
     private static final String EMPLOYEE_CODE_PATTERN = "[A-Za-z0-9_-]{2,30}";
 
     @org.springframework.beans.factory.annotation.Autowired
