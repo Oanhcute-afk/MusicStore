@@ -104,6 +104,7 @@ public class ManagementPageController {
     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
         var u = current.get();
         var w = new Where(" FROM shipments x JOIN orders o ON o.id=x.order_id LEFT JOIN users u ON u.id=x.assigned_staff_id WHERE 1=1");
+        // Fix logic: lọc danh sách vận chuyển theo assigned_staff_id khi role là STAFF để nhân viên không thấy đơn giao của người khác
         if ("STAFF".equals(u.getRole()))
             w.add("x.assigned_staff_id=?", u.getId());
         w.search(q, "x.tracking_code,o.order_code,o.recipient_name,u.full_name");
