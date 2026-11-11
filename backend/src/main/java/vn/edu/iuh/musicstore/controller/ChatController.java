@@ -282,6 +282,7 @@ public class ChatController {
         User actor = current.get();
         requireSupport(actor);
         ThreadState thread = state(customerId, true);
+        // Fix logic: kiểm tra đúng nhân viên đang nhận phụ trách hội thoại mới được đánh dấu đã đọc, tránh staff khác làm mất thông báo chưa đọc
         requireOwner(thread, actor.getId());
         requireRound(thread, round);
         if (upToId < 1) {
