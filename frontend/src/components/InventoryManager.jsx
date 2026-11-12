@@ -1,3 +1,4 @@
+import { validInventoryAdjustment, INVENTORY_PAGE_SIZE, INVENTORY_SEARCH_DELAY_MS } from './inventoryManagerState.mjs';
 import { useEffect, useState } from 'react';
 import { api, dateText, errorText } from '../api';
 const names = {
@@ -39,13 +40,13 @@ export default function InventoryManager() {
       params: {
         q,
         page,
-        size: 20
+        size: INVENTORY_PAGE_SIZE
       }
     }).then(r => {
       if (live) D(r.data);
     }).catch(e => {
       if (live) E(errorText(e));
-    }), 250);
+    }), INVENTORY_SEARCH_DELAY_MS);
     return () => {
       live = false;
       clearTimeout(timer);
@@ -57,7 +58,7 @@ export default function InventoryManager() {
     api.get(`/admin/inventory/${selected.variantId}/history`, {
       params: {
         page: hp,
-        size: 20
+        size: INVENTORY_PAGE_SIZE
       }
     }).then(r => {
       if (live) H(r.data);
@@ -70,7 +71,7 @@ export default function InventoryManager() {
   }, [selected?.variantId, hp, rev]);
   async function submit(e) {
     e.preventDefault();
-    if (busy || !Number.isInteger(Number(qty)) || Number(qty) < 1 || reason.trim().length < 5) return;
+    if (busy || !validInventoryAdjustment(qty, reason)) return;
     B(true);
     E('');
     try {
@@ -185,7 +186,7 @@ export default function InventoryManager() {
       <span>Trang {page + 1}</span>
       <button
         className="btn outline small"
-        disabled={(page + 1) * 20 >= Number(totals.total || 0)}
+        disabled={(page + 1) * INVENTORY_PAGE_SIZE >= Number(totals.total || 0)}
         onClick={() => P(x => x + 1)}
       >Sau</button>
     </div>
@@ -261,7 +262,7 @@ export default function InventoryManager() {
         <span>Trang {hp + 1}</span>
         <button
           className="btn outline small"
-          disabled={(hp + 1) * 20 >= Number(history?.totals?.total || 0)}
+          disabled={(hp + 1) * INVENTORY_PAGE_SIZE >= Number(history?.totals?.total || 0)}
           onClick={() => HP(x => x + 1)}
         >Sau</button>
       </div>
