@@ -101,6 +101,81 @@ public class ChatController {
 
     public record Message(Long customerId, Long staffId, String content, Long round) {}
     public record Round(Long round) {}
+    public record Transfer(Long round, Long expectedStaffId, Long staffId, String reason) {}
+    public record Rating(Long round, Integer stars, String comment) {}
+
+    @GetMapping("/staff/transfer-options")
+    public Object transferOptions() {
+        User actor = current.get();
+        requireSupport(actor);
+        return db.queryForList("""
+            SELECT u.id,u.full_name AS name,u.role FROM users u
+            WHERE u.is_active=1 AND u.role IN ('STAFF','STAFF_LEADER') AND u.id<>?
+            AND NOT EXISTS(SELECT 1 FROM support_conversations c WHERE c.assigned_staff_id=u.id)
+            ORDER BY u.full_name,u.id
+            """, actor.getId());
+    }
+
+    @PostMapping("/staff/customers/{customerId}/transfer")
+    @Transactional
+    public Map<String, Object> transfer(@PathVariable Long customerId, @RequestBody Transfer request) {
+        User actor = current.get();
+        requireSupport(actor);
+        ThreadState thread = state(customerId, true);
+        requireRound(thread, request.round());
+        if (!"ACTIVE".equals(thread.status()) || !Objects.equals(thread.staffId(), request.expectedStaffId()))
+            throw ErrorUtil.bad("Hội thoại đã đổi người phụ trách. Vui lòng tải lại");
+        if (!"STAFF_LEADER".equals(actor.getRole())) requireOwner(thread, actor.getId());
+        if (request.reason() == null || request.reason().isBlank() || request.reason().length() > 400)
+            throw ErrorUtil.bad("Nhập lý do chuyển giao tối đa 400 ký tự");
+        Long target = request.staffId();
+        if (target != null) {
+            if (Objects.equals(target, thread.staffId())) throw ErrorUtil.bad("Chọn người phụ trách khác");
+            User user = users.findById(target).orElseThrow(() -> ErrorUtil.bad("Không tìm thấy nhân viên"));
+            requireSupport(user);
+        }
+        String next = target == null ? "WAITING" : "ACTIVE";
+        try {
+            db.update("""
+                UPDATE support_conversations SET assigned_staff_id=?,status=?,updated_at=NOW(6),staff_typing_until=NULL,customer_typing_until=NULL WHERE customer_id=?
+                """, target, next, customerId);
+        } catch (DuplicateKeyException ex) {
+            throw ErrorUtil.bad("Nhân viên đã nhận một hội thoại khác");
+        }
+        db.update("INSERT INTO support_transfer_history(customer_id,round_no,previous_staff_id,staff_id,actor_id,reason) VALUES(?,?,?,?,?,?)",
+            customerId, thread.round(), thread.staffId(), target, actor.getId(), request.reason().trim());
+        events.changed(customerId);
+        return describe(new ThreadState(customerId, target, next, thread.round()));
+    }
+
+    @GetMapping("/customer/rating")
+    public Object rating(@RequestParam Long round) {
+        User actor = current.get(); requireCustomer(actor);
+        var rows = db.queryForList("SELECT staff_id,stars,comment FROM support_round_resolutions WHERE customer_id=? AND round_no=?", actor.getId(), round);
+        return rows.isEmpty() ? Map.of("eligible", false) : Map.of("eligible", rows.get(0).get("stars") == null, "result", rows.get(0));
+    }
+
+    @PostMapping("/customer/rating")
+    @Transactional
+    public Object rate(@RequestBody Rating request) {
+        User actor = current.get(); requireCustomer(actor);
+        if (request.round() == null || request.stars() == null || request.stars() < 1 || request.stars() > 5 || (request.comment() != null && request.comment().length() > 1000))
+            throw ErrorUtil.bad("Chọn từ 1 đến 5 sao, góp ý tối đa 1000 ký tự");
+        int updated = db.update("UPDATE support_round_resolutions SET stars=?,comment=?,rated_at=NOW(6) WHERE customer_id=? AND round_no=? AND stars IS NULL",
+            request.stars(), request.comment(), actor.getId(), request.round());
+        if (updated == 0) throw ErrorUtil.bad("Lượt hỗ trợ chưa hoàn tất hoặc đã được đánh giá");
+        return Map.of("rated", true);
+    }
+
+    @GetMapping("/staff/ratings")
+    public Object ratings() {
+        User actor = current.get();
+        if (!Boolean.TRUE.equals(actor.getIsActive()) || !Set.of("STAFF_LEADER", "ADMIN").contains(actor.getRole())) throw ErrorUtil.forbidden();
+        return db.queryForList("""
+            SELECT r.staff_id,u.full_name AS name,COUNT(*) AS resolved_count,COUNT(r.stars) AS rated_count,AVG(r.stars) AS average_stars
+            FROM support_round_resolutions r JOIN users u ON u.id=r.staff_id GROUP BY r.staff_id,u.full_name ORDER BY rated_count DESC
+            """);
+    }
 
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter stream(HttpServletResponse response) {
@@ -233,6 +308,8 @@ public class ChatController {
         if (!"ACTIVE".equals(thread.status())) {
             throw ErrorUtil.bad("Chỉ xác nhận đã giải quyết khi có nhân viên tiếp nhận");
         }
+        db.update("INSERT INTO support_round_resolutions(customer_id,round_no,staff_id) VALUES(?,?,?)",
+            actor.getId(), thread.round(), thread.staffId());
         db.update("""
             UPDATE support_conversations SET status='RESOLVED', assigned_staff_id=NULL,
                 resolved_at=NOW(6), updated_at=NOW(6) WHERE customer_id=?
@@ -282,7 +359,6 @@ public class ChatController {
         User actor = current.get();
         requireSupport(actor);
         ThreadState thread = state(customerId, true);
-        // Fix logic: kiểm tra đúng nhân viên đang nhận phụ trách hội thoại mới được đánh dấu đã đọc, tránh staff khác làm mất thông báo chưa đọc
         requireOwner(thread, actor.getId());
         requireRound(thread, round);
         if (upToId < 1) {
