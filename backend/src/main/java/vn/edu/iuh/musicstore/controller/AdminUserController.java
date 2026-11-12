@@ -154,8 +154,8 @@ public class AdminUserController {
         if (f.active() != null)
             u.setIsActive(f.active());
         if (f.password() != null && !f.password().isBlank()) {
-            if (f.password().length() < MIN_PASSWORD_LENGTH)
-                throw ErrorUtil.bad("Mật khẩu ít nhất 6 ký tự");
+            if (f.password().length() < MIN_PASSWORD_LENGTH || f.password().length() > MAX_PASSWORD_LENGTH)
+                throw ErrorUtil.bad("Mật khẩu từ 8 đến 72 ký tự");
             u.setPasswordHash(enc.encode(f.password()));
             u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1); // vô hiệu hóa token cũ
             passwordReset = true;
