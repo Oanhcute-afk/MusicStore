@@ -1,3 +1,4 @@
+import { normalizeShippingRate, shippingRatePayload } from './shippingRateState.mjs';
 import { useEffect, useState } from 'react';
 import { api, errorText } from '../api';
 import { Notice } from './Layout';
@@ -24,13 +25,7 @@ export default function ShippingRateManager() {
     [success, S] = useState(''),
     [busy, B] = useState(false);
   useEffect(() => {
-    api.get('/admin/shipping-rates').then(r => R(r.data.map(x => ({
-      ...x,
-      large_fee: x.large_fee ?? 0,
-      large_extra_days: x.large_extra_days ?? 0,
-      special_fee: x.special_fee ?? x.bulky_fee,
-      special_extra_days: x.special_extra_days ?? x.bulky_extra_days
-    })))).catch(e => E(errorText(e)));
+    api.get('/admin/shipping-rates').then(r => R(r.data.map(normalizeShippingRate))).catch(e => E(errorText(e)));
   }, []);
   async function save(e, r) {
     e.preventDefault();
@@ -39,18 +34,7 @@ export default function ShippingRateManager() {
     E('');
     S('');
     try {
-      await api.put('/admin/shipping-rates/' + r.region, {
-        regularFee: r.regular_fee,
-        freeThreshold: r.free_threshold,
-        bulkyFee: r.bulky_fee,
-        minDays: r.min_days,
-        maxDays: r.max_days,
-        bulkyExtraDays: r.bulky_extra_days,
-        largeFee: r.large_fee,
-        largeExtraDays: r.large_extra_days,
-        specialFee: r.special_fee,
-        specialExtraDays: r.special_extra_days
-      });
+      await api.put('/admin/shipping-rates/' + r.region, shippingRatePayload(r));
       S('Đã lưu khu vực ' + labels[r.region]);
     } catch (e) {
       E(errorText(e));
