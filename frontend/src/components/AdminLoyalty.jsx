@@ -1,3 +1,4 @@
+import { buildRewardPayload } from './loyaltyAdminPayload.mjs';
 import { useEffect, useState } from 'react';
 import { api, errorText, money, dateText } from '../api';
 import { Notice } from './Layout';
@@ -79,11 +80,7 @@ export default function AdminLoyalty() {
   const create = e => {
     e.preventDefault();
     save(async () => {
-      await api.post('/admin/loyalty/rewards', {
-        ...reward,
-        maxDiscount: reward.maxDiscount === '' ? null : reward.maxDiscount,
-        usageLimit: reward.usageLimit === '' ? null : reward.usageLimit
-      });
+      await api.post('/admin/loyalty/rewards', buildRewardPayload(reward));
       C(false);
       R(emptyReward);
     }, 'Đã tạo phần thưởng');
