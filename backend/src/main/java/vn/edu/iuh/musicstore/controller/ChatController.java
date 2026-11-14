@@ -99,7 +99,11 @@ public class ChatController {
         return result;
     }
 
-    public record Message(Long customerId, Long staffId, String content, Long round) {}
+    public record Message(Long customerId, Long staffId, String content, Long round, String imageBase64) {
+        public Message(Long customerId, Long staffId, String content, Long round) {
+            this(customerId, staffId, content, round, null);
+        }
+    }
     public record Round(Long round) {}
     public record Transfer(Long round, Long expectedStaffId, Long staffId, String reason) {}
     public record Rating(Long round, Integer stars, String comment) {}
@@ -144,6 +148,10 @@ public class ChatController {
         }
         db.update("INSERT INTO support_transfer_history(customer_id,round_no,previous_staff_id,staff_id,actor_id,reason) VALUES(?,?,?,?,?,?)",
             customerId, thread.round(), thread.staffId(), target, actor.getId(), request.reason().trim());
+        if (notifications != null) {
+            if (target == null) notifications.staffNotice(null, "chat", customerId, "Hội thoại được chuyển về hàng chờ", "Có hội thoại cần tiếp nhận lại", "STAFF", "STAFF_LEADER");
+            else notifications.employeeNotice(target, null, "chat", customerId, "Hội thoại được chuyển giao", "Bạn có hội thoại mới được phân công");
+        }
         events.changed(customerId);
         return describe(new ThreadState(customerId, target, next, thread.round()));
     }
@@ -175,6 +183,70 @@ public class ChatController {
             SELECT r.staff_id,u.full_name AS name,COUNT(*) AS resolved_count,COUNT(r.stars) AS rated_count,AVG(r.stars) AS average_stars
             FROM support_round_resolutions r JOIN users u ON u.id=r.staff_id GROUP BY r.staff_id,u.full_name ORDER BY rated_count DESC
             """);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.edu.iuh.musicstore.service.CustomerNotificationService notifications;
+
+    @GetMapping("/conversation/page")
+    @Transactional(readOnly = true)
+    public Object conversationPage(@RequestParam(required = false) Long customerId,
+        @RequestParam(required = false) Long beforeId, @RequestParam(defaultValue = "40") int size) {
+        User actor = current.get();
+        boolean employee = support(actor);
+        if (!employee) { requireCustomer(actor); customerId = actor.getId(); }
+        else if (customerId == null) throw ErrorUtil.bad("Chọn khách hàng");
+        ThreadState thread = state(customerId, false);
+        if (employee) requireOwner(thread, actor.getId());
+        int limit = Math.max(1, Math.min(60, size));
+        var rows = new java.util.ArrayList<>(messages.page(customerId, employee ? thread.round() : null,
+            beforeId == null ? Long.MAX_VALUE : beforeId, org.springframework.data.domain.PageRequest.of(0, limit + 1)));
+        boolean more = rows.size() > limit;
+        if (more) rows.remove(rows.size() - 1);
+        java.util.Collections.reverse(rows);
+        var result = describe(thread);
+        result.put("messages", rows);
+        result.put("hasMore", more);
+        boolean typing = thread != null && "ACTIVE".equals(thread.status()) && Boolean.TRUE.equals(db.queryForObject(
+            employee ? "SELECT COALESCE(customer_typing_until>NOW(6),0) FROM support_conversations WHERE customer_id=?" : "SELECT COALESCE(staff_typing_until>NOW(6),0) FROM support_conversations WHERE customer_id=?", Boolean.class, customerId));
+        result.put("typing", typing);
+        return result;
+    }
+
+    public record Typing(Long customerId, Long round) {}
+
+    @PostMapping("/typing")
+    @Transactional
+    public void typing(@RequestBody Typing request) {
+        User actor = current.get();
+        boolean employee = support(actor);
+        Long customerId = employee ? request.customerId() : actor.getId();
+        if (!employee) requireCustomer(actor);
+        if (customerId == null) return;
+        ThreadState thread = state(customerId, true);
+        requireRound(thread, request.round());
+        if (employee) requireOwner(thread, actor.getId());
+        if (!"ACTIVE".equals(thread.status())) return;
+        db.update(employee ? "UPDATE support_conversations SET staff_typing_until=DATE_ADD(NOW(6),INTERVAL 6 SECOND) WHERE customer_id=?" : "UPDATE support_conversations SET customer_typing_until=DATE_ADD(NOW(6),INTERVAL 6 SECOND) WHERE customer_id=?", customerId);
+        events.changed(customerId);
+    }
+
+    @GetMapping("/messages/{id}/image")
+    @Transactional(readOnly = true)
+    public org.springframework.http.ResponseEntity<byte[]> image(@PathVariable Long id) {
+        User actor = current.get();
+        ChatMessage message = messages.findById(id).orElseThrow(() -> ErrorUtil.notFound("Không có ảnh"));
+        if (support(actor)) {
+            ThreadState thread = state(message.getCustomerId(), false);
+            requireOwner(thread, actor.getId()); requireRound(thread, message.getRoundNo());
+        } else {
+            requireCustomer(actor);
+            if (!Objects.equals(actor.getId(), message.getCustomerId())) throw ErrorUtil.forbidden();
+        }
+        var rows = db.query("SELECT image_bytes FROM support_message_images WHERE message_id=?", (rs, n) -> rs.getBytes(1), id);
+        if (rows.isEmpty()) throw ErrorUtil.notFound("Không có ảnh");
+        return org.springframework.http.ResponseEntity.ok().contentType(MediaType.IMAGE_PNG)
+            .header("Cache-Control", "private, no-store").header("X-Content-Type-Options", "nosniff").body(rows.get(0));
     }
 
     @GetMapping(value = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -254,10 +326,10 @@ public class ChatController {
     @Transactional
     public ChatMessage send(@RequestBody Message request) {
         User actor = current.get();
-        if (request == null || request.content() == null || request.content().isBlank()) {
+        if (request == null || ((request.content() == null || request.content().isBlank()) && (request.imageBase64() == null || request.imageBase64().isBlank()))) {
             throw ErrorUtil.bad("Tin nhắn không được để trống");
         }
-        String content = request.content().trim();
+        String content = Objects.toString(request.content(), "").trim();
         if (content.length() > 3000) {
             throw ErrorUtil.bad("Tin nhắn tối đa 3000 ký tự");
         }
@@ -284,7 +356,10 @@ public class ChatController {
             requireOwner(thread, actor.getId());
             requireRound(thread, request.round());
         }
+        byte[] image = vn.edu.iuh.musicstore.service.SupportImage.decode(request.imageBase64());
+        if (image == null && content.isBlank()) throw ErrorUtil.bad("Tin nhắn không được để trống");
         ChatMessage message = new ChatMessage();
+        message.setHasImage(image != null);
         message.setCustomerId(customerId);
         message.setStaffId(thread.staffId());
         message.setSenderId(actor.getId());
@@ -293,6 +368,11 @@ public class ChatController {
         message.setIsRead(false);
         message.setSentAt(LocalDateTime.now());
         ChatMessage saved = messages.save(message);
+        if (image != null) db.update("INSERT INTO support_message_images(message_id,image_bytes) VALUES(?,?)", saved.getId(), image);
+        if (notifications != null && "CUSTOMER".equals(actor.getRole()) && "WAITING".equals(thread.status())) {
+            int changed = db.update("UPDATE support_conversations SET notified_round=? WHERE customer_id=? AND notified_round<>?", thread.round(), customerId, thread.round());
+            if (changed > 0) notifications.staffNotice(null, "chat", customerId, "Khách hàng cần hỗ trợ", "Có hội thoại đang chờ tiếp nhận", "STAFF", "STAFF_LEADER");
+        }
         db.update("UPDATE support_conversations SET updated_at=NOW(6) WHERE customer_id=?", customerId);
         events.changed(customerId);
         return saved;
@@ -342,6 +422,8 @@ public class ChatController {
         return db.queryForList("""
             SELECT c.customer_id AS id, u.full_name AS name, c.status AS status,
                 c.assigned_staff_id AS assignedStaffId, s.full_name AS staffName, c.round_no AS round,
+                (SELECT m.sent_at FROM chat_messages m WHERE m.customer_id=c.customer_id AND m.round_no=c.round_no ORDER BY m.id DESC LIMIT 1) AS lastMessageAt,
+                CASE WHEN c.assigned_staff_id=? THEN (SELECT CASE WHEN m.has_image=1 AND m.content='' THEN '[Ảnh]' ELSE LEFT(m.content,120) END FROM chat_messages m WHERE m.customer_id=c.customer_id AND m.round_no=c.round_no ORDER BY m.id DESC LIMIT 1) ELSE NULL END AS lastMessage,
                 (SELECT COUNT(*) FROM chat_messages m WHERE m.customer_id=c.customer_id
                     AND m.sender_id=m.customer_id AND m.is_read=0 AND m.round_no=c.round_no) AS unreadCount
             FROM support_conversations c JOIN users u ON u.id=c.customer_id
@@ -349,7 +431,7 @@ public class ChatController {
             WHERE u.role='CUSTOMER' AND u.is_active=1
             ORDER BY CASE c.status WHEN 'ACTIVE' THEN 0 WHEN 'WAITING' THEN 1 ELSE 2 END,
                 c.updated_at DESC, c.customer_id DESC
-            """);
+            """, current.get().getId());
     }
 
     @PutMapping("/staff/customers/{customerId}/read")
@@ -379,6 +461,8 @@ public class ChatController {
         if (upToId < 1) {
             throw ErrorUtil.bad("Mã tin nhắn không hợp lệ");
         }
-        return Map.of("updated", messages.markStaffMessagesRead(actor.getId(), upToId));
+        int updated = messages.markStaffMessagesRead(actor.getId(), upToId);
+        if (updated > 0) events.changed(actor.getId());
+        return Map.of("updated", updated);
     }
 }

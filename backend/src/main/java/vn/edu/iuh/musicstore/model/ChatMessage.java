@@ -11,6 +11,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @DynamicInsert
 @Table(name = "chat_messages")
 public class ChatMessage {
+    @Column(name = "has_image", nullable = false)
+    private Boolean hasImage = false;
+    public Boolean getHasImage() { return hasImage; }
+    public void setHasImage(Boolean value) { hasImage = value; }
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")

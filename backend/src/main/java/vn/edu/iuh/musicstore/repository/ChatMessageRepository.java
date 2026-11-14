@@ -12,6 +12,10 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     List<ChatMessage> findByCustomerIdAndRoundNoOrderBySentAtAscIdAsc(Long customerId, Long roundNo);
 
+    @Query("SELECT m FROM ChatMessage m WHERE m.customerId=:customerId AND (:round IS NULL OR m.roundNo=:round) AND m.id<:before ORDER BY m.id DESC")
+    List<ChatMessage> page(@Param("customerId") Long customerId, @Param("round") Long round,
+        @Param("before") Long before, org.springframework.data.domain.Pageable pageable);
+
     // Mark only messages the employee actually received, not messages arriving later.
     @Modifying
     @Query("""
