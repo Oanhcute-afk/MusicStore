@@ -23,6 +23,7 @@ public class BehaviorController {
     @RequestHeader(value = "X-Analytics-Consent", required = false) String consent) {
         String q = body == null ? null : body.keyword();
         Long matchedProduct = null;
+        // Fix logic: chỉ truy vấn catalog để ghép sản phẩm khi người dùng đã đồng ý theo dõi (X-Analytics-Consent=true), tránh tốn query và xử lý dữ liệu khi chưa có consent
         if ("true".equalsIgnoreCase(consent) && q != null && !q.isBlank() && q.length() <= 120) {
             var result = catalog.search(q, null, null, null, null, null, 0, 1).getContent();
             if (!result.isEmpty() && result.get(0).get("id") instanceof Number number)
