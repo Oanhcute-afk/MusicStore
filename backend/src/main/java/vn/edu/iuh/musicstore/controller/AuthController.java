@@ -269,4 +269,20 @@ public class AuthController {
             throw ErrorUtil.forbidden();
         addresses.delete(a);
     }
+    public record ChangePassword(String currentPassword, String newPassword) {}
+
+    @PutMapping("/me/password")
+    @Transactional
+    public Object changePassword(@RequestBody ChangePassword f) {
+        User u = current.get();
+        if (f.currentPassword() == null || !encoder.matches(f.currentPassword(), u.getPasswordHash()))
+            throw ErrorUtil.bad("Mật khẩu hiện tại không đúng");
+        if (f.newPassword() == null || f.newPassword().length() < 8 || f.newPassword().length() > 72)
+            throw ErrorUtil.bad("Mật khẩu mới từ 8 đến 72 ký tự");
+        u.setPasswordHash(encoder.encode(f.newPassword()));
+        u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
+        u.setUpdatedAt(java.time.LocalDateTime.now());
+        repo.save(u);
+        return Map.of("message", "Đã đổi mật khẩu. Vui lòng đăng nhập lại.");
+    }
 }
