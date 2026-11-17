@@ -1,7 +1,7 @@
 import { DelayEditor } from '../components/DeliveryTracking.jsx';
 import { OrderAssignment, AssignmentHistory, canProcess } from '../components/OrderAssignment.jsx';
 import OrderCancellationPanel, { canStaffRequest, canReviewCancellation } from '../components/OrderCancellationPanel';
-import { EmployeeSupportChat } from '../components/SupportChat';
+import { EmployeeSupportChat, SupportRatings } from '../components/SupportChat.jsx';
 import AdminSidebar, { adminTabs } from '../components/AdminSidebar';
 import AdminLoyalty from '../components/AdminLoyalty';
 import WorkDashboard from '../components/WorkDashboard';
@@ -1825,7 +1825,7 @@ export function Admin() {
         </div>
         <span className="status">ADMIN</span>
       </div>
-      {tab === 'audit' || tab === 'reorder' ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <LeaderDashboard onTab={navigate} /> : tab === 'ai-monitor' ? <AiSystemMonitor /> : tab === 'cases' ? <StaffCases key={target || 'cases'} initialId={target} /> : tab === 'catalog-quality' ? <CatalogQualityOverview /> : tab === 'loyalty' ? <AdminLoyalty /> : tab === 'shipping-rates' ? <ShippingRateManager /> : tab === 'editorials' ? <ProductContentManager /> : catalogSchemas[tab] ? <CrudManager resource={tab} /> : tab === 'category-brands' ? <ConnectionsManager type="brands" /> : tab === 'attribute-values' ? <ConnectionsManager type="attributes" /> : tab === 'comments-replies' ? <ProductCommentsManager /> : tab === 'users' ? <UsersManager /> : tab === 'orders' ? <StaffOrders key={target || 'orders'} initialAttention={!target} initialId={target} /> : tab === 'shipments' ? <ShipmentsManager key={target || 'shipments'} initialId={target} /> : tab === 'stock' ? <StockManager /> : tab === 'inventory' ? <InventoryManager /> : tab === 'reports' ? <ReportsManager /> : tab === 'trends' ? <TrendsManager /> : tab === 'reviews' ? <ReviewsManager /> : null}
+      {tab === 'audit' || tab === 'reorder' ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <LeaderDashboard onTab={navigate} /> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'ai-monitor' ? <AiSystemMonitor /> : tab === 'cases' ? <StaffCases key={target || 'cases'} initialId={target} /> : tab === 'catalog-quality' ? <CatalogQualityOverview /> : tab === 'loyalty' ? <AdminLoyalty /> : tab === 'shipping-rates' ? <ShippingRateManager /> : tab === 'editorials' ? <ProductContentManager /> : catalogSchemas[tab] ? <CrudManager resource={tab} /> : tab === 'category-brands' ? <ConnectionsManager type="brands" /> : tab === 'attribute-values' ? <ConnectionsManager type="attributes" /> : tab === 'comments-replies' ? <ProductCommentsManager /> : tab === 'users' ? <UsersManager /> : tab === 'orders' ? <StaffOrders key={target || 'orders'} initialAttention={!target} initialId={target} /> : tab === 'shipments' ? <ShipmentsManager key={target || 'shipments'} initialId={target} /> : tab === 'stock' ? <StockManager /> : tab === 'inventory' ? <InventoryManager /> : tab === 'reports' ? <ReportsManager /> : tab === 'trends' ? <TrendsManager /> : tab === 'reviews' ? <ReviewsManager /> : null}
     </div>
   </div>;
 }
@@ -1852,7 +1852,8 @@ export function Staff() {
       ['stock', 'Nhập kho'],
       ['reorder', 'Dự báo nhập kho'],
       ['audit', 'Nhật ký hoạt động'],
-      ['reports', 'Báo cáo']
+      ['reports', 'Báo cáo'],
+      ['support-ratings', 'Chất lượng hỗ trợ']
     ] : [])
   ];
   useEffect(() => {
@@ -1882,7 +1883,7 @@ export function Staff() {
   const content = ['audit', 'reorder'].includes(tab) ? <OpsList key={tab} kind={tab} /> : tab === 'overview' ? <>
     <WorkDashboard onOpen={open} />
     {leader && <LeaderDashboard onTab={navigate} />}
-  </> : tab === 'reports' ? <ReportsManager leader /> : tab === 'cases' ? <StaffCases key={task?.id || 'cases'} initialId={task?.id} initialQuery={task?.code} /> : tab === 'orders' ? <StaffOrders
+  </> : tab === 'support-ratings' ? <SupportRatings /> : tab === 'reports' ? <ReportsManager leader /> : tab === 'cases' ? <StaffCases key={task?.id || 'cases'} initialId={task?.id} initialQuery={task?.code} /> : tab === 'orders' ? <StaffOrders
     key={task?.id || 'orders'}
     initialAttention={leader && !task}
     initialId={task?.id}

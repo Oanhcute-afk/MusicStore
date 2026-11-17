@@ -8,7 +8,7 @@ const groups = [
     id: 'analytics',
     label: 'Tổng quan & phân tích',
     icon: BarChart3,
-    items: [['overview', 'Dashboard'], ['reports', 'Báo cáo'], ['trends', 'Xu hướng']]
+    items: [['overview', 'Dashboard'], ['reports', 'Báo cáo'], ['trends', 'Xu hướng'], ['support-ratings', 'Chất lượng hỗ trợ']]
   },
   {
     id: 'catalog',

@@ -1,0 +1,17 @@
+/* Shared support conversation styles. */
+.ms-chat-message-wrap { position: relative; min-width: 0; }
+.ms-enhanced-messages .bubble-msg { max-width: 82%; width: fit-content; overflow-wrap: anywhere; }
+.ms-enhanced-messages .bubble-msg p { white-space: pre-wrap; }
+.ms-chat-image { display: block; max-width: min(260px, 100%); max-height: 260px; object-fit: contain; border-radius: 8px; }
+.ms-chat-new { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 1; }
+.ms-chat-typing { margin: 10px; color: #80654d; font-size: 13px; }
+.ms-chat-attach { display: flex; align-items: center; padding: 8px; color: #895635; cursor: pointer; }
+.ms-chat-attach input { width: 1px; height: 1px; position: absolute; opacity: 0; }
+.ms-chat-composer > p { margin: 8px 12px; }
+.ms-chat-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ms-chat-transfer { margin-bottom: 12px; }
+.ms-chat-rating { text-align: center; padding: 16px; border-top: 1px solid #e5d9cb; }
+.ms-chat-stars { display: flex; justify-content: center; gap: 6px; margin: 8px 0; }
+.ms-chat-stars button { background: none; border: 0; font-size: 28px; color: #b88631; cursor: pointer; }
+.ms-chat-rating textarea { width: 100%; margin-bottom: 8px; }
+.ms-assignment { display: grid; gap: 6px; min-width: 120px; }
