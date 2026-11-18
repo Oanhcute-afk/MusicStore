@@ -422,3 +422,8 @@
 .ms-recovery small {
   color: #6d6257;
 }
+
+.ms-loyalty-benefits { display:grid; gap:8px; margin:12px 0; }
+.ms-loyalty-benefits article { display:flex; align-items:center; gap:12px; padding:12px; }
+.ms-loyalty-benefits article svg { color:#895635; flex-shrink:0; }
+.ms-loyalty-benefits article p { margin:4px 0 0; }

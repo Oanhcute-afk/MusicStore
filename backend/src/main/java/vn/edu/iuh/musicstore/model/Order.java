@@ -11,6 +11,19 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 @DynamicInsert
 @Table(name = "orders")
 public class Order {
+    @Column(name = "loyalty_bonus_percent")
+    private Integer loyaltyBonusPercent;
+    @Column(name = "loyalty_tier", length = 20)
+    private String loyaltyTier;
+    @Column(name = "loyalty_shipping_discount", precision = 15, scale = 2)
+    private BigDecimal loyaltyShippingDiscount;
+    public Integer getLoyaltyBonusPercent() { return loyaltyBonusPercent; }
+    public void setLoyaltyBonusPercent(Integer value) { loyaltyBonusPercent = value; }
+    public String getLoyaltyTier() { return loyaltyTier; }
+    public void setLoyaltyTier(String value) { loyaltyTier = value; }
+    public BigDecimal getLoyaltyShippingDiscount() { return loyaltyShippingDiscount; }
+    public void setLoyaltyShippingDiscount(BigDecimal value) { loyaltyShippingDiscount = value; }
+
     @Column(name = "delivery_window", length = 20)
     private String deliveryWindow;
     public String getDeliveryWindow() { return deliveryWindow; }

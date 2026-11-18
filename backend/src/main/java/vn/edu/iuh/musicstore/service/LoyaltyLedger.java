@@ -34,13 +34,37 @@ public class LoyaltyLedger {
         return db.queryForMap("SELECT spend_per_point,silver_points,gold_points,platinum_points FROM loyalty_program WHERE id=1");
     }
 
+    public record Tier(int level, String name, int bonusPercent, BigDecimal shippingAllowance) {}
+
+    public static Tier tier(long rank, Map<String, Object> program) {
+        if (rank >= ((Number) program.get("platinum_points")).longValue()) return new Tier(3, "Platinum", 30, BigDecimal.valueOf(20000));
+        if (rank >= ((Number) program.get("gold_points")).longValue()) return new Tier(2, "Gold", 20, BigDecimal.valueOf(10000));
+        if (rank >= ((Number) program.get("silver_points")).longValue()) return new Tier(1, "Silver", 10, BigDecimal.ZERO);
+        return new Tier(0, "Bronze", 0, BigDecimal.ZERO);
+    }
+
+    public Tier tier(long customer) { return tier(read(customer).rank(), program()); }
+
+    public static BigDecimal shippingBenefit(Tier tier, ShippingRules.Quote quote, boolean ordinaryOnly) {
+        return quote == null || !ordinaryOnly ? BigDecimal.ZERO : tier.shippingAllowance().min(quote.fee()).max(BigDecimal.ZERO);
+    }
+
+    public static boolean ordinary(ShippingRules.Line line) {
+        return java.util.Set.of("SMALL", "REGULAR").contains(ShippingRules.group(line.product()));
+    }
+
     public BigDecimal rate() {
         return (BigDecimal) program().get("spend_per_point");
     }
 
     public static int points(BigDecimal amount, BigDecimal rate) {
-        return amount.max(BigDecimal.ZERO).divide(rate == null ? new BigDecimal("100000") : rate, 0, RoundingMode.DOWN)
-            .intValueExact();
+        return points(amount, rate, 0);
+    }
+
+    public static int points(BigDecimal amount, BigDecimal rate, Integer bonusPercent) {
+        int bonus = bonusPercent == null ? 0 : bonusPercent;
+        return amount.max(BigDecimal.ZERO).multiply(BigDecimal.valueOf(100L + bonus))
+            .divide((rate == null ? new BigDecimal("100000") : rate).multiply(BigDecimal.valueOf(100)), 0, RoundingMode.DOWN).intValueExact();
     }
 
     public Balance read(long customer) {

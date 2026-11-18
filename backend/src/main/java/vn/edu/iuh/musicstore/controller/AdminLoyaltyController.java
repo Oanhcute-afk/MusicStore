@@ -30,7 +30,7 @@ public class AdminLoyaltyController {
     @GetMapping
     public Object overview() {
         return Map.of("program", ledger.program(), "summary", db.queryForMap("SELECT COUNT(*) AS customers,COALESCE(SUM(u.loyalty_points),0) AS available,COALESCE(SUM(a.recovery_points),0) AS recovery FROM users u LEFT JOIN loyalty_accounts a ON a.customer_id=u.id WHERE u.role='CUSTOMER'"),
-            "rewards", db.queryForList("SELECT c.id,c.code,c.description,c.discount_type,c.discount_value,c.min_order_amount,c.max_discount,c.usage_limit,c.start_at,c.end_at,c.is_active AS coupon_active,r.points_cost,r.is_active, (SELECT COUNT(*) FROM loyalty_redemptions d WHERE d.coupon_id=c.id) AS redeemed FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id ORDER BY r.points_cost,c.id"));
+            "rewards", db.queryForList("SELECT c.id,c.code,c.description,c.discount_type,c.discount_value,c.min_order_amount,c.max_discount,c.usage_limit,c.start_at,c.end_at,c.is_active AS coupon_active,r.points_cost,r.minimum_tier,r.is_active, (SELECT COUNT(*) FROM loyalty_redemptions d WHERE d.coupon_id=c.id) AS redeemed FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id ORDER BY r.points_cost,c.id"));
     }
 
     @GetMapping("/redemptions")
@@ -58,7 +58,7 @@ public class AdminLoyaltyController {
     }
 
     public record Reward(String code, String description, String discountType, BigDecimal discountValue, BigDecimal minOrderAmount,
-        BigDecimal maxDiscount, Integer usageLimit, LocalDateTime startAt, LocalDateTime endAt, Integer pointsCost) {}
+        BigDecimal maxDiscount, Integer usageLimit, LocalDateTime startAt, LocalDateTime endAt, Integer pointsCost, Integer minimumTier) {}
 
     @PostMapping("/rewards")
     @Transactional
@@ -82,7 +82,7 @@ public class AdminLoyaltyController {
             throw ErrorUtil.bad("Mã coupon đã tồn tại");
         }
         Long id = db.queryForObject("SELECT id FROM coupons WHERE code=?", Long.class, code);
-        db.update("INSERT INTO loyalty_rewards(coupon_id,points_cost,is_active) VALUES(?,?,1)", id, r.pointsCost());
+        db.update("INSERT INTO loyalty_rewards(coupon_id,points_cost,is_active,minimum_tier) VALUES(?,?,1,?)", id, r.pointsCost(), tier(r.minimumTier()));
         audit.record("CREATE", "loyalty-reward", id, Map.of(), Map.of("code", code, "pointsCost", r.pointsCost()));
     }
 
@@ -94,7 +94,13 @@ public class AdminLoyaltyController {
         return n != null && n > 0 && n <= MAX_REWARD_POINTS;
     }
 
-    public record Update(Integer pointsCost, Boolean active) {}
+    private int tier(Integer value) {
+        if (value == null) return 0;
+        if (value < 0 || value > 3) throw ErrorUtil.bad("Hạng không hợp lệ");
+        return value;
+    }
+
+    public record Update(Integer pointsCost, Boolean active, Integer minimumTier) {}
 
     @PutMapping("/rewards/{id}")
     @Transactional
@@ -104,8 +110,8 @@ public class AdminLoyaltyController {
         var rows = db.queryForList("SELECT * FROM loyalty_rewards WHERE coupon_id=? FOR UPDATE", id);
         if (rows.isEmpty())
             throw ErrorUtil.notFound("Không tìm thấy phần thưởng");
-        db.update("UPDATE loyalty_rewards SET points_cost=?,is_active=? WHERE coupon_id=?", r.pointsCost(),
-            r.active(), id);
+        db.update("UPDATE loyalty_rewards SET points_cost=?,is_active=?,minimum_tier=? WHERE coupon_id=?", r.pointsCost(),
+            r.active(), r.minimumTier() == null ? rows.get(0).get("minimum_tier") : tier(r.minimumTier()), id);
         audit.record("UPDATE", "loyalty-reward", id, rows.get(0), Map.of("pointsCost", r.pointsCost(), "active",
             r.active()));
     }

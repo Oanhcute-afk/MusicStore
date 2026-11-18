@@ -25,7 +25,7 @@ export default function Loyalty() {
     load().catch(e => setError(errorText(e)));
   }, []);
   async function redeem(reward) {
-    if (lock.current || reward.owned || reward.exhausted || Number(data?.recovery || 0) > 0 || Number(data?.points || 0) < Number(reward.points_cost)) return;
+    if (Number(reward.minimum_tier || 0) > Number(data?.tier?.level ?? index) || lock.current || reward.owned || reward.exhausted || Number(data?.recovery || 0) > 0 || Number(data?.points || 0) < Number(reward.points_cost)) return;
     if (!confirm(`Đổi ${number(reward.points_cost)} điểm lấy ${reward.code}?`)) return;
     lock.current = true;
     setBusyId(reward.id);
@@ -65,7 +65,7 @@ export default function Loyalty() {
   const recovery = Number(data?.recovery || 0);
   const program = data?.program || {};
   const tiers = [
-    ['Member', 0],
+    ['Bronze', 0],
     ['Silver', Number(program.silver_points ?? 500)],
     ['Gold', Number(program.gold_points ?? 2000)],
     ['Platinum', Number(program.platinum_points ?? 5000)]
@@ -144,6 +144,14 @@ export default function Loyalty() {
           <Link to="/account/coupons">Xem ví mã giảm giá <ArrowRight size={16} /></Link>
         </div>
       </section>
+      <section className="ms-loyalty-section"><h3>Đặc quyền thành viên MusicStore</h3>
+        <div className="ms-loyalty-benefits">{[
+          ['Bronze', 'Tích điểm tiêu chuẩn; đổi voucher cơ bản'], ['Silver', 'Thưởng thêm 10% điểm; mở khóa voucher Silver'],
+          ['Gold', 'Thưởng thêm 20% điểm; giảm tới 10.000đ phí giao hàng thường; mở khóa voucher Gold'],
+          ['Platinum', 'Thưởng thêm 30% điểm; giảm tới 20.000đ phí giao hàng thường; mở khóa voucher Platinum']
+        ].map(([name, description], i) => <article className="panel" key={name}><Award size={23}/><div><strong>{name} {i === index && '· Hạng hiện tại'}</strong><p>{description}</p></div></article>)}</div>
+        <p className="muted small">Quyền lợi theo hạng tại thời điểm đặt đơn. Ưu đãi phí giao chỉ áp dụng giỏ toàn hàng nhỏ/thông thường, không vượt phí giao thực tế. Voucher theo hạng do Admin tạo và bật.</p>
+      </section>
       <section className="ms-loyalty-section" aria-labelledby="ms-loyalty-rewards-title">
         <div className="ms-loyalty-section-heading">
           <h3 id="ms-loyalty-rewards-title"><Gift size={22} aria-hidden="true" /> Đổi điểm lấy voucher</h3>
@@ -153,7 +161,8 @@ export default function Loyalty() {
         {rewards.length ? <div className="ms-loyalty-rewards">
           {rewards.map(r => {
             const owned = Boolean(r.owned);
-            const enough = recovery === 0 && points >= Number(r.points_cost);
+            const tierEligible = Number(r.minimum_tier || 0) <= Number(data?.tier?.level ?? index);
+            const enough = recovery === 0 && points >= Number(r.points_cost) && tierEligible;
             const discount = r.discount_type === 'PERCENT' ? `${r.discount_value}%` : money(r.discount_value);
             return <article className={`ms-loyalty-voucher${owned ? ' is-redeemed' : ''}`} key={r.id}>
               <div className="ms-loyalty-voucher-top">
@@ -170,7 +179,8 @@ export default function Loyalty() {
               <p className="ms-loyalty-expiry">Hạn sử dụng: {dateText(r.end_at)}</p>
               <div className="ms-loyalty-voucher-bottom">
                 <strong className="ms-loyalty-cost"><Coins size={17} aria-hidden="true" /> {number(r.points_cost)} điểm</strong>
-                {!owned && !enough && <small className="ms-loyalty-missing">
+                {!owned && !tierEligible && <small className="ms-loyalty-missing">Yêu cầu hạng {tiers[Number(r.minimum_tier)]?.[0]}</small>}
+                {!owned && !enough && tierEligible && <small className="ms-loyalty-missing">
                   {recovery > 0 ? "Cần bù điểm thu hồi trước" : `Cần thêm ${number(Math.max(0, Number(r.points_cost) - points))} điểm`}
                 </small>}
                 <button
@@ -179,7 +189,7 @@ export default function Loyalty() {
                   disabled={busyId !== null || owned || Boolean(r.exhausted) || !enough}
                   onClick={() => redeem(r)}
                 >
-                  {owned ? <><CheckCircle2 size={16} /> Đã đổi</> : busyId === r.id ? 'Đang đổi…' : r.exhausted ? 'Hết lượt đổi' : enough ? 'Đổi điểm' : 'Chưa đủ điểm'}
+                  {owned ? <><CheckCircle2 size={16} /> Đã đổi</> : busyId === r.id ? 'Đang đổi…' : r.exhausted ? 'Hết lượt đổi' : enough ? 'Đổi điểm' : !tierEligible ? 'Chưa đủ hạng' : 'Chưa đủ điểm'}
                 </button>
               </div>
             </article>;

@@ -31,10 +31,10 @@ public class LoyaltyController {
         var balance = ledger.read(id);
         var history = db.queryForList("SELECT id,delta,balance_after,created_at,event_kind,order_code,coupon_code,rank_delta,recovery_after FROM loyalty_point_history WHERE customer_id=? ORDER BY id DESC LIMIT 100",
             id);
-        var rewards = db.queryForList("SELECT c.id,c.code,c.description,c.discount_type,c.discount_value,c.max_discount,c.min_order_amount,c.end_at,r.points_cost,EXISTS(SELECT 1 FROM customer_coupons w WHERE w.customer_id=? AND w.coupon_id=c.id) AS owned,(c.usage_limit IS NOT NULL AND c.usage_limit<=(SELECT COUNT(*) FROM customer_coupons cc WHERE cc.coupon_id=c.id)) AS exhausted FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id WHERE r.is_active=1 AND c.is_active=1 AND NOW() BETWEEN c.start_at AND c.end_at ORDER BY r.points_cost,c.id",
+        var rewards = db.queryForList("SELECT c.id,c.code,c.description,c.discount_type,c.discount_value,c.max_discount,c.min_order_amount,c.end_at,r.points_cost,r.minimum_tier,EXISTS(SELECT 1 FROM customer_coupons w WHERE w.customer_id=? AND w.coupon_id=c.id) AS owned,(c.usage_limit IS NOT NULL AND c.usage_limit<=(SELECT COUNT(*) FROM customer_coupons cc WHERE cc.coupon_id=c.id)) AS exhausted FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id WHERE r.is_active=1 AND c.is_active=1 AND NOW() BETWEEN c.start_at AND c.end_at ORDER BY r.points_cost,c.id",
             id);
         return Map.of("points", balance.points(), "earned", balance.rank(), "recovery", balance.recovery(),
-            "program", ledger.program(), "history", history, "rewards", rewards);
+            "program", ledger.program(), "history", history, "rewards", rewards, "tier", ledger.tier(id));
     }
 
     public record Redeem(Long couponId) {}
@@ -47,11 +47,13 @@ public class LoyaltyController {
             throw ErrorUtil.bad("Chọn phần thưởng");
         int points = db.queryForObject("SELECT loyalty_points FROM users WHERE id=? FOR UPDATE", Integer.class,
             id);
-        var rows = db.queryForList("SELECT r.points_cost,c.code,c.usage_limit FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id WHERE c.id=? AND r.is_active=1 AND c.is_active=1 AND NOW() BETWEEN c.start_at AND c.end_at FOR UPDATE",
+        var rows = db.queryForList("SELECT r.points_cost,r.minimum_tier,c.code,c.usage_limit FROM loyalty_rewards r JOIN coupons c ON c.id=r.coupon_id WHERE c.id=? AND r.is_active=1 AND c.is_active=1 AND NOW() BETWEEN c.start_at AND c.end_at FOR UPDATE",
             req.couponId());
         if (rows.isEmpty())
             throw ErrorUtil.bad("Phần thưởng không còn khả dụng");
         var r = rows.get(0);
+        if (ledger.tier(id).level() < ((Number) r.get("minimum_tier")).intValue())
+            throw ErrorUtil.bad("Phần thưởng dành cho hạng thành viên cao hơn");
         if (db.queryForObject("SELECT COUNT(*) FROM customer_coupons WHERE customer_id=? AND coupon_id=?",
             Integer.class, id, req.couponId()) > 0)
             throw ErrorUtil.bad("Bạn đã đổi mã này");

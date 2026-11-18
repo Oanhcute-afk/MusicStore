@@ -51,6 +51,8 @@ public class AiOrderService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private vn.edu.iuh.musicstore.service.ShippingRules shippingRules;
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.edu.iuh.musicstore.service.LoyaltyLedger loyalty;
     public record DraftRequest(Long productId, Long variantId, Integer quantity, String province) {
         public DraftRequest(Long p, Long v, Integer q) {
             this(p, v, q, null);
@@ -105,7 +107,8 @@ public class AiOrderService {
         BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(quantity));
         var quote = shippingRules.quote(request.province(), subtotal, List.of(new vn.edu.iuh.musicstore.service.ShippingRules.Line(product,
             quantity)));
-        BigDecimal shipping = quote.fee();
+        BigDecimal shipping = quote.fee().subtract(vn.edu.iuh.musicstore.service.LoyaltyLedger.shippingBenefit(
+            loyalty.tier(user.getId()), quote, vn.edu.iuh.musicstore.service.LoyaltyLedger.ordinary(new vn.edu.iuh.musicstore.service.ShippingRules.Line(product, quantity))));
         BigDecimal total = subtotal.add(shipping);
         String token = UUID.randomUUID().toString();
         LocalDateTime expires = LocalDateTime.now().plusMinutes(10);

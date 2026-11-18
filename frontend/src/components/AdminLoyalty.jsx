@@ -15,7 +15,8 @@ const emptyReward = {
   usageLimit: '',
   startAt: '',
   endAt: '',
-  pointsCost: ''
+  pointsCost: '',
+  minimumTier: 0
 };
 export default function AdminLoyalty() {
   const [tab, T] = useState('summary'),
@@ -131,6 +132,7 @@ export default function AdminLoyalty() {
         </div>)}
       </div>}
       {tab === 'rewards' && <>
+        {data.rewards.some(r => r.minimum_tier == null) && <p className="alert">Backend chưa cập nhật quyền lợi theo hạng; không đổi hạng tối thiểu cho đến khi deploy hoàn tất.</p>}
         <div className="ms-ops-title">
           <h3><Gift size={20} /> Phần thưởng đổi điểm</h3>
           <button className="btn primary" onClick={() => C(!creating)}><Plus size={16} /> {creating ? 'Đóng' : 'Thêm phần thưởng'}</button>
@@ -150,6 +152,7 @@ export default function AdminLoyalty() {
               value={reward.description}
               onChange={e => change('description', e.target.value)}
             /></label>
+            <label>Hạng tối thiểu<select value={reward.minimumTier} onChange={e => change('minimumTier', Number(e.target.value))}>{['Bronze','Silver','Gold','Platinum'].map((x,i)=><option key={x} value={i}>{x}</option>)}</select></label>
             <label>Loại giảm<select value={reward.discountType} onChange={e => change('discountType', e.target.value)}>
               <option value="FIXED">Tiền cố định</option>
               <option value="PERCENT">Phần trăm</option>
@@ -190,7 +193,7 @@ export default function AdminLoyalty() {
                 <th>Voucher</th>
                 <th>Giảm giá</th>
                 <th>Đã đổi</th>
-                <th>Điểm đổi</th>
+                <th>Điểm đổi</th><th>Hạng tối thiểu</th>
                 <th>Cho đổi mới</th>
                 <th>Thao tác</th>
               </tr>
@@ -221,6 +224,7 @@ export default function AdminLoyalty() {
                     onChange={e => update(r.id, 'points_cost', e.target.value)}
                   />
                 </td>
+                <td><select value={r.minimum_tier ?? 0} onChange={e => update(r.id, 'minimum_tier', Number(e.target.value))}>{['Bronze','Silver','Gold','Platinum'].map((x,i)=><option key={x} value={i}>{x}</option>)}</select></td>
                 <td>
                   <input
                     aria-label={'Bật đổi ' + r.code}
@@ -235,7 +239,8 @@ export default function AdminLoyalty() {
                     disabled={busy || Number(r.points_cost) < 1}
                     onClick={() => save(() => api.put('/admin/loyalty/rewards/' + r.id, {
                       pointsCost: Number(r.points_cost),
-                      active: Boolean(r.is_active)
+                      active: Boolean(r.is_active),
+                      minimumTier: Number(r.minimum_tier ?? 0)
                     }), 'Đã cập nhật ' + r.code)}
                   >Lưu</button>
                 </td>

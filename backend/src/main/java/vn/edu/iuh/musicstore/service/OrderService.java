@@ -166,12 +166,15 @@ public class OrderService {
         ShippingRules.Quote quote = province == null || province.isBlank() ? null : shippingRules.quote(province,
                 subtotal, shippingLines);
         BigDecimal shipping = quote == null ? (subtotal.compareTo(new BigDecimal("2000000")) >= 0 ? zero() : new BigDecimal("30000")) : quote.fee();
+        var tier = loyalty.tier(u.getId());
+        BigDecimal memberShipping = LoyaltyLedger.shippingBenefit(tier, quote, shippingLines.stream().allMatch(LoyaltyLedger::ordinary));
+        shipping = shipping.subtract(memberShipping);
         Coupon coupon = wallet.validateOwned(code, subtotal, u.getId());
         BigDecimal discount = coupon == null ? zero() : CouponWalletService.discount(coupon, subtotal);
         return Map.of("originalSubtotal", originalSubtotal, "promotionDiscount", originalSubtotal.subtract(subtotal),
-                "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
-                "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
-                "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky(), "loyaltyShippingDiscount", memberShipping);
+            "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
+            "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
+            "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky(), "loyaltyShippingDiscount", memberShipping);
     }
 
     @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -275,7 +278,7 @@ public class OrderService {
         BigDecimal shipping = shippingQuote == null ? (subtotal.compareTo(new BigDecimal("2000000")) >= 0 ? zero() : new BigDecimal("30000")) : shippingQuote.fee();
         var membership = loyalty.tier(customer.getId());
         BigDecimal memberShipping = LoyaltyLedger.shippingBenefit(membership, shippingQuote,
-                snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).allMatch(LoyaltyLedger::ordinary));
+            snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).allMatch(LoyaltyLedger::ordinary));
         shipping = shipping.subtract(memberShipping);
         BigDecimal total = subtotal.subtract(discount).add(shipping);
         if (expectedTotal != null && total.compareTo(expectedTotal) != 0) {
@@ -299,6 +302,9 @@ public class OrderService {
         o.setDiscountAmount(discount);
         o.setShippingFee(shipping);
         o.setLoyaltySpendPerPoint(loyalty.rate());
+        o.setLoyaltyTier(membership.name());
+        o.setLoyaltyBonusPercent(membership.bonusPercent());
+        o.setLoyaltyShippingDiscount(memberShipping);
         if (shippingQuote != null) {
             o.setShippingRegion(shippingQuote.region());
             o.setShippingProvince(ShippingRules.canonical(req.province()));
@@ -820,7 +826,7 @@ public class OrderService {
         if (o.getFinalizedAt() != null || complaintOpen(o))
             return;
         if (!Boolean.TRUE.equals(o.getLoyaltyAwarded())) {
-            int points = LoyaltyLedger.points(o.getTotalAmount().subtract(o.getRefundedAmount()), o.getLoyaltySpendPerPoint());
+            int points = LoyaltyLedger.points(o.getTotalAmount().subtract(o.getRefundedAmount()), o.getLoyaltySpendPerPoint(), o.getLoyaltyBonusPercent());
             loyalty.change(o.getCustomerId(), points, "EARN", o.getOrderCode(), null);
             o.setLoyaltyAwarded(true);
         }
@@ -992,8 +998,8 @@ public class OrderService {
                 line.setRefundedAmount(line.getRefundedAmount().add(refund));
                 lines.save(line);
                 if (Boolean.TRUE.equals(o.getLoyaltyAwarded())) {
-                    int oldPoints = LoyaltyLedger.points(remaining, o.getLoyaltySpendPerPoint());
-                    int newPoints = LoyaltyLedger.points(remaining.subtract(refund), o.getLoyaltySpendPerPoint());
+                    int oldPoints = LoyaltyLedger.points(remaining, o.getLoyaltySpendPerPoint(), o.getLoyaltyBonusPercent());
+                    int newPoints = LoyaltyLedger.points(remaining.subtract(refund), o.getLoyaltySpendPerPoint(), o.getLoyaltyBonusPercent());
                     if (oldPoints > newPoints)
                         loyalty.change(o.getCustomerId(), newPoints - oldPoints, "REFUND", o.getOrderCode(),
                                 null);

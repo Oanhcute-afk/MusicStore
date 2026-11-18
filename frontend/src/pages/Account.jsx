@@ -626,6 +626,7 @@ export function Checkout() {
         <div className="summary-line">Vận chuyển <strong>
           {money(totals?.shippingFee)}
         </strong></div>
+        {Number(totals?.loyaltyShippingDiscount || 0) > 0 && <p className="muted small">Đã giảm {money(totals.loyaltyShippingDiscount)} phí vận chuyển theo hạng thành viên.</p>}
         <div className="summary-line total">Tổng cộng <strong>
           {money(totals?.total)}
         </strong></div>
