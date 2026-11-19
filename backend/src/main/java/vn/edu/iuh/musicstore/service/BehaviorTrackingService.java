@@ -78,6 +78,7 @@ public class BehaviorTrackingService {
 
     public void record(String eventType, Long productId, Integer qty, String keyword,
         String guestToken, String consent) {
+        // Fix logic: bắt buộc kiểm tra consent=true ở tầng service để không bao giờ ghi nhận hành vi khi người dùng từ chối theo dõi
         if (!"true".equalsIgnoreCase(consent))
             return;
         if (!Set.of("SEARCH", "PRODUCT_VIEW", "ADD_TO_CART", "ORDER_PLACED", "PAYMENT_COMPLETED", "REVIEW_CREATED")
@@ -87,6 +88,7 @@ public class BehaviorTrackingService {
         if (owner.key() == null)
             return;
         String safeKeyword = keyword == null ? null : keyword.strip();
+        // Fix logic: lọc bỏ từ khóa chứa email (@) hoặc chuỗi >= 9 chữ số (SĐT/CCCD) để tránh lưu dữ liệu cá nhân nhạy cảm (PII) vào bảng tracking
         if (safeKeyword != null && (safeKeyword.isEmpty() || safeKeyword.length() > 120
             || safeKeyword.contains("@") || safeKeyword.matches(".*\\d{9,}.*")))
             return;
