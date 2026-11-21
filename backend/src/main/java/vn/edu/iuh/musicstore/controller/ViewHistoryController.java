@@ -44,6 +44,7 @@ public class ViewHistoryController {
         Long u = customer();
         if (products.findById(id).filter(catalog::isVisible).isEmpty())
             return;
+        // Fix logic: kiểm tra cài đặt view_history_enabled (kèm khóa FOR UPDATE) trước khi ghi nhận để tôn trọng quyền tắt theo dõi của khách hàng
         if (Boolean.FALSE.equals(db.queryForObject("SELECT view_history_enabled FROM users WHERE id=? FOR UPDATE",
             Boolean.class, u)))
             return;
@@ -76,6 +77,7 @@ public class ViewHistoryController {
         if (body.get("enabled") == null)
             throw ErrorUtil.bad("Thiếu lựa chọn");
         db.update("UPDATE users SET view_history_enabled=? WHERE id=?", body.get("enabled"), u);
+        // Fix logic: khi người dùng tắt lịch sử xem thì phải xóa luôn toàn bộ bản ghi lịch sử xem cũ trong DB
         if (!body.get("enabled"))
             db.update("DELETE FROM customer_view_history WHERE user_id=?", u);
     }
