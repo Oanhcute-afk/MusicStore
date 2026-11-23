@@ -1,3 +1,4 @@
+import CheckoutVoucherPicker from '../components/CheckoutVoucherPicker.jsx';
 import { DeliveryTracking, dateRange } from '../components/DeliveryTracking.jsx';
 import WishlistPanel from '../components/WishlistPanel';
 import { CustomerSupportChat } from '../components/SupportChat';
@@ -591,6 +592,7 @@ export function Checkout() {
         <div className="ms-checkout-coupon">
           <h4>Mã giảm giá hóa đơn</h4>
           <p className="muted small">Áp dụng sau ưu đãi của từng sản phẩm, theo điều kiện của mã.</p>
+          <CheckoutVoucherPicker selectedIds={selectedIdString} province={form.province} selectedCode={form.couponCode} fingerprint={selectedFingerprint} onApply={code => { setBestMessage(''); setForm(f => ({...f, couponCode: code})); }} />
           <button type="button" className="btn outline small ms-best-coupon" onClick={chooseBestCoupon}>
             Chọn mã giảm nhiều nhất
           </button>

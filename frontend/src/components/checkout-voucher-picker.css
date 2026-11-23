@@ -1,0 +1,9 @@
+ .ms-checkout-picker { margin:10px 0; }
+.ms-checkout-picker-body { padding:8px 0; display:grid; gap:8px; }
+.ms-checkout-voucher-row { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid #ddcbb6; border-radius:8px; background:#fffdfa; cursor:pointer; }
+.ms-checkout-voucher-row input { width:auto; flex:0 0 auto; }
+.ms-checkout-voucher-row span { min-width:0; overflow-wrap:anywhere; }
+.ms-checkout-voucher-row small { display:block; margin-top:3px; }
+.ms-checkout-voucher-row.selected { border-color:#895635; background:#f4ece1; }
+.ms-checkout-voucher-row.unavailable { opacity:.7; cursor:not-allowed; }
+.ms-voucher-best { color:#287349; } .ms-voucher-reason { color:#a64434; }

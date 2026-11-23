@@ -28,6 +28,11 @@ public class CouponWalletController {
         return service.claim(body.get("code"));
     }
 
+    @GetMapping("/checkout-options")
+    public Object checkoutOptions(@RequestParam BigDecimal subtotal) {
+        return service.checkoutOptions(subtotal);
+    }
+
     @GetMapping("/best")
     public Object best(@RequestParam BigDecimal subtotal) {
         return service.best(subtotal);

@@ -153,6 +153,25 @@ public class CouponWalletService {
         return preliminary;
     }
 
+    public Object checkoutOptions(BigDecimal subtotal) {
+        if (subtotal == null || subtotal.signum() < 0) throw ErrorUtil.bad("Giá trị hóa đơn không hợp lệ");
+        customer();
+        Long id = current.get().getId();
+        return coupons.findAll().stream().filter(c -> owned(id, c.getId())).map(c -> {
+            Map<String, Object> row = display(c, id);
+            try {
+                validateOwned(c.getCode(), subtotal, id);
+                row.put("eligible", true);
+                row.put("estimatedDiscount", discount(c, subtotal));
+            } catch (org.springframework.web.server.ResponseStatusException ex) {
+                row.put("eligible", false);
+                row.put("reason", ex.getReason());
+                row.put("estimatedDiscount", BigDecimal.ZERO);
+            }
+            return row;
+        }).toList();
+    }
+
     public Object best(BigDecimal subtotal) {
         if (subtotal == null || subtotal.signum() < 0)
             throw ErrorUtil.bad("Giá trị hóa đơn không hợp lệ");
