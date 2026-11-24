@@ -22,6 +22,7 @@ public class TrendController {
     @RequestHeader(value = "X-Guest-Token", required = false) String guest,
     @RequestHeader(value = "X-Analytics-Consent", required = false) String consent) {
         Map<String, Object> result = trends.recordView(id, request == null ? null : request.visitorId());
+        // Fix logic: chỉ ghi nhận sự kiện PRODUCT_VIEW khi lượt xem mới thực sự được lưu (recorded=true) để tránh F5 nhiều lần làm tăng ảo điểm quan tâm
         if (Boolean.TRUE.equals(result.get("recorded")))
             behavior.record("PRODUCT_VIEW", id, 1, null, guest, consent);
         return result;
