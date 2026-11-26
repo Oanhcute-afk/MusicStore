@@ -131,12 +131,13 @@ export function Register() {
           ['username', 'Tên đăng nhập', 'text'],
           ['email', 'Email', 'email'],
           ['phone', 'Số điện thoại', 'tel'],
-          ['password', 'Mật khẩu (ít nhất 6 ký tự)', 'password']
+          ['password', 'Mật khẩu (8–72 ký tự)', 'password']
         ].map(([key, label, type]) => <label key={key}>
           {label}
           <input
             required={key !== 'phone'}
-            minLength={key === 'password' ? 6 : undefined}
+            minLength={key === 'password' ? 8 : undefined}
+            maxLength={key === 'password' ? 72 : undefined}
             type={type}
             pattern={key === 'phone' ? '(0[35789][0-9]{8}|\+84[35789][0-9]{8})' : undefined}
             title={key === 'phone' ? 'Ví dụ: 0912345678 hoặc +84912345678' : undefined}

@@ -518,38 +518,9 @@ function UsersManager() {
         });
         setError('');
     }
-    async function save(e) {
-        e.preventDefault();
-        setError('');
-        if (selected === me?.id && (!draft.active || draft.role !== 'ADMIN')) {
-            setError('Không thể tự khóa hoặc hạ quyền Admin của chính mình.');
-            return;
-        }
-        if (!draft.fullName?.trim() || !draft.email?.trim() || selected === 'new' && (!draft.username?.trim() || !draft.password || draft.password.length < 8 || draft.password.length > 72)) {
-            setError('Vui lòng nhập đầy đủ tên, email, tài khoản và mật khẩu (từ 8 đến 72 ký tự khi tạo mới).');
-            return;
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) {
-            setError('Định dạng email không hợp lệ.');
-            return;
-        }
-        if (draft.phone?.trim() && !PHONE.test(draft.phone.trim())) {
-            setError('Số điện thoại không hợp lệ.');
-            return;
-        }
-        if (draft.role !== 'CUSTOMER' && !draft.employeeCode?.trim()) {
-            setError('Nhân viên phải có mã nhân viên.');
-            return;
-        }
-        try {
-            if (selected === 'new') await api.post('/admin/users', draft); else await api.put(`/admin/users/${selected}`, draft);
-            setSelected(null);
-            setDraft({});
-            await load();
-            setSuccess('Đã lưu thông tin tài khoản');
-        } catch (e) {
-            setError(errorText(e));
-        }
+    if (!draft.fullName?.trim() || !draft.email?.trim() || selected === 'new' && (!draft.username?.trim() || !draft.password || draft.password.length < 8)) {
+      setError('Vui lòng nhập đầy đủ tên, email, tài khoản và mật khẩu (ít nhất 8 ký tự khi tạo mới).');
+      return;
     }
     async function toggleActive(u) {
         const action = u.isActive ? 'khóa' : 'mở khóa';
