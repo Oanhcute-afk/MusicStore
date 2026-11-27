@@ -47,7 +47,7 @@ public class TrendService {
         } catch (RuntimeException ex) {
             throw ErrorUtil.bad("Thiếu mã lượt xem hợp lệ (UUID)");
         }
-        // Hash the client UUID: never persist a raw browser identifier or IP address.
+        // Fix logic: luôn băm SHA-256 cho visitorId trước khi lưu xuống DB, tuyệt đối không lưu trực tiếp mã định danh thô của trình duyệt
         String hash = sha256(visitorId);
         int inserted = db.update("INSERT IGNORE INTO product_views(product_id, visitor_token, viewed_on) VALUES (?, ?, CURDATE())",
             product.getId(), hash);
@@ -77,6 +77,7 @@ public class TrendService {
     private List<Map<String, Object>> list(String orderBy, int limit) {
         // Both metrics are from the same rolling interval. Only DELIVERED counts as sold.
         String order = "views".equals(orderBy) ? "views30d" : "sold30d";
+        // Fix logic: khi tính số lượng bán chạy (sold30d) phải trừ đi oi.refunded_quantity để không tính nhầm hàng đã hoàn trả
         String sql = """
                 SELECT p.id AS product_id,
                        COALESCE(v.view_count, 0) AS views30d,
