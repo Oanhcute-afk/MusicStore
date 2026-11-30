@@ -1,9 +1,5 @@
 # MUSICSTORE — WEBSITE GIỚI THIỆU VÀ BÁN NHẠC CỤ TRỰC TUYẾN
 
-Đồ án WWW Java, Nhóm 08 — Bám theo bản Word `Nhom8_2(3).docx` và **MusicStoreDB MariaDB tinh gọn 26 bảng**.
-
-**Gói thực hành tham khảo**, gồm Backend Spring Boot REST API, Frontend ReactJS, SQL seed, lớp phân tầng và hướng dẫn chạy. Không thể xác nhận 100% hoạt động trên mọi máy nếu chưa chạy với DB/runtime của bạn. Thanh toán online là mô phỏng, không thực hiện giao dịch thật.
-
 ## 1. Chuẩn bị môi trường
 
 - JDK 17 hoặc 21 (khuyến nghị 21); IntelliJ IDEA (Community cũng được).
