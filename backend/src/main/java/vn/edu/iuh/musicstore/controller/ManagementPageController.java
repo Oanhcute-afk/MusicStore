@@ -45,11 +45,41 @@ public class ManagementPageController {
             default -> {}
         }
         return result(w, "x.id AS id,COALESCE(v.qty,0) AS availableStock,c.name AS categoryName,b.name AS brandName",
-            "x.id DESC", page, size, r -> {
+            "x.id ASC", page, size, r -> {
             Product p = em.find(Product.class, id(r));
             var map = new LinkedHashMap<String, Object>();
             map.put("product", p);
             map.putAll(r);
+            return map;
+        });
+    }
+
+    @GetMapping("/admin/manage/variants/page")
+    @Transactional(readOnly = true)
+    public Object variants(@RequestParam(defaultValue = "") String q, @RequestParam(required = false) Long categoryId,
+    @RequestParam(required = false) Long brandId, @RequestParam(defaultValue = "") String status, @RequestParam(defaultValue = "") String stock,
+    @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = DEFAULT_PAGE_SIZE) int size) {
+        var w = new Where(" FROM product_variants x LEFT JOIN products p ON p.id=x.product_id WHERE 1=1");
+        w.search(q, "x.sku,x.variant_name,x.color,p.name,p.sku_code,CAST(x.id AS CHAR)");
+        if (categoryId != null)
+            w.add("p.category_id=?", categoryId);
+        if (brandId != null)
+            w.add("p.brand_id=?", brandId);
+        if ("active".equals(status) || "inactive".equals(status))
+            w.add("x.is_active=?", "active".equals(status));
+        switch (stock) {
+            case "out" -> w.add("COALESCE(x.stock_quantity,0)=0");
+            case "low" -> w.add("COALESCE(x.stock_quantity,0) BETWEEN 1 AND 5");
+            case "available" -> w.add("COALESCE(x.stock_quantity,0)>5");
+            default -> {}
+        }
+        return result(w, "x.id AS id,x.unit_cost AS unitCost,p.name AS productName",
+            "x.id ASC", page, size, r -> {
+            ProductVariant v = em.find(ProductVariant.class, id(r));
+            var map = new LinkedHashMap<String, Object>();
+            map.put("variant", v);
+            map.put("unitCost", v != null ? v.getUnitCost() : r.get("unitCost"));
+            map.put("productName", r.get("productName"));
             return map;
         });
     }

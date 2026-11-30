@@ -37,7 +37,7 @@ public class FinancialReportController {
     SUM(o.total_amount-o.refunded_amount) AS revenue,
     SUM(COALESCE(i.known_cost,0)) AS known_cost,SUM(COALESCE(i.unknown_lines,1)) AS unknown_lines
    FROM orders o LEFT JOIN (
-    SELECT order_id,SUM(CASE WHEN unit_cost_at_sale IS NOT NULL AND cost_unknown=0 THEN unit_cost_at_sale*quantity+cost_adjustment ELSE 0 END) AS known_cost,
+    SELECT order_id,SUM(CASE WHEN unit_cost_at_sale IS NOT NULL AND cost_unknown=0 THEN unit_cost_at_sale*quantity+COALESCE(cost_adjustment,0) ELSE 0 END) AS known_cost,
     SUM(CASE WHEN unit_cost_at_sale IS NULL OR cost_unknown=1 THEN 1 ELSE 0 END) AS unknown_lines FROM order_items GROUP BY order_id
    ) i ON i.order_id=o.id
    WHERE %s>=? AND %s<? AND %s

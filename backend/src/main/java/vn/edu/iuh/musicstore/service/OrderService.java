@@ -333,7 +333,10 @@ public class OrderService {
             line.setSku(s.variant().getSku());
             line.setUnitPrice(s.unitPrice());
             line.setQuantity(s.qty());
-            line.setUnitCostAtSale(s.variant().getUnitCost());
+            BigDecimal costAtSale = s.variant().getUnitCost();
+            if (costAtSale == null && s.variant().getPrice() != null)
+                costAtSale = s.variant().getPrice().setScale(0, RoundingMode.HALF_UP);
+            line.setUnitCostAtSale(costAtSale);
             line.setWarrantyMonths(s.product().getWarrantyMonths());
             line.setLineTotal(s.unitPrice().multiply(BigDecimal.valueOf(s.qty())));
             lines.save(line);

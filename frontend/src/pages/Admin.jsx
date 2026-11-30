@@ -191,7 +191,8 @@ const labels = {
     sku: 'SKU biến thể',
     variantName: 'Tên biến thể',
     color: 'Màu',
-    price: 'Giá',
+    price: 'Giá bán',
+    unitCost: 'Giá vốn',
     stockQuantity: 'Tồn kho',
     country: 'Quốc gia',
     logoUrl: 'Logo',
@@ -291,8 +292,8 @@ export function CrudManager({
         [stock, setStock] = useState(''),
         [categories, setCategories] = useState([]),
         [brands, setBrands] = useState([]);
-    const paged = resource === 'products';
-    const paging = useManagementPage(paged ? '/admin/manage/products/page' : null, {
+    const paged = resource === 'products' || resource === 'variants';
+    const paging = useManagementPage(paged ? `/admin/manage/${resource}/page` : null, {
         q: filter,
         categoryId: categoryId || undefined,
         brandId: brandId || undefined,
@@ -309,7 +310,12 @@ export function CrudManager({
     useEffect(() => {
         setEditing(null);
         setDraft({});
-        load();
+        setFilter('');
+        setCategoryId('');
+        setBrandId('');
+        setStatus('');
+        setStock('');
+        if (!paged) load();
     }, [resource]);
     const start = i => {
         setEditing(i ? i.id : 'new');
@@ -354,12 +360,25 @@ export function CrudManager({
             setErr(errorText(e));
         }
     }
-    const shown = paged ? paging.data.items.map(r => ({
-        ...r.product,
-        categoryName: r.categoryName,
-        brandName: r.brandName,
-        availableStock: r.availableStock
-    })) : items.filter(x => JSON.stringify(x).toLowerCase().includes(filter.toLowerCase()));
+    const columns = resource === 'products'
+        ? ["skuCode", "name", "categoryName", "brandName", "availableStock", "isActive"]
+        : resource === 'variants'
+            ? ['sku', 'variantName', 'color', 'price', 'unitCost', 'stockQuantity', 'isActive']
+            : Object.keys(schema.fields).slice(0, 5);
+    const shown = resource === 'products'
+        ? paging.data.items.map(r => ({
+            ...r.product,
+            categoryName: r.categoryName,
+            brandName: r.brandName,
+            availableStock: r.availableStock
+        }))
+        : resource === 'variants'
+            ? paging.data.items.map(r => ({
+                ...r.variant,
+                unitCost: r.unitCost,
+                productName: r.productName
+            }))
+            : items.filter(x => JSON.stringify(x).toLowerCase().includes(filter.toLowerCase()));
     return <section className="admin-section">
         <div className="section-title">
             <div>
@@ -434,7 +453,7 @@ export function CrudManager({
                 <thead>
                 <tr>
                     <th>ID</th>
-                    {(paged ? ["skuCode", "name", "categoryName", "brandName", "availableStock", "isActive"] : resource === 'variants' ? ['sku', 'variantName', 'color', 'price', 'stockQuantity', 'isActive'] : Object.keys(schema.fields).slice(0, 5)).map(x => <th key={x}>
+                    {columns.map(x => <th key={x}>
                         {{
                             categoryName: "Danh mục",
                             brandName: "Thương hiệu",
@@ -448,8 +467,12 @@ export function CrudManager({
                 <tbody>
                 {shown.map(x => <tr key={x.id}>
                     <td>#{x.id}</td>
-                    {(paged ? ["skuCode", "name", "categoryName", "brandName", "availableStock", "isActive"] : resource === 'variants' ? ['sku', 'variantName', 'color', 'price', 'stockQuantity', 'isActive'] : Object.keys(schema.fields).slice(0, 5)).map(k => <td key={k} className="short-cell">
-                        {typeof x[k] === 'boolean' ? x[k] ? 'Có' : 'Không' : String(x[k] ?? '—').slice(0, 65)}
+                    {columns.map(k => <td key={k} className="short-cell">
+                        {typeof x[k] === 'boolean'
+                            ? (x[k] ? 'Có' : 'Không')
+                            : (k === 'price' || k === 'unitCost')
+                                ? (x[k] === null || x[k] === undefined ? '—' : money(x[k]))
+                                : String(x[k] ?? '—').slice(0, 65)}
                     </td>)}
                     <td>
                         <div className="table-actions">
@@ -467,6 +490,7 @@ export function CrudManager({
                                         await api.put(`/admin/variant-cost/${x.id}`, {
                                             unitCost: n
                                         });
+                                        await load();
                                         setSuccess('Đã cập nhật giá vốn cho đơn mới');
                                     } catch (e) {
                                         setErr(errorText(e));
@@ -1382,29 +1406,63 @@ export function ShipmentsManager({
 }
 export function StockManager() {
     const [items, setItems] = useState([]),
+        [variants, setVariants] = useState([]),
+        [openRow, setOpenRow] = useState(null),
         [lines, setLines] = useState([{
-            variantId: '',
+            variantSku: '',
             quantity: '',
             unitCost: ''
         }]),
         [note, setNote] = useState(''),
         [error, setError] = useState(''),
         [success, setSuccess] = useState('');
-    const load = () => api.get('/leader/stock').then(r => setItems(r.data)).catch(e => setError(errorText(e)));
+    const load = () => Promise.all([
+        api.get('/leader/stock').then(r => setItems(r.data)),
+        api.get('/leader/stock/variants').then(r => setVariants(r.data || []))
+    ]).catch(e => setError(errorText(e)));
     useEffect(() => {
         load();
     }, []);
+    function filterVariants(query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q) return variants.slice(0, 30);
+        const starts = [];
+        const contains = [];
+        for (const v of variants) {
+            const sku = (v.sku || '').toLowerCase();
+            const pName = (v.productName || '').toLowerCase();
+            const vName = (v.variantName || '').toLowerCase();
+            if (sku.startsWith(q)) starts.push(v);
+            else if (sku.includes(q) || pName.includes(q) || vName.includes(q)) contains.push(v);
+        }
+        return [...starts, ...contains].slice(0, 30);
+    }
+    function updateLine(index, patch) {
+        setLines(xs => xs.map((v, j) => index === j ? {
+            ...v,
+            ...patch
+        } : v));
+    }
     async function create(e) {
         e.preventDefault();
+        setError('');
+        setSuccess('');
         try {
             await api.post('/leader/stock', {
                 note,
                 items: lines.map(x => ({
-                    variantId: Number(x.variantId),
+                    variantSku: (x.variantSku || '').trim(),
                     quantity: Number(x.quantity),
                     unitCost: Number(x.unitCost)
                 }))
             });
+            setNote('');
+            setLines([{
+                variantSku: '',
+                quantity: '',
+                unitCost: ''
+            }]);
+            setOpenRow(null);
             await load();
             setSuccess('Đã tạo phiếu nhập DRAFT');
         } catch (e) {
@@ -1413,6 +1471,8 @@ export function StockManager() {
     }
     async function complete(id) {
         if (!(await confirmAction('Hoàn tất phiếu nhập và cộng kho?'))) return;
+        setError('');
+        setSuccess('');
         try {
             await api.post(`/leader/stock/${id}/complete`);
             await load();
@@ -1427,26 +1487,88 @@ export function StockManager() {
         <Notice error={error} success={success} />
         <form className="panel form-panel" onSubmit={create}>
             <label>Ghi chú<input value={note} onChange={e => setNote(e.target.value)} /></label>
-            {lines.map((l, i) => <div className="stock-row" key={i}>
-                {[['variantId', 'ID biến thể'], ['quantity', 'Số lượng'], ['unitCost', 'Giá nhập']].map(([k, label]) => <label key={k}>
-                    {label}
-                    <input
-                        required
-                        type="number"
-                        min="0"
-                        value={l[k]}
-                        onChange={e => setLines(xs => xs.map((v, j) => i === j ? {
-                            ...v,
-                            [k]: e.target.value
-                        } : v))}
-                    />
-                </label>)}
-            </div>)}
+            {lines.map((l, i) => {
+                const suggestions = openRow === i ? filterVariants(l.variantSku) : [];
+                return <div className="stock-row" key={i}>
+                    <label className="sku-combobox">
+                        SKU biến thể
+                        <input
+                            required
+                            type="text"
+                            autoComplete="off"
+                            placeholder="Nhập mã SKU (VD: GTR...)"
+                            value={l.variantSku}
+                            onFocus={() => setOpenRow(i)}
+                            onBlur={() => setTimeout(() => setOpenRow(cur => cur === i ? null : cur), 150)}
+                            onKeyDown={e => {
+                                if (e.key === 'Escape') setOpenRow(null);
+                            }}
+                            onChange={e => {
+                                updateLine(i, { variantSku: e.target.value });
+                                setOpenRow(i);
+                            }}
+                        />
+                        {openRow === i && <div className="sku-dropdown" role="listbox">
+                            {suggestions.length === 0
+                                ? <div className="sku-empty">Không tìm thấy SKU biến thể phù hợp</div>
+                                : suggestions.map(v => <button
+                                    type="button"
+                                    key={v.id}
+                                    className="sku-option"
+                                    onMouseDown={e => {
+                                        e.preventDefault();
+                                        updateLine(i, { variantSku: v.sku });
+                                        setOpenRow(null);
+                                    }}
+                                >
+                                    <span className="sku-option-main">
+                                        <strong>{v.sku}</strong>
+                                        <span className="sku-option-stock">Tồn: {v.stockQuantity ?? 0}</span>
+                                    </span>
+                                    <span className="sku-option-sub">
+                                        {v.productName || 'Sản phẩm'}{v.variantName ? ` — ${v.variantName}` : ''}{v.color ? ` (${v.color})` : ''}
+                                    </span>
+                                </button>)}
+                        </div>}
+                    </label>
+                    <label>
+                        Số lượng
+                        <input
+                            required
+                            type="number"
+                            min="1"
+                            value={l.quantity}
+                            onChange={e => updateLine(i, { quantity: e.target.value })}
+                        />
+                    </label>
+                    <label className="stock-cost-field">
+                        Giá nhập
+                        <div className="stock-cost-wrap">
+                            <input
+                                required
+                                type="number"
+                                min="0"
+                                value={l.unitCost}
+                                onChange={e => updateLine(i, { unitCost: e.target.value })}
+                            />
+                            {lines.length > 1 && <button
+                                type="button"
+                                className="btn outline small stock-row-remove"
+                                title="Xóa dòng"
+                                onClick={() => {
+                                    setLines(xs => xs.filter((_, j) => j !== i));
+                                    setOpenRow(null);
+                                }}
+                            >×</button>}
+                        </div>
+                    </label>
+                </div>;
+            })}
             <button
                 type="button"
                 className="btn outline small"
                 onClick={() => setLines([...lines, {
-                    variantId: '',
+                    variantSku: '',
                     quantity: '',
                     unitCost: ''
                 }])}

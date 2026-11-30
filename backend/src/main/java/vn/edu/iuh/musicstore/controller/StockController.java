@@ -17,6 +17,11 @@ public class StockController {
         return service.all();
     }
 
+    @GetMapping("/variants")
+    public Object variants(@RequestParam(required = false) String q) {
+        return service.variants(q);
+    }
+
     @GetMapping("/{id}")
     public Object one(@PathVariable Long id) {
         return service.detail(id);

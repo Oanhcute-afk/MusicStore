@@ -66,7 +66,7 @@ public class OrderItem {
         warrantyMonths = n;
     }
 
-    @Column(name = "unit_cost_at_sale", precision = 15, scale = 2)
+    @Column(name = "unit_cost_at_sale", precision = 15, scale = 2, updatable = false)
     @JsonIgnore
     private BigDecimal unitCostAtSale;
 
@@ -84,6 +84,8 @@ public class OrderItem {
     }
 
     public void setUnitCostAtSale(BigDecimal n) {
+        if (this.id != null && this.unitCostAtSale != null && (n == null || this.unitCostAtSale.compareTo(n) != 0))
+            throw new IllegalStateException("Không được thay đổi giá vốn tại thời điểm bán của dòng đơn hàng đã lưu");
         unitCostAtSale = n;
     }
 

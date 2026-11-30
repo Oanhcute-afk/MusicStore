@@ -80,8 +80,11 @@ public class AdminManageController {
         if (clazz == ProductVariant.class && clean.containsKey("stockQuantity"))
             throw ErrorUtil.bad("Biến thể mới có tồn 0; nhập kho hoặc điều chỉnh tại mục Kho & lịch sử");
         Object entity = mapper.convertValue(clean, clazz);
-        if (entity instanceof ProductVariant v)
+        if (entity instanceof ProductVariant v) {
             v.setStockQuantity(0);
+            if (v.getUnitCost() == null && v.getPrice() != null)
+                v.setUnitCost(v.getPrice().setScale(0, java.math.RoundingMode.HALF_UP));
+        }
         validateAmounts(entity);
         if (entity instanceof Coupon c)
             validateCoupon(c, null);
