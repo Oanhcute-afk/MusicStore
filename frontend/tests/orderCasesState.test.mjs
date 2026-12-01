@@ -8,18 +8,24 @@ import {
   latestCancelRequestEvent
 } from '../src/components/orderCasesState.mjs';
 
-test('STAFF can accept SUBMITTED case but cannot inspect after RECEIVED', () => {
-  const submitted = { id: 1, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1 };
-  const received = { id: 1, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+test('STAFF on SUBMITTED case can either ACCEPT (forward to leader) or REQUEST_CANCEL', () => {
+  const submitted = { id: 1, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
 
   assert.equal(getCaseNextAction(submitted, 'STAFF'), 'ACCEPT');
+  assert.equal(canStaffRequestCancel(submitted, 'STAFF'), true);
+  assert.equal(canLeaderReviewCancel(submitted, 'STAFF'), false);
+});
+
+test('STAFF after RECEIVED can only view or supplement info (no INSPECT, no REQUEST_CANCEL)', () => {
+  const received = { id: 1, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+
   assert.equal(getCaseNextAction(received, 'STAFF'), null);
-  assert.equal(canStaffRequestCancel(received, 'STAFF'), true);
+  assert.equal(canStaffRequestCancel(received, 'STAFF'), false);
   assert.equal(canLeaderReviewCancel(received, 'STAFF'), false);
 });
 
-test('STAFF with pending CANCEL_REQUEST cannot inspect or submit duplicate cancel request', () => {
-  const pending = { id: 2, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
+test('STAFF with pending CANCEL_REQUEST on SUBMITTED cannot accept or submit duplicate cancel request', () => {
+  const pending = { id: 2, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
 
   assert.equal(isPendingCancelRequest(pending), true);
   assert.equal(getCaseNextAction(pending, 'STAFF'), null);
@@ -27,17 +33,20 @@ test('STAFF with pending CANCEL_REQUEST cannot inspect or submit duplicate cance
   assert.equal(canLeaderReviewCancel(pending, 'STAFF'), false);
 });
 
-test('STAFF_LEADER and ADMIN review pending cancel request before inspecting', () => {
-  const pending = { id: 3, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
-  const afterReject = { id: 3, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REJECTED' };
+test('STAFF_LEADER and ADMIN review pending cancel request on SUBMITTED or RECEIVED', () => {
+  const pendingSubmitted = { id: 3, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
+  const afterRejectSubmitted = { id: 3, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REJECTED' };
+  const received = { id: 4, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
 
   for (const role of ['STAFF_LEADER', 'ADMIN']) {
-    assert.equal(getCaseNextAction(pending, role), null);
-    assert.equal(canLeaderReviewCancel(pending, role), true);
-    assert.equal(canStaffRequestCancel(pending, role), false);
+    assert.equal(getCaseNextAction(pendingSubmitted, role), null);
+    assert.equal(canLeaderReviewCancel(pendingSubmitted, role), true);
+    assert.equal(canStaffRequestCancel(pendingSubmitted, role), false);
 
-    assert.equal(getCaseNextAction(afterReject, role), 'INSPECT');
-    assert.equal(canLeaderReviewCancel(afterReject, role), false);
+    assert.equal(getCaseNextAction(afterRejectSubmitted, role), 'ACCEPT');
+    assert.equal(canLeaderReviewCancel(afterRejectSubmitted, role), false);
+
+    assert.equal(getCaseNextAction(received, role), 'INSPECT');
   }
 });
 

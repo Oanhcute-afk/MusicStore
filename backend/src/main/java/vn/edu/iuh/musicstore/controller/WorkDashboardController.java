@@ -36,10 +36,10 @@ public class WorkDashboardController {
             """;
     static final String CASES = """
             SELECT 'cases' AS tab,c.id,o.order_code AS code,c.status AS state,
-              CONCAT(CASE c.kind WHEN 'WARRANTY' THEN 'Bảo hành: ' ELSE 'Khiếu nại: ' END,CASE c.status WHEN 'SUBMITTED' THEN 'tiếp nhận' WHEN 'RECEIVED' THEN CASE WHEN (SELECT e.status FROM order_case_events e WHERE e.case_id=c.id AND e.status IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED') ORDER BY e.id DESC LIMIT 1)='CANCEL_REQUEST' THEN 'xác nhận hủy' ELSE 'kiểm tra' END WHEN 'INSPECTED' THEN 'quyết định phương án' ELSE 'hoàn tất xử lý' END) AS task,
+              CONCAT(CASE c.kind WHEN 'WARRANTY' THEN 'Bảo hành: ' ELSE 'Khiếu nại: ' END,CASE WHEN c.status IN ('SUBMITTED','RECEIVED') AND (SELECT e.status FROM order_case_events e WHERE e.case_id=c.id AND e.status IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED') ORDER BY e.id DESC LIMIT 1)='CANCEL_REQUEST' THEN 'xác nhận hủy' WHEN c.status='SUBMITTED' THEN 'tiếp nhận' WHEN c.status='RECEIVED' THEN 'kiểm tra' WHEN c.status='INSPECTED' THEN 'quyết định phương án' ELSE 'hoàn tất xử lý' END) AS task,
               TIMESTAMPDIFF(MINUTE,NOW(6),TIMESTAMPADD(HOUR,CASE c.status WHEN 'SUBMITTED' THEN 4 WHEN 'RECEIVED' THEN 24 WHEN 'INSPECTED' THEN 24 ELSE 72 END,
                  COALESCE((SELECT MAX(e.created_at) FROM order_case_events e WHERE e.case_id=c.id AND BINARY e.status=BINARY c.status),c.created_at))) AS remaining_minutes
-            FROM order_cases c JOIN orders o ON o.id=c.order_id WHERE c.status IN ('SUBMITTED','RECEIVED','INSPECTED','DECIDED') AND (?=1 OR c.status='SUBMITTED')
+            FROM order_cases c JOIN orders o ON o.id=c.order_id WHERE c.status IN ('SUBMITTED','RECEIVED','INSPECTED','DECIDED') AND (?=1 OR (c.status='SUBMITTED' AND COALESCE((SELECT e.status FROM order_case_events e WHERE e.case_id=c.id AND e.status IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED') ORDER BY e.id DESC LIMIT 1),'')<>'CANCEL_REQUEST'))
             """;
     static final String SHIPMENTS = """
             SELECT 'shipments' AS tab,s.id,o.order_code AS code,s.status AS state,

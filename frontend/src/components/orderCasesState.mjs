@@ -3,14 +3,14 @@ export function isLeaderRole(role) {
 }
 
 export function isPendingCancelRequest(c) {
-  return Boolean(c && c.status === 'RECEIVED' && c.cancel_state === 'CANCEL_REQUEST');
+  return Boolean(c && ['SUBMITTED', 'RECEIVED'].includes(c.status) && c.cancel_state === 'CANCEL_REQUEST');
 }
 
 export function getCaseNextAction(c, role) {
   if (!c) return null;
   const leader = isLeaderRole(role);
   const legacy = !c.order_item_id || !c.requested_quantity;
-  if (c.status === 'SUBMITTED') return 'ACCEPT';
+  if (c.status === 'SUBMITTED') return !isPendingCancelRequest(c) ? 'ACCEPT' : null;
   if (c.status === 'RECEIVED') return leader && !isPendingCancelRequest(c) ? 'INSPECT' : null;
   if (c.status === 'INSPECTED') return leader ? 'DECIDE' : null;
   if (c.status === 'DECIDED') return leader ? (legacy && c.decision !== 'REJECT' ? 'REOPEN_DECISION' : 'COMPLETE') : null;
@@ -18,7 +18,7 @@ export function getCaseNextAction(c, role) {
 }
 
 export function canStaffRequestCancel(c, role) {
-  return Boolean(c && role === 'STAFF' && c.status === 'RECEIVED' && !isPendingCancelRequest(c));
+  return Boolean(c && role === 'STAFF' && c.status === 'SUBMITTED' && !isPendingCancelRequest(c));
 }
 
 export function canLeaderReviewCancel(c, role) {

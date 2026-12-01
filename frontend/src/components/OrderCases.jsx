@@ -451,7 +451,7 @@ export function StaffCases({
   async function submitCancelAction(cancelAction) {
     if (!c || lock.current || cancelNote.trim().length < 5) return;
     const promptText = cancelAction === 'REQUEST_CANCEL'
-      ? 'Xác nhận không chấp nhận yêu cầu này và gửi đề nghị xác nhận hủy cho Staff Leader / Admin?'
+      ? 'Xác nhận gửi yêu cầu hủy tiếp nhận hồ sơ này cho Staff Leader / Admin?'
       : cancelAction === 'APPROVE_CANCEL'
         ? 'Xác nhận hủy / từ chối yêu cầu này và đóng hồ sơ?'
         : 'Không đồng ý hủy và tiếp tục xử lý hồ sơ này?';
@@ -561,38 +561,16 @@ export function StaffCases({
       <CaseDetail key={c.id} detail={detail} onUpdate={setDetail} />
       {pendingCancel && !leader && (
         <div className="alert">
-          <strong>Đã gửi yêu cầu xác nhận hủy cho Staff Leader / Admin.</strong>
+          <strong>Đã gửi yêu cầu xác nhận hủy tiếp nhận cho Staff Leader / Admin.</strong>
           {cancelReqEvent?.note && <p>Lý do đã gửi: {cancelReqEvent.note}</p>}
-          <p className="muted small">Đang chờ Leader xác nhận. Bạn vẫn có thể bổ sung thông tin ở mục phía trên.</p>
+          <p className="muted small">Đang chờ Leader xác nhận. Nhân viên chỉ có thể xem thông tin hoặc bổ sung thêm ở trên.</p>
         </div>
-      )}
-      {staffCanRequestCancel && (
-        <form className="ms-case-form" onSubmit={e => { e.preventDefault(); submitCancelAction('REQUEST_CANCEL'); }}>
-          <h4>Không chấp nhận yêu cầu {c.kind === 'WARRANTY' ? 'bảo hành' : 'khiếu nại / đổi trả'}</h4>
-          <p className="muted small">Hồ sơ đã tiếp nhận và chuyển bước xử lý. Nhân viên không thao tác ghi nhận kiểm tra; chỉ có thể bổ sung thông tin ở trên hoặc gửi trả kết quả không chấp nhận kèm lý do để Leader xác nhận hủy.</p>
-          <label>Lý do không chấp nhận gửi Leader xác nhận hủy (5–480 ký tự)<textarea
-            minLength={5}
-            maxLength={480}
-            value={cancelNote}
-            onChange={e => setCancelNote(e.target.value)}
-            rows={3}
-            placeholder="Nhập lý do không chấp nhận yêu cầu để gửi Leader xác nhận hủy…"
-            required
-          /></label>
-          <button
-            type="submit"
-            className="btn outline danger"
-            disabled={busy || cancelNote.trim().length < 5}
-          >
-            {busy ? 'Đang gửi…' : 'Gửi yêu cầu xác nhận hủy cho Leader'}
-          </button>
-        </form>
       )}
       {leaderCanReviewCancel && (
         <div className="ms-case-form">
-          <h4>Yêu cầu xác nhận hủy từ nhân viên</h4>
+          <h4>Yêu cầu xác nhận hủy tiếp nhận từ nhân viên</h4>
           <p><strong>Người đề nghị:</strong> {cancelReqEvent?.actor_name || 'Nhân viên'}{cancelReqEvent?.created_at ? ` · ${dateText(cancelReqEvent.created_at)}` : ''}</p>
-          <p><strong>Lý do không chấp nhận:</strong> {cancelReqEvent?.note || '—'}</p>
+          <p><strong>Lý do yêu cầu hủy:</strong> {cancelReqEvent?.note || '—'}</p>
           <label>Ghi chú xác nhận / phản hồi của Leader (5–480 ký tự)<textarea
             minLength={5}
             maxLength={480}
@@ -622,11 +600,13 @@ export function StaffCases({
           </div>
         </div>
       )}
-      {!action && !staffCanRequestCancel && !leaderCanReviewCancel && !pendingCancel && c.status !== 'CLOSED' && <p className="muted">Chờ Staff Leader / Admin quyết định hoặc hoàn tất.</p>}
+      {!action && !staffCanRequestCancel && !leaderCanReviewCancel && !pendingCancel && c.status !== 'CLOSED' && (
+        <p className="muted">Hồ sơ đã chuyển cho Staff Leader / Admin xử lý. Nhân viên chỉ có thể xem thông tin hoặc bổ sung thêm ở trên.</p>
+      )}
       {action && <form className="ms-case-form" onSubmit={submit}>
         <h4>
           {{
-            ACCEPT: 'Tiếp nhận',
+            ACCEPT: 'Tiếp nhận, kiểm tra thông tin & chuyển Leader',
             INSPECT: 'Ghi nhận kiểm tra',
             DECIDE: 'Quyết định phương án',
             COMPLETE: 'Xác nhận đã xử lý',
@@ -678,7 +658,7 @@ export function StaffCases({
           <label className="ms-check"><input type="checkbox" checked={done} onChange={e => setDone(e.target.checked)} /> Đã thực hiện {label(c.decision)} cho {c.product_name} × {c.requested_quantity}</label>
           {['EXCHANGE', 'REFUND'].includes(c.decision) && <label className="ms-check"><input type="checkbox" checked={sellable} onChange={e => setSellable(e.target.checked)} /> Số hàng trả còn bán được, cho phép nhập lại kho</label>}
         </>}
-        <label>Ghi chú (5–480 ký tự)<textarea
+        <label>{action === 'ACCEPT' ? 'Ghi chú xác nhận kiểm tra thông tin (5–480 ký tự)' : 'Ghi chú (5–480 ký tự)'}<textarea
           minLength={5}
           maxLength={480}
           value={note}
@@ -690,9 +670,31 @@ export function StaffCases({
           className="btn primary"
           disabled={busy || note.trim().length < 5 || action === 'DECIDE' && (!decision || legacy && decision !== 'REJECT' && (!selected || qty < 1 || qty > max)) || action === 'COMPLETE' && c.decision !== 'REJECT' && !done}
         >
-          {busy ? 'Đang xử lý…' : 'Lưu và chuyển bước'}
+          {busy ? 'Đang xử lý…' : action === 'ACCEPT' ? 'Xác nhận kiểm tra & chuyển Leader' : 'Lưu và chuyển bước'}
         </button>
       </form>}
+      {staffCanRequestCancel && (
+        <form className="ms-case-form" onSubmit={e => { e.preventDefault(); submitCancelAction('REQUEST_CANCEL'); }}>
+          <h4>Hoặc gửi yêu cầu hủy tiếp nhận {c.kind === 'WARRANTY' ? 'bảo hành' : 'khiếu nại / đổi trả'}</h4>
+          <p className="muted small">Nếu yêu cầu không đủ điều kiện tiếp nhận, nhập lý do để gửi yêu cầu hủy tiếp nhận cho Staff Leader / Admin xác nhận.</p>
+          <label>Lý do yêu cầu hủy tiếp nhận gửi Leader (5–480 ký tự)<textarea
+            minLength={5}
+            maxLength={480}
+            value={cancelNote}
+            onChange={e => setCancelNote(e.target.value)}
+            rows={3}
+            placeholder="Nhập lý do yêu cầu hủy tiếp nhận để gửi Leader xác nhận…"
+            required
+          /></label>
+          <button
+            type="submit"
+            className="btn outline danger"
+            disabled={busy || cancelNote.trim().length < 5}
+          >
+            {busy ? 'Đang gửi…' : 'Gửi yêu cầu hủy tiếp nhận cho Leader'}
+          </button>
+        </form>
+      )}
     </div>}
   </div>;
 }

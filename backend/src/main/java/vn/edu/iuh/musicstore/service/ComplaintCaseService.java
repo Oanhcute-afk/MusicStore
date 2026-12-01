@@ -150,7 +150,7 @@ public class ComplaintCaseService {
         if ("OPEN".equals(status))
             where += " AND c.status<>'CLOSED'";
         else if ("CANCEL_REQUEST".equals(status))
-            where += " AND c.status='RECEIVED' AND " + CANCEL_STATE_SQL + "='CANCEL_REQUEST'";
+            where += " AND c.status IN ('SUBMITTED','RECEIVED') AND " + CANCEL_STATE_SQL + "='CANCEL_REQUEST'";
         else if (!"ALL".equals(status) && !status.isBlank()) {
             where += " AND c.status=?";
             params.add(status);
@@ -244,22 +244,27 @@ public class ComplaintCaseService {
             case "ACCEPT" -> {
                 if (!status.equals("SUBMITTED"))
                     throw ErrorUtil.bad("Hồ sơ không còn mới");
+                if (pendingCancel)
+                    throw ErrorUtil.bad("Hồ sơ đang chờ Leader xác nhận hủy tiếp nhận");
                 next = "RECEIVED";
+                String type = "WARRANTY".equals(kind) ? "bảo hành" : "khiếu nại / đổi trả";
+                notifications.staffNotice(o.getId(), "cases", id, "Hồ sơ #" + id + " đã tiếp nhận",
+                    "Nhân viên đã kiểm tra thông tin và chuyển tiếp hồ sơ " + type + ": " + note, "STAFF_LEADER", "ADMIN");
             }
             case "REQUEST_CANCEL" -> {
-                if (!status.equals("RECEIVED"))
-                    throw ErrorUtil.bad("Chỉ có thể gửi đề nghị hủy sau khi đã tiếp nhận");
+                if (!status.equals("SUBMITTED"))
+                    throw ErrorUtil.bad("Chỉ có thể gửi yêu cầu hủy tiếp nhận khi hồ sơ mới gửi");
                 if (pendingCancel)
                     throw ErrorUtil.bad("Đã có yêu cầu xác nhận hủy đang chờ Leader xử lý");
-                next = "RECEIVED";
+                next = "SUBMITTED";
                 eventStatus = "CANCEL_REQUEST";
                 sendStatusUpdate = false;
                 String type = "WARRANTY".equals(kind) ? "bảo hành" : "khiếu nại / đổi trả";
                 notifications.staffNotice(o.getId(), "cases", id, "Đề nghị xác nhận hủy hồ sơ #" + id,
-                    "Nhân viên không chấp nhận yêu cầu " + type + ": " + note, "STAFF_LEADER", "ADMIN");
+                    "Nhân viên yêu cầu hủy tiếp nhận " + type + ": " + note, "STAFF_LEADER", "ADMIN");
             }
             case "APPROVE_CANCEL" -> {
-                if (!status.equals("RECEIVED") || !pendingCancel)
+                if (!Set.of("SUBMITTED", "RECEIVED").contains(status) || !pendingCancel)
                     throw ErrorUtil.bad("Không có đề nghị hủy đang chờ xác nhận");
                 var reqNotes = db.queryForList(
                     "SELECT note FROM order_case_events WHERE case_id=? AND status='CANCEL_REQUEST' ORDER BY id DESC LIMIT 1",
@@ -279,9 +284,9 @@ public class ComplaintCaseService {
                 notifications.staffNotice(o.getId(), "cases", id, "Leader đã xác nhận hủy hồ sơ #" + id, note, "STAFF");
             }
             case "REJECT_CANCEL" -> {
-                if (!status.equals("RECEIVED") || !pendingCancel)
+                if (!Set.of("SUBMITTED", "RECEIVED").contains(status) || !pendingCancel)
                     throw ErrorUtil.bad("Không có đề nghị hủy đang chờ xác nhận");
-                next = "RECEIVED";
+                next = status;
                 eventStatus = "CANCEL_REJECTED";
                 sendStatusUpdate = false;
                 notifications.staffNotice(o.getId(), "cases", id, "Leader không đồng ý hủy hồ sơ #" + id, note, "STAFF");
