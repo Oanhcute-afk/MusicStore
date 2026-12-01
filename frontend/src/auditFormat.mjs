@@ -1,32 +1,35 @@
 export const actionLabels = {
-  '': 'Tất cả thao tác',
-  EDITORIAL_SAVE: 'Lưu nội dung nhạc cụ',
-  LINK_BRAND: 'Gán thương hiệu',
-  UNLINK_BRAND: 'Bỏ gán thương hiệu',
-  ATTRIBUTE_SAVE: 'Lưu giá trị thuộc tính',
-  ATTRIBUTE_REMOVE: 'Xóa giá trị thuộc tính',
-  REVIEW_REPLY: 'Phản hồi đánh giá',
-  ORDER_STATUS: 'Cập nhật trạng thái đơn hàng',
-  ORDER_RECIPIENT: 'Sửa thông tin nhận hàng',
-  STOCK_COMPLETE: 'Hoàn tất phiếu nhập kho',
-  SHIP_CREATE: 'Tạo chuyến / phân công',
-  SHIP_RETRY: 'Hẹn hoặc hủy giao lại',
-  SHIP_STATUS: 'Cập nhật giao hàng',
-  SHIP_CANCEL: 'Hủy chuyến giao',
-  AI_SYNC: 'Đồng bộ thay đổi Redis',
-  AI_REINDEX: 'Reindex toàn bộ',
-  UPDATE: 'Cập nhật thông tin',
-  CREATE: 'Thêm mới',
-  DELETE_OR_HIDE: 'Xóa hoặc ẩn',
-  VISIBILITY: 'Hiện / ẩn đánh giá',
-  ADJUST: 'Điều chỉnh tồn kho',
-  ACCEPT: 'Tiếp nhận hồ sơ',
-  INSPECT: 'Kiểm tra sản phẩm',
-  DECIDE: 'Đưa ra quyết định',
-  COMPLETE: 'Hoàn tất xử lý',
-  REOPEN_DECISION: 'Mở lại quyết định'
-  PASSWORD_RESET: 'Đặt lại mật khẩu',
-  FORCE_LOGOUT: 'Đăng xuất mọi thiết bị',
+    '': 'Tất cả thao tác',
+    EDITORIAL_SAVE: 'Lưu nội dung nhạc cụ',
+    LINK_BRAND: 'Gán thương hiệu',
+    UNLINK_BRAND: 'Bỏ gán thương hiệu',
+    ATTRIBUTE_SAVE: 'Lưu giá trị thuộc tính',
+    ATTRIBUTE_REMOVE: 'Xóa giá trị thuộc tính',
+    REVIEW_REPLY: 'Phản hồi đánh giá',
+    ORDER_STATUS: 'Cập nhật trạng thái đơn hàng',
+    ORDER_RECIPIENT: 'Sửa thông tin nhận hàng',
+    STOCK_COMPLETE: 'Hoàn tất phiếu nhập kho',
+    SHIP_CREATE: 'Tạo chuyến / phân công',
+    SHIP_RETRY: 'Hẹn hoặc hủy giao lại',
+    SHIP_STATUS: 'Cập nhật giao hàng',
+    SHIP_CANCEL: 'Hủy chuyến giao',
+    AI_SYNC: 'Đồng bộ thay đổi Redis',
+    AI_REINDEX: 'Reindex toàn bộ',
+    UPDATE: 'Cập nhật thông tin',
+    CREATE: 'Thêm mới',
+    DELETE_OR_HIDE: 'Xóa hoặc ẩn',
+    VISIBILITY: 'Hiện / ẩn đánh giá',
+    ADJUST: 'Điều chỉnh tồn kho',
+    ACCEPT: 'Tiếp nhận hồ sơ',
+    INSPECT: 'Kiểm tra sản phẩm',
+    DECIDE: 'Đưa ra quyết định',
+    COMPLETE: 'Hoàn tất xử lý',
+    REOPEN_DECISION: 'Mở lại quyết định',
+    REQUEST_CANCEL: 'Đề nghị xác nhận hủy hồ sơ',
+    APPROVE_CANCEL: 'Xác nhận hủy hồ sơ',
+    REJECT_CANCEL: 'Từ chối đề nghị hủy hồ sơ',
+    PASSWORD_RESET: 'Đặt lại mật khẩu',
+    FORCE_LOGOUT: 'Đăng xuất mọi thiết bị'
 };
 const targets = {
     'category-brands': 'danh mục / thương hiệu',
@@ -92,6 +95,7 @@ const fields = {
     startAt: 'Ngày bắt đầu',
     endAt: 'Ngày kết thúc',
     status: 'Trạng thái',
+    cancelState: 'Trạng thái đề nghị hủy',
     reorderMin: 'Ngưỡng nhập kho',
     reorder_min: 'Ngưỡng nhập kho',
     categoryId: 'Mã danh mục',
@@ -119,6 +123,9 @@ const values = {
     INSPECTED: 'Đã kiểm tra',
     DECIDED: 'Đã quyết định',
     CLOSED: 'Hoàn tất',
+    CANCEL_REQUEST: 'Chờ xác nhận hủy',
+    CANCEL_APPROVED: 'Đã xác nhận hủy',
+    CANCEL_REJECTED: 'Không đồng ý hủy',
     REFUND: 'Hoàn tiền',
     EXCHANGE: 'Đổi hàng',
     REJECT: 'Từ chối',
@@ -181,41 +188,44 @@ const standaloneActions = new Set([
     'REVIEW_REPLY'
   ]);
 export function auditView(row) {
-  const before = parseSnapshot(row.before_json),
-    after = parseSnapshot(row.after_json),
-    target = targets[row.target] || 'đối tượng quản trị';
-  const changed = k => Object.hasOwn(after, k) && String(before[k]) !== String(after[k]);
-  let title = (actionLabels[row.action] || 'Thao tác quản trị') + ' ' + target;
-  if (standaloneActions.has(row.action)) title = actionLabels[row.action];
-  if (row.target === 'order_cases') {
-    const d = after.decision || before.decision;
-    title = {
-      ACCEPT: 'Tiếp nhận khiếu nại / bảo hành',
-      INSPECT: 'Kiểm tra sản phẩm',
-      DECIDE: 'Đưa ra quyết định',
-      COMPLETE: 'Hoàn tất xử lý hồ sơ',
-      REOPEN_DECISION: 'Mở lại quyết định'
-    }[row.action] || title;
-    if (d && ['DECIDE', 'COMPLETE'].includes(row.action)) title += ': ' + translate(d);
-  } else if (row.action === 'ADJUST') title = 'Điều chỉnh tồn kho' + (after.kind ? ' – ' + translate(after.kind) : ''); else if (row.target === 'variant-cost') title = 'Cập nhật giá vốn'; else if (row.target === 'reorder') title = 'Cập nhật ngưỡng nhập kho'; else if (row.target === 'serial' && row.action === 'CREATE') title = 'Gán serial nhạc cụ'; else if (row.action === 'VISIBILITY' || row.target === 'reviews' && row.action === 'UPDATE' && (changed('isVisible') || changed('visible'))) {
-    const v = bool(after.isVisible ?? after.visible);
-    title = v === null ? 'Cập nhật hiển thị đánh giá' : v ? 'Hiện đánh giá' : 'Ẩn đánh giá';
-  } else if (row.action === 'DELETE_OR_HIDE') title = (['products', 'variants', 'categories', 'brands', 'reviews', 'comments'].includes(row.target) ? 'Ẩn ' : 'Xóa ') + target; else if (row.action === 'UPDATE') {
-    if (row.target === 'users' && changed('isActive') && bool(after.isActive) !== null) title = bool(after.isActive) ? 'Mở khóa tài khoản' : 'Khóa tài khoản'; else if (row.target === 'users' && changed('role')) title = 'Thay đổi vai trò tài khoản'; else if (changed('price') || changed('basePrice')) title = 'Cập nhật giá sản phẩm'; else if (changed('unitCost')) title = 'Cập nhật giá vốn'; else if (changed('isActive') && bool(after.isActive) !== null) title = (bool(after.isActive) ? 'Hiện ' : 'Ẩn ') + target; else title = 'Cập nhật ' + target;
-  } else if (row.action === 'CREATE') title = 'Thêm ' + target;
-  // Old soft-delete records did not include the final flag; only show what the log actually contains.
-  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
-  const changes = keys.filter(k => k !== 'reason' && (row.action === 'CREATE' || changed(k))).map(k => ({
-    label: fields[k] || k,
-    before: format(k, before[k]),
-    after: format(k, after[k])
-  }));
-  const name = after.name || before.name || after.sku || before.sku || after.skuCode || before.skuCode || '';
-  return {
-    title,
-    target: target + (row.target_id != null ? ' #' + row.target_id : '') + (name ? ' · ' + name : '') + (row.order_code || after.orderCode ? ' · Đơn ' + (row.order_code || after.orderCode) : ''),
-    role: translate(row.actor_role),
-    reason: after.reason || row.event_note || '',
-    changes
-  };
+    const before = parseSnapshot(row.before_json),
+        after = parseSnapshot(row.after_json),
+        target = targets[row.target] || 'đối tượng quản trị';
+    const changed = k => Object.hasOwn(after, k) && String(before[k]) !== String(after[k]);
+    let title = (actionLabels[row.action] || 'Thao tác quản trị') + ' ' + target;
+    if (standaloneActions.has(row.action)) title = actionLabels[row.action];
+    if (row.target === 'order_cases') {
+        const d = after.decision || before.decision;
+        title = {
+            ACCEPT: 'Tiếp nhận khiếu nại / bảo hành',
+            INSPECT: 'Kiểm tra sản phẩm',
+            DECIDE: 'Đưa ra quyết định',
+            COMPLETE: 'Hoàn tất xử lý hồ sơ',
+            REOPEN_DECISION: 'Mở lại quyết định',
+            REQUEST_CANCEL: 'Đề nghị xác nhận hủy hồ sơ',
+            APPROVE_CANCEL: 'Xác nhận hủy hồ sơ',
+            REJECT_CANCEL: 'Từ chối đề nghị hủy hồ sơ'
+        }[row.action] || title;
+        if (d && ['DECIDE', 'COMPLETE'].includes(row.action)) title += ': ' + translate(d);
+    } else if (row.action === 'ADJUST') title = 'Điều chỉnh tồn kho' + (after.kind ? ' – ' + translate(after.kind) : ''); else if (row.target === 'variant-cost') title = 'Cập nhật giá vốn'; else if (row.target === 'reorder') title = 'Cập nhật ngưỡng nhập kho'; else if (row.target === 'serial' && row.action === 'CREATE') title = 'Gán serial nhạc cụ'; else if (row.action === 'VISIBILITY' || row.target === 'reviews' && row.action === 'UPDATE' && (changed('isVisible') || changed('visible'))) {
+        const v = bool(after.isVisible ?? after.visible);
+        title = v === null ? 'Cập nhật hiển thị đánh giá' : v ? 'Hiện đánh giá' : 'Ẩn đánh giá';
+    } else if (row.action === 'DELETE_OR_HIDE') title = (['products', 'variants', 'categories', 'brands', 'reviews', 'comments'].includes(row.target) ? 'Ẩn ' : 'Xóa ') + target; else if (row.action === 'UPDATE') {
+        if (row.target === 'users' && changed('isActive') && bool(after.isActive) !== null) title = bool(after.isActive) ? 'Mở khóa tài khoản' : 'Khóa tài khoản'; else if (row.target === 'users' && changed('role')) title = 'Thay đổi vai trò tài khoản'; else if (changed('price') || changed('basePrice')) title = 'Cập nhật giá sản phẩm'; else if (changed('unitCost')) title = 'Cập nhật giá vốn'; else if (changed('isActive') && bool(after.isActive) !== null) title = (bool(after.isActive) ? 'Hiện ' : 'Ẩn ') + target; else title = 'Cập nhật ' + target;
+    } else if (row.action === 'CREATE') title = 'Thêm ' + target;
+    // Old soft-delete records did not include the final flag; only show what the log actually contains.
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+    const changes = keys.filter(k => k !== 'reason' && (row.action === 'CREATE' || changed(k))).map(k => ({
+        label: fields[k] || k,
+        before: format(k, before[k]),
+        after: format(k, after[k])
+    }));
+    const name = after.name || before.name || after.sku || before.sku || after.skuCode || before.skuCode || '';
+    return {
+        title,
+        target: target + (row.target_id != null ? ' #' + row.target_id : '') + (name ? ' · ' + name : '') + (row.order_code || after.orderCode ? ' · Đơn ' + (row.order_code || after.orderCode) : ''),
+        role: translate(row.actor_role),
+        reason: after.reason || row.event_note || '',
+        changes
+    };
 }

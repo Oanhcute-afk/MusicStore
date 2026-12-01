@@ -1,5 +1,13 @@
 import { CaseDocument } from "./Operations";
 import { useManagementPage, ManagementPaging } from './ManagementPaging';
+import {
+  isLeaderRole,
+  isPendingCancelRequest,
+  getCaseNextAction,
+  canStaffRequestCancel,
+  canLeaderReviewCancel,
+  latestCancelRequestEvent
+} from './orderCasesState.mjs';
 import { useEffect, useState, useRef } from 'react';
 import { api, errorText, dateText, money } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +18,9 @@ const labels = {
   INSPECTED: 'Đã kiểm tra',
   DECIDED: 'Đã quyết định',
   CLOSED: 'Hoàn tất',
+  CANCEL_REQUEST: 'Đề nghị xác nhận hủy',
+  CANCEL_APPROVED: 'Leader xác nhận hủy',
+  CANCEL_REJECTED: 'Leader từ chối hủy',
   COMPLAINT: 'Khiếu nại / đổi trả',
   WARRANTY: 'Bảo hành',
   REFUND: 'Hoàn tiền sản phẩm (mô phỏng)',
@@ -86,7 +97,7 @@ function CaseDetail({
     <header>
       <h3>Hồ sơ #{c.id} · {label(c.kind)}</h3>
       <span className="status">
-        {label(c.status)}
+        {isPendingCancelRequest(c) ? 'Chờ xác nhận hủy' : label(c.status)}
       </span>
     </header>
     <p><strong>Sản phẩm:</strong> {c.product_name || 'Hồ sơ cũ chưa phân loại'}{c.requested_quantity ? ` × ${c.requested_quantity}` : ''}</p>
@@ -384,12 +395,13 @@ export function StaffCases({
   const {
     user
   } = useAuth(),
-    leader = ['ADMIN', 'STAFF_LEADER'].includes(user?.role);
+    leader = isLeaderRole(user?.role);
   const [rows, setRows] = useState([]),
     [detail, setDetail] = useState(null),
     [filter, setFilter] = useState('OPEN'),
     [keyword, setKeyword] = useState(initialQuery),
     [note, setNote] = useState(''),
+    [cancelNote, setCancelNote] = useState(''),
     [decision, setDecision] = useState(''),
     [itemId, setItemId] = useState(''),
     [qty, setQty] = useState(1),
@@ -406,6 +418,7 @@ export function StaffCases({
   const load = paging.reload;
   function reset() {
     setNote('');
+    setCancelNote('');
     setDecision('');
     setItemId('');
     setQty(1);
@@ -428,14 +441,46 @@ export function StaffCases({
   }, [initialId]);
   const c = detail?.case;
   const legacy = c && (!c.order_item_id || !c.requested_quantity);
-  const action = c ? {
-    SUBMITTED: 'ACCEPT',
-    RECEIVED: 'INSPECT',
-    INSPECTED: leader ? 'DECIDE' : null,
-    DECIDED: leader ? legacy && c.decision !== 'REJECT' ? 'REOPEN_DECISION' : 'COMPLETE' : null
-  }[c.status] : null;
+  const action = getCaseNextAction(c, user?.role);
+  const pendingCancel = isPendingCancelRequest(c);
+  const staffCanRequestCancel = canStaffRequestCancel(c, user?.role);
+  const leaderCanReviewCancel = canLeaderReviewCancel(c, user?.role);
+  const cancelReqEvent = pendingCancel ? latestCancelRequestEvent(detail?.events) : null;
   const selected = detail?.items?.find(x => String(x.id) === itemId || Number(x.id) === Number(c?.order_item_id));
   const max = selected ? selected.quantity - Number(selected.refundedQuantity || 0) : 0;
+  async function submitCancelAction(cancelAction) {
+    if (!c || lock.current || cancelNote.trim().length < 5) return;
+    const promptText = cancelAction === 'REQUEST_CANCEL'
+      ? 'Xác nhận không chấp nhận yêu cầu này và gửi đề nghị xác nhận hủy cho Staff Leader / Admin?'
+      : cancelAction === 'APPROVE_CANCEL'
+        ? 'Xác nhận hủy / từ chối yêu cầu này và đóng hồ sơ?'
+        : 'Không đồng ý hủy và tiếp tục xử lý hồ sơ này?';
+    if (!confirm(promptText)) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      const r = await api.post(`/staff/cases/${c.id}/action`, {
+        action: cancelAction,
+        note: cancelNote.trim(),
+        decision: null,
+        itemId: null,
+        quantity: null,
+        verifiedWarrantyMonths: null,
+        sellable: false,
+        physicalDone: false
+      });
+      setDetail(r.data);
+      reset();
+      await load();
+      window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   async function submit(e) {
     e.preventDefault();
     if (!action || lock.current) return;
@@ -482,6 +527,7 @@ export function StaffCases({
       />
       <select value={filter} onChange={e => setFilter(e.target.value)}>
         <option value="OPEN">Đang xử lý</option>
+        <option value="CANCEL_REQUEST">Chờ xác nhận hủy</option>
         <option value="ALL">Tất cả</option>
         {['SUBMITTED', 'RECEIVED', 'INSPECTED', 'DECIDED', 'CLOSED'].map(s => <option key={s} value={s}>
           {label(s)}
@@ -506,14 +552,77 @@ export function StaffCases({
           </small>
         </span>
         <span className="status">
-          {label(x.status)}
+          {isPendingCancelRequest(x) ? 'Chờ xác nhận hủy' : label(x.status)}
         </span>
       </button>) : <p>Không có hồ sơ phù hợp.</p>}
     </div>
     <ManagementPaging paging={paging} />
     {detail && <div className="panel form-panel">
       <CaseDetail key={c.id} detail={detail} onUpdate={setDetail} />
-      {!action && c.status !== 'CLOSED' && <p className="muted">Chờ Staff Leader / Admin quyết định hoặc hoàn tất.</p>}
+      {pendingCancel && !leader && (
+        <div className="alert">
+          <strong>Đã gửi yêu cầu xác nhận hủy cho Staff Leader / Admin.</strong>
+          {cancelReqEvent?.note && <p>Lý do đã gửi: {cancelReqEvent.note}</p>}
+          <p className="muted small">Đang chờ Leader xác nhận. Bạn vẫn có thể bổ sung thông tin ở mục phía trên.</p>
+        </div>
+      )}
+      {staffCanRequestCancel && (
+        <form className="ms-case-form" onSubmit={e => { e.preventDefault(); submitCancelAction('REQUEST_CANCEL'); }}>
+          <h4>Không chấp nhận yêu cầu {c.kind === 'WARRANTY' ? 'bảo hành' : 'khiếu nại / đổi trả'}</h4>
+          <p className="muted small">Hồ sơ đã tiếp nhận và chuyển bước xử lý. Nhân viên không thao tác ghi nhận kiểm tra; chỉ có thể bổ sung thông tin ở trên hoặc gửi trả kết quả không chấp nhận kèm lý do để Leader xác nhận hủy.</p>
+          <label>Lý do không chấp nhận gửi Leader xác nhận hủy (5–480 ký tự)<textarea
+            minLength={5}
+            maxLength={480}
+            value={cancelNote}
+            onChange={e => setCancelNote(e.target.value)}
+            rows={3}
+            placeholder="Nhập lý do không chấp nhận yêu cầu để gửi Leader xác nhận hủy…"
+            required
+          /></label>
+          <button
+            type="submit"
+            className="btn outline danger"
+            disabled={busy || cancelNote.trim().length < 5}
+          >
+            {busy ? 'Đang gửi…' : 'Gửi yêu cầu xác nhận hủy cho Leader'}
+          </button>
+        </form>
+      )}
+      {leaderCanReviewCancel && (
+        <div className="ms-case-form">
+          <h4>Yêu cầu xác nhận hủy từ nhân viên</h4>
+          <p><strong>Người đề nghị:</strong> {cancelReqEvent?.actor_name || 'Nhân viên'}{cancelReqEvent?.created_at ? ` · ${dateText(cancelReqEvent.created_at)}` : ''}</p>
+          <p><strong>Lý do không chấp nhận:</strong> {cancelReqEvent?.note || '—'}</p>
+          <label>Ghi chú xác nhận / phản hồi của Leader (5–480 ký tự)<textarea
+            minLength={5}
+            maxLength={480}
+            value={cancelNote}
+            onChange={e => setCancelNote(e.target.value)}
+            rows={3}
+            placeholder="Nhập lý do xác nhận hủy hoặc lý do từ chối đề nghị hủy…"
+            required
+          /></label>
+          <div className="ms-case-actions">
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy || cancelNote.trim().length < 5}
+              onClick={() => submitCancelAction('APPROVE_CANCEL')}
+            >
+              {busy ? 'Đang xử lý…' : 'Xác nhận hủy yêu cầu'}
+            </button>
+            <button
+              type="button"
+              className="btn outline"
+              disabled={busy || cancelNote.trim().length < 5}
+              onClick={() => submitCancelAction('REJECT_CANCEL')}
+            >
+              Không đồng ý hủy (tiếp tục xử lý)
+            </button>
+          </div>
+        </div>
+      )}
+      {!action && !staffCanRequestCancel && !leaderCanReviewCancel && !pendingCancel && c.status !== 'CLOSED' && <p className="muted">Chờ Staff Leader / Admin quyết định hoặc hoàn tất.</p>}
       {action && <form className="ms-case-form" onSubmit={submit}>
         <h4>
           {{

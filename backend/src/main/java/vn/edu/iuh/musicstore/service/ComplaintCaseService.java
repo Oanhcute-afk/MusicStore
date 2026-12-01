@@ -29,7 +29,8 @@ public class ComplaintCaseService {
         this.notifications = notifications;
     }
 
-    private static final String FIELDS = "c.id,c.order_id,c.order_item_id,c.serial_id,(SELECT s.serial_code FROM instrument_serials s WHERE s.id=c.serial_id) AS serial_code,c.requested_quantity,c.refund_amount,c.kind,c.status,c.reason,c.inspection,c.decision,c.decision_note,c.completion_note,c.created_at,c.updated_at,c.closed_at,(c.image_bytes IS NOT NULL) AS has_image,o.order_code,oi.product_name,oi.quantity AS purchased_quantity,oi.warranty_months";
+    private static final String CANCEL_STATE_SQL = "(SELECT e.status FROM order_case_events e WHERE e.case_id=c.id AND e.status IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED') ORDER BY e.id DESC LIMIT 1)";
+    private static final String FIELDS = "c.id,c.order_id,c.order_item_id,c.serial_id,(SELECT s.serial_code FROM instrument_serials s WHERE s.id=c.serial_id) AS serial_code,c.requested_quantity,c.refund_amount,c.kind,c.status,c.reason,c.inspection,c.decision,c.decision_note,c.completion_note,c.created_at,c.updated_at,c.closed_at,(c.image_bytes IS NOT NULL) AS has_image,o.order_code,oi.product_name,oi.quantity AS purchased_quantity,oi.warranty_months," + CANCEL_STATE_SQL + " AS cancel_state";
     private static final String FROM = " FROM order_cases c JOIN orders o ON o.id=c.order_id LEFT JOIN order_items oi ON oi.id=c.order_item_id ";
     private User staff(boolean leader) {
         User u = current.get();
@@ -135,7 +136,10 @@ public class ComplaintCaseService {
         if (!"CUSTOMER".equals(u.getRole()))
             throw ErrorUtil.forbidden();
         var o = orders.findByIdAndCustomerId(orderId, u.getId()).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
-        return db.queryForList("SELECT " + FIELDS + FROM + "WHERE c.order_id=? ORDER BY c.id DESC", o.getId());
+        var list = db.queryForList("SELECT " + FIELDS + FROM + "WHERE c.order_id=? ORDER BY c.id DESC", o.getId());
+        for (var row : list)
+            row.remove("cancel_state");
+        return list;
     }
 
     public Object page(String q, String status, int page, int size) {
@@ -145,6 +149,8 @@ public class ComplaintCaseService {
         List<Object> params = new ArrayList<>();
         if ("OPEN".equals(status))
             where += " AND c.status<>'CLOSED'";
+        else if ("CANCEL_REQUEST".equals(status))
+            where += " AND c.status='RECEIVED' AND " + CANCEL_STATE_SQL + "='CANCEL_REQUEST'";
         else if (!"ALL".equals(status) && !status.isBlank()) {
             where += " AND c.status=?";
             params.add(status);
@@ -178,8 +184,12 @@ public class ComplaintCaseService {
     }
 
     public Object detail(Long id) {
-        var c = allowed(id);
-        return Map.of("case", c, "events", db.queryForList("SELECT e.status,e.note,e.created_at,u.full_name AS actor_name,u.role AS actor_role FROM order_case_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=? ORDER BY e.id",
+        var c = new LinkedHashMap<String, Object>(allowed(id));
+        boolean customer = "CUSTOMER".equals(current.get().getRole());
+        if (customer)
+            c.remove("cancel_state");
+        String eventFilter = customer ? " AND e.status NOT IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED')" : "";
+        return Map.of("case", c, "events", db.queryForList("SELECT e.status,e.note,e.created_at,u.full_name AS actor_name,u.role AS actor_role FROM order_case_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=?" + eventFilter + " ORDER BY e.id",
             id), "items", lines.findByOrderId(number(c.get("order_id"))), "imageIds", db.queryForList("SELECT id FROM order_case_images WHERE case_id=? ORDER BY id",
             Long.class, id));
     }
@@ -215,13 +225,19 @@ public class ComplaintCaseService {
         Integer verifiedWarrantyMonths, boolean sellable, boolean physicalDone) {
         if (action == null)
             throw ErrorUtil.bad("Thiếu thao tác");
-        User actor = staff(!Set.of("ACCEPT", "INSPECT").contains(action));
+        User actor = staff(!Set.of("ACCEPT", "REQUEST_CANCEL").contains(action));
+        if ("REQUEST_CANCEL".equals(action) && !"STAFF".equals(actor.getRole()))
+            throw ErrorUtil.forbidden();
         note = valid(note);
         var first = row(id);
         Order o = lock(number(first.get("order_id")));
         var c = row(id, true);
         String status = String.valueOf(c.get("status")), kind = String.valueOf(c.get("kind"));
+        String cancelState = c.get("cancel_state") == null ? null : String.valueOf(c.get("cancel_state"));
+        boolean pendingCancel = "CANCEL_REQUEST".equals(cancelState);
         String next;
+        String eventStatus = null;
+        boolean sendStatusUpdate = true;
         Long stored = c.get("order_item_id") == null ? null : number(c.get("order_item_id"));
         int qty = c.get("requested_quantity") == null ? 0 : (int) number(c.get("requested_quantity"));
         switch (action) {
@@ -230,9 +246,51 @@ public class ComplaintCaseService {
                     throw ErrorUtil.bad("Hồ sơ không còn mới");
                 next = "RECEIVED";
             }
+            case "REQUEST_CANCEL" -> {
+                if (!status.equals("RECEIVED"))
+                    throw ErrorUtil.bad("Chỉ có thể gửi đề nghị hủy sau khi đã tiếp nhận");
+                if (pendingCancel)
+                    throw ErrorUtil.bad("Đã có yêu cầu xác nhận hủy đang chờ Leader xử lý");
+                next = "RECEIVED";
+                eventStatus = "CANCEL_REQUEST";
+                sendStatusUpdate = false;
+                String type = "WARRANTY".equals(kind) ? "bảo hành" : "khiếu nại / đổi trả";
+                notifications.staffNotice(o.getId(), "cases", id, "Đề nghị xác nhận hủy hồ sơ #" + id,
+                    "Nhân viên không chấp nhận yêu cầu " + type + ": " + note, "STAFF_LEADER", "ADMIN");
+            }
+            case "APPROVE_CANCEL" -> {
+                if (!status.equals("RECEIVED") || !pendingCancel)
+                    throw ErrorUtil.bad("Không có đề nghị hủy đang chờ xác nhận");
+                var reqNotes = db.queryForList(
+                    "SELECT note FROM order_case_events WHERE case_id=? AND status='CANCEL_REQUEST' ORDER BY id DESC LIMIT 1",
+                    String.class, id);
+                String staffReason = reqNotes.isEmpty() ? note : reqNotes.get(0);
+                if (!kind.equals("WARRANTY")) {
+                    boolean last = db.queryForList("SELECT id FROM order_cases WHERE order_id=? AND id<>? AND kind='COMPLAINT' AND status<>'CLOSED' FOR UPDATE",
+                        Long.class, o.getId(), id).isEmpty();
+                    orderService.finishItemCase(o.getId(), "REJECT", stored, qty, false, note, last);
+                }
+                db.update("UPDATE order_cases SET decision='REJECT',decision_note=?,completion_note=?,refund_amount=?,closed_at=CURRENT_TIMESTAMP(6) WHERE id=?",
+                    staffReason, note, BigDecimal.ZERO, id);
+                event(id, actor, "CANCEL_APPROVED", note);
+                next = "CLOSED";
+                sendStatusUpdate = false;
+                notify(o, "Hồ sơ #" + id + " không được chấp nhận", note);
+                notifications.staffNotice(o.getId(), "cases", id, "Leader đã xác nhận hủy hồ sơ #" + id, note, "STAFF");
+            }
+            case "REJECT_CANCEL" -> {
+                if (!status.equals("RECEIVED") || !pendingCancel)
+                    throw ErrorUtil.bad("Không có đề nghị hủy đang chờ xác nhận");
+                next = "RECEIVED";
+                eventStatus = "CANCEL_REJECTED";
+                sendStatusUpdate = false;
+                notifications.staffNotice(o.getId(), "cases", id, "Leader không đồng ý hủy hồ sơ #" + id, note, "STAFF");
+            }
             case "INSPECT" -> {
                 if (!status.equals("RECEIVED"))
                     throw ErrorUtil.bad("Cần tiếp nhận trước");
+                if (pendingCancel)
+                    throw ErrorUtil.bad("Cần xác nhận hoặc từ chối đề nghị hủy của nhân viên trước");
                 next = "INSPECTED";
                 db.update("UPDATE order_cases SET inspection=? WHERE id=?", note, id);
             }
@@ -301,18 +359,29 @@ public class ComplaintCaseService {
             default -> throw ErrorUtil.bad("Thao tác không hợp lệ");
         }
         db.update("UPDATE order_cases SET status=?,updated_at=CURRENT_TIMESTAMP(6) WHERE id=?", next, id);
-        event(id, actor, next, note);
-        OrderUpdateMessage update = OrderUpdateMessage.forCase(next, id, kind, o.getOrderCode());
-        if (update != null)
-            notify(o, update.title(), update.message());
+        event(id, actor, eventStatus != null ? eventStatus : next, note);
+        if (sendStatusUpdate) {
+            OrderUpdateMessage update = OrderUpdateMessage.forCase(next, id, kind, o.getOrderCode());
+            if (update != null)
+                notify(o, update.title(), update.message());
+        }
         var auditBefore = new LinkedHashMap<String, Object>();
         auditBefore.put("status", status);
+        if (cancelState != null)
+            auditBefore.put("cancelState", cancelState);
         if (c.get("decision") != null)
             auditBefore.put("decision", c.get("decision"));
         var auditAfter = new LinkedHashMap<String, Object>();
         auditAfter.put("status", next);
         auditAfter.put("reason", note);
-        if ("DECIDE".equals(action))
+        if ("REQUEST_CANCEL".equals(action))
+            auditAfter.put("cancelState", "CANCEL_REQUEST");
+        else if ("APPROVE_CANCEL".equals(action)) {
+            auditAfter.put("cancelState", "CANCEL_APPROVED");
+            auditAfter.put("decision", "REJECT");
+        } else if ("REJECT_CANCEL".equals(action))
+            auditAfter.put("cancelState", "CANCEL_REJECTED");
+        else if ("DECIDE".equals(action))
             auditAfter.put("decision", decision);
         else if ("REOPEN_DECISION".equals(action))
             auditAfter.put("decision", "");
