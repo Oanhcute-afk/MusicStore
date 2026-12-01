@@ -67,7 +67,7 @@ public class OrderService {
         o.setProcessingStaffId(target);
         orders.save(o);
         orderPagingDb.update("INSERT INTO order_assignment_history(order_id,previous_staff_id,staff_id,actor_id,reason) VALUES(?,?,?,?,?)",
-            o.getId(), previous, target, actor.getId(), reason);
+                o.getId(), previous, target, actor.getId(), reason);
         notifications.employeeNotice(target, o.getId(), "orders", o.getId(), "Đơn hàng được phân công", o.getOrderCode() + " cần xử lý");
     }
 
@@ -111,7 +111,7 @@ public class OrderService {
     public Object processingStaffOptions() {
         if (!current.staff()) throw ErrorUtil.forbidden();
         return users.findAll().stream().filter(u -> "STAFF".equals(u.getRole()) && Boolean.TRUE.equals(u.getIsActive()))
-            .map(u -> Map.of("id", u.getId(), "fullName", u.getFullName())).toList();
+                .map(u -> Map.of("id", u.getId(), "fullName", u.getFullName())).toList();
     }
 
     private BigDecimal zero() {
@@ -172,9 +172,9 @@ public class OrderService {
         Coupon coupon = wallet.validateOwned(code, subtotal, u.getId());
         BigDecimal discount = coupon == null ? zero() : CouponWalletService.discount(coupon, subtotal);
         return Map.of("originalSubtotal", originalSubtotal, "promotionDiscount", originalSubtotal.subtract(subtotal),
-            "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
-            "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
-            "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky(), "loyaltyShippingDiscount", memberShipping);
+                "subtotal", subtotal, "discount", discount, "shippingFee", shipping,
+                "total", subtotal.subtract(discount).add(shipping), "deliveryMinDays", quote == null ? 0 : quote.minDays(),
+                "deliveryMaxDays", quote == null ? 0 : quote.maxDays(), "bulky", quote != null && quote.bulky(), "loyaltyShippingDiscount", memberShipping);
     }
 
     @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
@@ -278,7 +278,7 @@ public class OrderService {
         BigDecimal shipping = shippingQuote == null ? (subtotal.compareTo(new BigDecimal("2000000")) >= 0 ? zero() : new BigDecimal("30000")) : shippingQuote.fee();
         var membership = loyalty.tier(customer.getId());
         BigDecimal memberShipping = LoyaltyLedger.shippingBenefit(membership, shippingQuote,
-            snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).allMatch(LoyaltyLedger::ordinary));
+                snapshots.stream().map(s -> new ShippingRules.Line(s.product(), s.qty())).allMatch(LoyaltyLedger::ordinary));
         shipping = shipping.subtract(memberShipping);
         BigDecimal total = subtotal.subtract(discount).add(shipping);
         if (expectedTotal != null && total.compareTo(expectedTotal) != 0) {
@@ -357,8 +357,8 @@ public class OrderService {
         payments.save(pay);
         addHistory(o, null, "PENDING", customer.getId(), "Khách hàng đặt hàng");
         notifications.send(customer.getId(), o.getId(), "Đã tạo đơn hàng",
-            "Đơn " + o.getOrderCode() + ("COD".equals(method)
-            ? " đã được ghi nhận và đang chờ xử lý." : " đã được tạo. Vui lòng hoàn tất thanh toán trong thời hạn giữ hàng 10 phút."));
+                "Đơn " + o.getOrderCode() + ("COD".equals(method)
+                        ? " đã được ghi nhận và đang chờ xử lý." : " đã được tạo. Vui lòng hoàn tất thanh toán trong thời hạn giữ hàng 10 phút."));
         if ("COD".equals(method))
             notifications.staffNotice(o.getId(), "orders", o.getId(), "Đơn hàng mới", o.getOrderCode() + " đang chờ xác nhận", "STAFF", "STAFF_LEADER", "ADMIN");
         if (clearCart && "COD".equals(method))
@@ -712,7 +712,7 @@ public class OrderService {
         addHistory(order, previous, "CANCEL_REQUESTED", actor.getId(),
                 ("CUSTOMER".equals(origin) ? "Customer yêu cầu hủy: " : "Staff đề nghị hủy: ") + explanation);
         notifications.send(order.getCustomerId(), order.getId(), "Yêu cầu hủy đang chờ duyệt",
-            "Đơn " + order.getOrderCode() + " đang chờ xét duyệt hủy. Đơn chưa bị hủy.");
+                "Đơn " + order.getOrderCode() + " đang chờ xét duyệt hủy. Đơn chưa bị hủy.");
         if ("CUSTOMER".equals(origin))
             notifications.staffNotice(order.getId(), "orders", order.getId(), "Yêu cầu hủy đơn", order.getOrderCode() + " cần xét duyệt", "STAFF", "STAFF_LEADER", "ADMIN");
         else
@@ -1088,7 +1088,7 @@ public class OrderService {
         addHistory(order, order.getStatus(), order.getStatus(), order.getCustomerId(),
                 "Đã thanh toán mô phỏng qua " + payment.getMethod() + " (không phát sinh tiền thật)");
         notifications.send(order.getCustomerId(), order.getId(), "Thanh toán mô phỏng thành công",
-            "Đơn " + order.getOrderCode() + " đã xác nhận thanh toán trong môi trường demo.");
+                "Đơn " + order.getOrderCode() + " đã xác nhận thanh toán trong môi trường demo.");
         notifications.staffNotice(order.getId(), "orders", order.getId(), "Đơn đã thanh toán", order.getOrderCode() + " đang chờ xác nhận", "STAFF", "STAFF_LEADER", "ADMIN");
         return detail(order);
     }

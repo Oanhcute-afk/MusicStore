@@ -173,6 +173,11 @@ export function CustomerCases({
     [notice, setNotice] = useState(''),
     [loaded, setLoaded] = useState(false),
     [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(''), 10000);
+    return () => clearTimeout(t);
+  }, [notice]);
   const fileRef = useRef(null),
     lock = useRef(false);
   async function load() {
@@ -437,6 +442,11 @@ export function StaffCases({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [staffNotice, setStaffNotice] = useState('');
+  useEffect(() => {
+    if (!staffNotice) return;
+    const t = setTimeout(() => setStaffNotice(''), 10000);
+    return () => clearTimeout(t);
+  }, [staffNotice]);
   const lock = useRef(false);
   const paging = useManagementPage('/staff/cases/page', {
     q: keyword,

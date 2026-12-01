@@ -873,7 +873,12 @@ export function StaffOrders({
                 ...old,
                 [id]: ''
             }));
+            setNotes(old => ({
+                ...old,
+                [id]: ''
+            }));
             await load();
+            if (detail?.order.id === id) await show(id);
             setSuccess('Đã cập nhật trạng thái và ghi lịch sử đơn hàng');
         } catch (e) {
             setError(errorText(e));
@@ -1016,6 +1021,7 @@ export function StaffOrders({
                     {['SHIPPING', 'DELIVERY_FAILED', 'WAITING_REDELIVERY'].includes(o.status) ? 'Cập nhật tại Giao hàng' : 'Không có trạng thái tiếp theo'}
                   </span>}
                                 {options.length > 0 && <button disabled={!statuses[o.id]} className="btn primary small" onClick={() => update(o.id)}>Cập nhật</button>}
+                                <button type="button" className="btn outline small" onClick={() => show(o.id)}>Kiểm tra đơn</button>
                                 {(canStaffRequest(user?.role, o) || canReviewCancellation(user?.role, o) || o.status === 'CANCEL_REQUESTED') && <button type="button" className="btn outline small" onClick={() => show(o.id)}>
                                     {o.status === 'CANCEL_REQUESTED' ? 'Xem yêu cầu hủy' : 'Đề nghị hủy'}
                                 </button>}
@@ -1033,7 +1039,49 @@ export function StaffOrders({
                 <InvoiceButton order={detail.order} />
                 <button onClick={() => setDetail(null)} className="btn outline small">Đóng</button>
             </div>
-            <p>{detail.order.shippingAddress} | {detail.order.recipientPhone}</p>
+            <div className="panel" style={{ padding: '0.9rem 1rem', marginBottom: '0.9rem' }}>
+                <h4 style={{ marginTop: 0 }}>Thông tin kiểm tra đơn hàng</h4>
+                <p><strong>Trạng thái hiện tại:</strong> <span className="status">{orderDisplay(detail.order)}</span> · <strong>Ngày đặt:</strong> {dateText(detail.order.createdAt)}</p>
+                <p><strong>Người nhận:</strong> {detail.order.recipientName || 'Chưa có'} · <strong>SĐT:</strong> {detail.order.recipientPhone || 'Chưa có'}</p>
+                <p><strong>Địa chỉ giao hàng:</strong> {detail.order.shippingAddress || 'Chưa có'}{detail.order.shippingProvince ? ` (${detail.order.shippingProvince})` : ''}</p>
+                {detail.order.deliveryWindow && <p><strong>Khung giờ nhận hàng:</strong> {{ MORNING: 'Buổi sáng', AFTERNOON: 'Buổi chiều', EVENING: 'Buổi tối' }[detail.order.deliveryWindow] || detail.order.deliveryWindow}</p>}
+                <p><strong>Ghi chú khách hàng:</strong> {detail.order.customerNote || 'Không có'}</p>
+                <p>
+                    <strong>Thanh toán:</strong> {detail.order.paymentMethod}
+                    {detail.payments?.[0] ? ` (${detail.payments[0].status}${detail.payments[0].paidAt ? ` · ${dateText(detail.payments[0].paidAt)}` : ''})` : ''}
+                    {' · '}<strong>Tạm tính:</strong> {money(detail.order.subtotal)}
+                    {Number(detail.order.discountAmount) > 0 ? ` · Giảm giá: -${money(detail.order.discountAmount)}` : ''}
+                    {' · '}<strong>Phí ship:</strong> {money(detail.order.shippingFee)}
+                    {' · '}<strong>Tổng thanh toán:</strong> {money(detail.order.totalAmount)}
+                </p>
+                {canProcess(detail.order, user) && (ORDER_FLOW[detail.order.status] || []).length > 0 && (
+                    <div className="ms-order-transition" style={{ marginTop: '0.75rem' }}>
+                        <select
+                            aria-label={`Chuyển trạng thái chi tiết ${detail.order.orderCode}`}
+                            value={statuses[detail.order.id] || ''}
+                            onChange={e => setStatuses(old => ({ ...old, [detail.order.id]: e.target.value }))}
+                        >
+                            <option value="">Chọn trạng thái sau khi kiểm tra...</option>
+                            {(ORDER_FLOW[detail.order.status] || []).map(s => (
+                                <option key={s} value={s}>{statusLabel(s)}</option>
+                            ))}
+                        </select>
+                        <input
+                            placeholder="Ghi chú kiểm tra / lý do không hợp lệ"
+                            value={notes[detail.order.id] || ''}
+                            onChange={e => setNotes(old => ({ ...old, [detail.order.id]: e.target.value }))}
+                        />
+                        <button
+                            type="button"
+                            disabled={!statuses[detail.order.id]}
+                            className="btn primary small"
+                            onClick={() => update(detail.order.id)}
+                        >
+                            Xác nhận chuyển trạng thái
+                        </button>
+                    </div>
+                )}
+            </div>
             <OrderCancellationPanel key={detail.order.id + ':' + detail.order.cancelRequestedAt} order={detail.order} role={canProcess(detail.order, user) ? user?.role : null} onChanged={async () => {
                 load();
                 await show(detail.order.id);

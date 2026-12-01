@@ -103,7 +103,7 @@ public class AdminUserController {
         if (f.username() == null || f.username().trim().isBlank() || f.fullName() == null || f.fullName().trim().isBlank()
                 || f.password() == null || f.password().length() < MIN_PASSWORD_LENGTH
                 || f.password().length() > MAX_PASSWORD_LENGTH)
-            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (8–72 ký tự)");
+            throw ErrorUtil.bad("Vui lòng nhập đầy đủ tài khoản, họ tên, mật khẩu (8 đến 72 ký tự)");
         if (!ROLES.contains(f.role()))
             throw ErrorUtil.bad("Vai trò không hợp lệ");
         User u = new User();

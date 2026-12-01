@@ -32,7 +32,7 @@ export const actionLabels = {
     BLOCK_COMPLAINT: 'Cấm khách khiếu nại sản phẩm',
     UNBLOCK_COMPLAINT: 'Gỡ cấm khiếu nại sản phẩm',
     PASSWORD_RESET: 'Đặt lại mật khẩu',
-    FORCE_LOGOUT: 'Đăng xuất mọi thiết bị'
+    FORCE_LOGOUT: 'Đăng xuất mọi thiết bị',
 };
 const targets = {
     'category-brands': 'danh mục / thương hiệu',
@@ -98,7 +98,6 @@ const fields = {
     startAt: 'Ngày bắt đầu',
     endAt: 'Ngày kết thúc',
     status: 'Trạng thái',
-    cancelState: 'Trạng thái đề nghị hủy',
     reorderMin: 'Ngưỡng nhập kho',
     reorder_min: 'Ngưỡng nhập kho',
     categoryId: 'Mã danh mục',
@@ -126,9 +125,6 @@ const values = {
     INSPECTED: 'Đã kiểm tra',
     DECIDED: 'Đã quyết định',
     CLOSED: 'Hoàn tất',
-    CANCEL_REQUEST: 'Chờ xác nhận hủy',
-    CANCEL_APPROVED: 'Đã xác nhận hủy',
-    CANCEL_REJECTED: 'Không đồng ý hủy',
     REFUND: 'Hoàn tiền',
     EXCHANGE: 'Đổi hàng',
     REJECT: 'Từ chối',
@@ -189,7 +185,7 @@ const standaloneActions = new Set([
     'ATTRIBUTE_SAVE',
     'ATTRIBUTE_REMOVE',
     'REVIEW_REPLY'
-  ]);
+]);
 export function auditView(row) {
     const before = parseSnapshot(row.before_json),
         after = parseSnapshot(row.after_json),

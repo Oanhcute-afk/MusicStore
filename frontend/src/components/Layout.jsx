@@ -161,14 +161,22 @@ export function Empty({
 }
 export function Notice({
   error,
-  success
+  success,
+  autoHideMs = 10000
 }) {
+  const [visibleSuccess, setVisibleSuccess] = useState(success || '');
+  useEffect(() => {
+    setVisibleSuccess(success || '');
+    if (!success || !autoHideMs) return;
+    const t = setTimeout(() => setVisibleSuccess(''), autoHideMs);
+    return () => clearTimeout(t);
+  }, [success, autoHideMs]);
   return <>
     {error && <p role="alert" className="alert error">
       {error}
     </p>}
-    {success && <p className="alert success ms-success-notice" role="status" aria-live="polite">
-      {success}
+    {visibleSuccess && <p className="alert success ms-success-notice" role="status" aria-live="polite">
+      {visibleSuccess}
     </p>}
   </>;
 }
