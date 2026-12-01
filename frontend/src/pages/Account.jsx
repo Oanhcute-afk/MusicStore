@@ -131,7 +131,7 @@ export function Register() {
           ['username', 'Tên đăng nhập', 'text'],
           ['email', 'Email', 'email'],
           ['phone', 'Số điện thoại', 'tel'],
-          ['password', 'Mật khẩu (8–72 ký tự)', 'password']
+          ['password', 'Mật khẩu (từ 8 đến 72 ký tự)', 'password']
         ].map(([key, label, type]) => <label key={key}>
           {label}
           <input
