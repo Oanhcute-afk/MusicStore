@@ -11,14 +11,18 @@ export function getCaseNextAction(c, role) {
   const leader = isLeaderRole(role);
   const legacy = !c.order_item_id || !c.requested_quantity;
   if (c.status === 'SUBMITTED') return !isPendingCancelRequest(c) ? 'ACCEPT' : null;
-  if (c.status === 'RECEIVED') return leader && !isPendingCancelRequest(c) ? 'INSPECT' : null;
+  if (c.status === 'RECEIVED') return !isPendingCancelRequest(c) ? 'INSPECT' : null;
   if (c.status === 'INSPECTED') return leader ? 'DECIDE' : null;
   if (c.status === 'DECIDED') return leader ? (legacy && c.decision !== 'REJECT' ? 'REOPEN_DECISION' : 'COMPLETE') : null;
   return null;
 }
 
-export function canStaffRequestCancel(c, role) {
-  return Boolean(c && role === 'STAFF' && c.status === 'SUBMITTED' && !isPendingCancelRequest(c));
+export function canStaffEscalateToLeader(c, role) {
+  return Boolean(c && role === 'STAFF' && c.status !== 'CLOSED');
+}
+
+export function canAdminManageComplaintBlock(c, role) {
+  return Boolean(c && role === 'ADMIN' && c.order_item_id);
 }
 
 export function canLeaderReviewCancel(c, role) {

@@ -4,7 +4,8 @@ import {
   isLeaderRole,
   isPendingCancelRequest,
   getCaseNextAction,
-  canStaffRequestCancel,
+  canStaffEscalateToLeader,
+  canAdminManageComplaintBlock,
   canLeaderReviewCancel,
   latestCancelRequestEvent
 } from './orderCasesState.mjs';
@@ -21,6 +22,9 @@ const labels = {
   CANCEL_REQUEST: 'Đề nghị xác nhận hủy',
   CANCEL_APPROVED: 'Leader xác nhận hủy',
   CANCEL_REJECTED: 'Leader từ chối hủy',
+  LEADER_REQUEST: 'Yêu cầu gửi Leader',
+  BLOCK_ITEM: 'Admin cấm khiếu nại sản phẩm',
+  UNBLOCK_ITEM: 'Admin gỡ cấm khiếu nại sản phẩm',
   COMPLAINT: 'Khiếu nại / đổi trả',
   WARRANTY: 'Bảo hành',
   REFUND: 'Hoàn tiền sản phẩm (mô phỏng)',
@@ -158,6 +162,7 @@ export function CustomerCases({
   onChanged
 }) {
   const [rows, setRows] = useState([]),
+    [blockedItems, setBlockedItems] = useState([]),
     [detail, setDetail] = useState(null),
     [reason, setReason] = useState(''),
     [item, setItem] = useState(''),
@@ -165,13 +170,19 @@ export function CustomerCases({
     [images, setImages] = useState([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
+    [notice, setNotice] = useState(''),
     [loaded, setLoaded] = useState(false),
     [expanded, setExpanded] = useState(false);
   const fileRef = useRef(null),
     lock = useRef(false);
   async function load() {
     try {
-      setRows((await api.get(`/orders/${order.id}/cases`)).data || []);
+      const [casesRes, blockedRes] = await Promise.all([
+        api.get(`/orders/${order.id}/cases`),
+        api.get(`/orders/${order.id}/cases/blocked-items`).catch(() => ({ data: [] }))
+      ]);
+      setRows(casesRes.data || []);
+      setBlockedItems(blockedRes.data || []);
       setLoaded(true);
     } catch (e) {
       setError(errorText(e));
@@ -179,17 +190,20 @@ export function CustomerCases({
   }
   useEffect(() => {
     setRows([]);
+    setBlockedItems([]);
     setDetail(null);
     setItem('');
     setQty(1);
     setImages([]);
     setReason('');
+    setNotice('');
     setLoaded(false);
     load();
   }, [order.id]);
   const kind = order.finalizedAt ? 'WARRANTY' : 'COMPLAINT';
   const eligible = order.status === 'DELIVERED' && (order.finalizedAt || deadline && serverNow < deadline);
-  const choices = items.filter(x => Number(x.quantity) > Number(x.refundedQuantity || 0) && !rows.some(c => c.status !== 'CLOSED' && (!c.order_item_id || Number(c.order_item_id) === Number(x.id))) && (kind !== 'WARRANTY' || !x.warrantyMonths || warrantyEnd(order, x)?.getTime() > serverNow));
+  const blockedIds = new Set(blockedItems.map(b => Number(b.order_item_id)));
+  const choices = items.filter(x => Number(x.quantity) > Number(x.refundedQuantity || 0) && !blockedIds.has(Number(x.id)) && (kind !== 'WARRANTY' || !x.warrantyMonths || warrantyEnd(order, x)?.getTime() > serverNow));
   const picked = choices.find(x => String(x.id) === item);
   const [serials, setSerials] = useState([]),
     [serial, setSerial] = useState(''),
@@ -230,6 +244,7 @@ export function CustomerCases({
       images.forEach(f => form.append('image', f));
       const r = await api.post(`/orders/${order.id}/cases`, form);
       setDetail(r.data);
+      setNotice(r.data?.submissionNotice || 'Cảm ơn bạn đã gửi khiếu nại, chúng tôi sẽ xem xét, vui lòng không gửi nhiều lần');
       setReason('');
       setItem('');
       setQty(1);
@@ -269,6 +284,15 @@ export function CustomerCases({
     {error && <p className="alert error" role="alert">
       {error}
     </p>}
+    {notice && <p className="alert" role="status">
+      {notice}
+    </p>}
+    {blockedItems.length > 0 && blockedItems.map(b => {
+      const blockedLine = items.find(x => Number(x.id) === Number(b.order_item_id));
+      return <p key={b.order_item_id} className="alert error">
+        Quản trị viên đã khóa quyền gửi thêm khiếu nại cho sản phẩm <b>{blockedLine?.productName || `#${b.order_item_id}`}</b>: {b.reason}
+      </p>;
+    })}
     {order.finalizedAt && order.status === 'DELIVERED' && <div className="ms-warranty-list">
       {items.map(x => <div key={x.id}>
         <strong>
@@ -402,6 +426,8 @@ export function StaffCases({
     [keyword, setKeyword] = useState(initialQuery),
     [note, setNote] = useState(''),
     [cancelNote, setCancelNote] = useState(''),
+    [escalateNote, setEscalateNote] = useState(''),
+    [blockReason, setBlockReason] = useState(''),
     [decision, setDecision] = useState(''),
     [itemId, setItemId] = useState(''),
     [qty, setQty] = useState(1),
@@ -409,7 +435,8 @@ export function StaffCases({
     [sellable, setSellable] = useState(false),
     [done, setDone] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [staffNotice, setStaffNotice] = useState('');
   const lock = useRef(false);
   const paging = useManagementPage('/staff/cases/page', {
     q: keyword,
@@ -419,12 +446,15 @@ export function StaffCases({
   function reset() {
     setNote('');
     setCancelNote('');
+    setEscalateNote('');
+    setBlockReason('');
     setDecision('');
     setItemId('');
     setQty(1);
     setVerifiedMonths('');
     setSellable(false);
     setDone(false);
+    setStaffNotice('');
   }
   async function select(id) {
     setError('');
@@ -443,18 +473,17 @@ export function StaffCases({
   const legacy = c && (!c.order_item_id || !c.requested_quantity);
   const action = getCaseNextAction(c, user?.role);
   const pendingCancel = isPendingCancelRequest(c);
-  const staffCanRequestCancel = canStaffRequestCancel(c, user?.role);
+  const staffCanEscalate = canStaffEscalateToLeader(c, user?.role);
+  const adminCanManageBlock = canAdminManageComplaintBlock(c, user?.role);
   const leaderCanReviewCancel = canLeaderReviewCancel(c, user?.role);
   const cancelReqEvent = pendingCancel ? latestCancelRequestEvent(detail?.events) : null;
   const selected = detail?.items?.find(x => String(x.id) === itemId || Number(x.id) === Number(c?.order_item_id));
   const max = selected ? selected.quantity - Number(selected.refundedQuantity || 0) : 0;
   async function submitCancelAction(cancelAction) {
     if (!c || lock.current || cancelNote.trim().length < 5) return;
-    const promptText = cancelAction === 'REQUEST_CANCEL'
-      ? 'Xác nhận gửi yêu cầu hủy tiếp nhận hồ sơ này cho Staff Leader / Admin?'
-      : cancelAction === 'APPROVE_CANCEL'
-        ? 'Xác nhận hủy / từ chối yêu cầu này và đóng hồ sơ?'
-        : 'Không đồng ý hủy và tiếp tục xử lý hồ sơ này?';
+    const promptText = cancelAction === 'APPROVE_CANCEL'
+      ? 'Xác nhận hủy / từ chối yêu cầu này và đóng hồ sơ?'
+      : 'Không đồng ý hủy và tiếp tục xử lý hồ sơ này?';
     if (!confirm(promptText)) return;
     lock.current = true;
     setBusy(true);
@@ -474,6 +503,59 @@ export function StaffCases({
       reset();
       await load();
       window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function submitEscalate(e) {
+    e.preventDefault();
+    if (!c || lock.current || escalateNote.trim().length < 5) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    setStaffNotice('');
+    try {
+      const r = await api.post(`/staff/cases/${c.id}/action`, {
+        action: 'LEADER_REQUEST',
+        note: escalateNote.trim(),
+        decision: null,
+        itemId: null,
+        quantity: null,
+        verifiedWarrantyMonths: null,
+        sellable: false,
+        physicalDone: false
+      });
+      setDetail(r.data);
+      setEscalateNote('');
+      setStaffNotice('Đã gửi yêu cầu lên Staff Leader / Admin.');
+      window.dispatchEvent(new Event('musicstore:dashboard-refresh'));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function submitBlock(block) {
+    if (!c || lock.current || blockReason.trim().length < 5) return;
+    const msg = block
+      ? 'Xác nhận cấm khách hàng gửi thêm khiếu nại cho sản phẩm này?'
+      : 'Xác nhận gỡ cấm để khách hàng có thể gửi khiếu nại lại cho sản phẩm này?';
+    if (!confirm(msg)) return;
+    lock.current = true;
+    setBusy(true);
+    setError('');
+    setStaffNotice('');
+    try {
+      const r = await api.post(`/staff/cases/${c.id}/${block ? 'block-customer' : 'unblock-customer'}`, {
+        reason: blockReason.trim()
+      });
+      setDetail(r.data);
+      setBlockReason('');
+      setStaffNotice(block ? 'Đã cấm khách hàng khiếu nại sản phẩm này.' : 'Đã gỡ cấm khiếu nại sản phẩm này.');
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -537,6 +619,9 @@ export function StaffCases({
     {error && <p className="alert error" role="alert">
       {error}
     </p>}
+    {staffNotice && <p className="alert" role="status">
+      {staffNotice}
+    </p>}
     <div className="panel ms-case-list">
       {shown.length ? shown.map(x => <button
         type="button"
@@ -559,11 +644,15 @@ export function StaffCases({
     <ManagementPaging paging={paging} />
     {detail && <div className="panel form-panel">
       <CaseDetail key={c.id} detail={detail} onUpdate={setDetail} />
-      {pendingCancel && !leader && (
-        <div className="alert">
-          <strong>Đã gửi yêu cầu xác nhận hủy tiếp nhận cho Staff Leader / Admin.</strong>
-          {cancelReqEvent?.note && <p>Lý do đã gửi: {cancelReqEvent.note}</p>}
-          <p className="muted small">Đang chờ Leader xác nhận. Nhân viên chỉ có thể xem thông tin hoặc bổ sung thêm ở trên.</p>
+      {Number(detail.itemCaseCount) > 1 && (
+        <p className="alert">
+          Khách hàng đã gửi tổng cộng <strong>{detail.itemCaseCount}</strong> hồ sơ khiếu nại / bảo hành cho sản phẩm này.
+        </p>
+      )}
+      {detail.itemBlock && (
+        <div className="alert error">
+          <strong>Đã cấm khách khiếu nại sản phẩm này.</strong>
+          <p>Lý do: {detail.itemBlock.reason}{detail.itemBlock.blocked_by_name ? ` · Bởi ${detail.itemBlock.blocked_by_name}` : ''}</p>
         </div>
       )}
       {leaderCanReviewCancel && (
@@ -600,16 +689,16 @@ export function StaffCases({
           </div>
         </div>
       )}
-      {!action && !staffCanRequestCancel && !leaderCanReviewCancel && !pendingCancel && c.status !== 'CLOSED' && (
-        <p className="muted">Hồ sơ đã chuyển cho Staff Leader / Admin xử lý. Nhân viên chỉ có thể xem thông tin hoặc bổ sung thêm ở trên.</p>
+      {!action && !leaderCanReviewCancel && c.status !== 'CLOSED' && (
+        <p className="muted">Hồ sơ đã chuyển lên Staff Leader / Admin đưa ra phương án xử lý cuối cùng.</p>
       )}
       {action && <form className="ms-case-form" onSubmit={submit}>
         <h4>
           {{
-            ACCEPT: 'Tiếp nhận, kiểm tra thông tin & chuyển Leader',
-            INSPECT: 'Ghi nhận kiểm tra',
-            DECIDE: 'Quyết định phương án',
-            COMPLETE: 'Xác nhận đã xử lý',
+            ACCEPT: 'Tiếp nhận khiếu nại / bảo hành',
+            INSPECT: 'Kiểm tra sản phẩm & chuyển Staff Leader',
+            DECIDE: 'Quyết định phương án xử lý cuối cùng',
+            COMPLETE: 'Xác nhận hoàn tất & thông báo kết quả',
             REOPEN_DECISION: 'Bổ sung sản phẩm/số lượng cho hồ sơ cũ'
           }[action]}
         </h4>
@@ -658,7 +747,7 @@ export function StaffCases({
           <label className="ms-check"><input type="checkbox" checked={done} onChange={e => setDone(e.target.checked)} /> Đã thực hiện {label(c.decision)} cho {c.product_name} × {c.requested_quantity}</label>
           {['EXCHANGE', 'REFUND'].includes(c.decision) && <label className="ms-check"><input type="checkbox" checked={sellable} onChange={e => setSellable(e.target.checked)} /> Số hàng trả còn bán được, cho phép nhập lại kho</label>}
         </>}
-        <label>{action === 'ACCEPT' ? 'Ghi chú xác nhận kiểm tra thông tin (5–480 ký tự)' : 'Ghi chú (5–480 ký tự)'}<textarea
+        <label>{action === 'INSPECT' ? 'Kết quả kiểm tra sản phẩm gửi Staff Leader (5–480 ký tự)' : 'Ghi chú (5–480 ký tự)'}<textarea
           minLength={5}
           maxLength={480}
           value={note}
@@ -670,30 +759,53 @@ export function StaffCases({
           className="btn primary"
           disabled={busy || note.trim().length < 5 || action === 'DECIDE' && (!decision || legacy && decision !== 'REJECT' && (!selected || qty < 1 || qty > max)) || action === 'COMPLETE' && c.decision !== 'REJECT' && !done}
         >
-          {busy ? 'Đang xử lý…' : action === 'ACCEPT' ? 'Xác nhận kiểm tra & chuyển Leader' : 'Lưu và chuyển bước'}
+          {busy ? 'Đang xử lý…' : action === 'ACCEPT' ? 'Tiếp nhận & thông báo khách' : action === 'INSPECT' ? 'Gửi kết quả kiểm tra lên Leader' : 'Lưu và chuyển bước'}
         </button>
       </form>}
-      {staffCanRequestCancel && (
-        <form className="ms-case-form" onSubmit={e => { e.preventDefault(); submitCancelAction('REQUEST_CANCEL'); }}>
-          <h4>Hoặc gửi yêu cầu hủy tiếp nhận {c.kind === 'WARRANTY' ? 'bảo hành' : 'khiếu nại / đổi trả'}</h4>
-          <p className="muted small">Nếu yêu cầu không đủ điều kiện tiếp nhận, nhập lý do để gửi yêu cầu hủy tiếp nhận cho Staff Leader / Admin xác nhận.</p>
-          <label>Lý do yêu cầu hủy tiếp nhận gửi Leader (5–480 ký tự)<textarea
+      {staffCanEscalate && (
+        <form className="ms-case-form" onSubmit={submitEscalate}>
+          <h4>Gửi yêu cầu lên Staff Leader / Admin</h4>
+          <p className="muted small">Có thể gửi liên tục khi khách khiếu nại nhiều lần hoặc cần Leader / Admin xem xét xử lý, khóa quyền khiếu nại.</p>
+          <label>Nội dung gửi Leader / Admin (5–480 ký tự)<textarea
             minLength={5}
             maxLength={480}
-            value={cancelNote}
-            onChange={e => setCancelNote(e.target.value)}
-            rows={3}
-            placeholder="Nhập lý do yêu cầu hủy tiếp nhận để gửi Leader xác nhận…"
+            value={escalateNote}
+            onChange={e => setEscalateNote(e.target.value)}
+            rows={2}
+            placeholder="Nhập nội dung báo cáo hoặc yêu cầu gửi lên Leader / Admin…"
             required
           /></label>
           <button
             type="submit"
-            className="btn outline danger"
-            disabled={busy || cancelNote.trim().length < 5}
+            className="btn outline"
+            disabled={busy || escalateNote.trim().length < 5}
           >
-            {busy ? 'Đang gửi…' : 'Gửi yêu cầu hủy tiếp nhận cho Leader'}
+            {busy ? 'Đang gửi…' : 'Gửi yêu cầu lên Leader'}
           </button>
         </form>
+      )}
+      {adminCanManageBlock && (
+        <div className="ms-case-form">
+          <h4>{detail.itemBlock ? 'Gỡ cấm khách khiếu nại sản phẩm này' : 'Cấm khách khiếu nại sản phẩm này (Admin)'}</h4>
+          <p className="muted small">{detail.itemBlock ? 'Mở lại quyền gửi khiếu nại cho khách hàng đối với sản phẩm này.' : 'Nếu khách hàng gửi khiếu nại quá nhiều lần cho sản phẩm này, Admin có thể khóa quyền gửi thêm khiếu nại.'}</p>
+          <label>Lý do {detail.itemBlock ? 'gỡ cấm' : 'cấm khiếu nại'} (5–480 ký tự)<textarea
+            minLength={5}
+            maxLength={480}
+            value={blockReason}
+            onChange={e => setBlockReason(e.target.value)}
+            rows={2}
+            placeholder={detail.itemBlock ? 'Nhập lý do gỡ cấm…' : 'Ví dụ: Khách gửi khiếu nại lặp lại quá nhiều lần cho cùng sản phẩm…'}
+            required
+          /></label>
+          <button
+            type="button"
+            className={detail.itemBlock ? 'btn outline' : 'btn outline danger'}
+            disabled={busy || blockReason.trim().length < 5}
+            onClick={() => submitBlock(!detail.itemBlock)}
+          >
+            {busy ? 'Đang xử lý…' : detail.itemBlock ? 'Gỡ cấm khiếu nại sản phẩm này' : 'Cấm khách khiếu nại sản phẩm này'}
+          </button>
+        </div>
       )}
     </div>}
   </div>;

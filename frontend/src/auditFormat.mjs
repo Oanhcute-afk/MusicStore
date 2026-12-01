@@ -28,6 +28,9 @@ export const actionLabels = {
     REQUEST_CANCEL: 'Đề nghị xác nhận hủy hồ sơ',
     APPROVE_CANCEL: 'Xác nhận hủy hồ sơ',
     REJECT_CANCEL: 'Từ chối đề nghị hủy hồ sơ',
+    LEADER_REQUEST: 'Gửi yêu cầu lên Leader',
+    BLOCK_COMPLAINT: 'Cấm khách khiếu nại sản phẩm',
+    UNBLOCK_COMPLAINT: 'Gỡ cấm khiếu nại sản phẩm',
     PASSWORD_RESET: 'Đặt lại mật khẩu',
     FORCE_LOGOUT: 'Đăng xuất mọi thiết bị'
 };
@@ -204,7 +207,10 @@ export function auditView(row) {
             REOPEN_DECISION: 'Mở lại quyết định',
             REQUEST_CANCEL: 'Đề nghị xác nhận hủy hồ sơ',
             APPROVE_CANCEL: 'Xác nhận hủy hồ sơ',
-            REJECT_CANCEL: 'Từ chối đề nghị hủy hồ sơ'
+            REJECT_CANCEL: 'Từ chối đề nghị hủy hồ sơ',
+            LEADER_REQUEST: 'Gửi yêu cầu lên Leader',
+            BLOCK_COMPLAINT: 'Cấm khách khiếu nại sản phẩm',
+            UNBLOCK_COMPLAINT: 'Gỡ cấm khiếu nại sản phẩm'
         }[row.action] || title;
         if (d && ['DECIDE', 'COMPLETE'].includes(row.action)) title += ': ' + translate(d);
     } else if (row.action === 'ADJUST') title = 'Điều chỉnh tồn kho' + (after.kind ? ' – ' + translate(after.kind) : ''); else if (row.target === 'variant-cost') title = 'Cập nhật giá vốn'; else if (row.target === 'reorder') title = 'Cập nhật ngưỡng nhập kho'; else if (row.target === 'serial' && row.action === 'CREATE') title = 'Gán serial nhạc cụ'; else if (row.action === 'VISIBILITY' || row.target === 'reviews' && row.action === 'UPDATE' && (changed('isVisible') || changed('visible'))) {

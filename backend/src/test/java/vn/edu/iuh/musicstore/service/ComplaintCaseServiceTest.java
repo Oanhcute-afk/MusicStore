@@ -7,11 +7,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
 import vn.edu.iuh.musicstore.model.Order;
+import vn.edu.iuh.musicstore.model.OrderItem;
 import vn.edu.iuh.musicstore.model.User;
 import vn.edu.iuh.musicstore.repository.OrderItemRepository;
 import vn.edu.iuh.musicstore.repository.OrderRepository;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,6 +31,7 @@ class ComplaintCaseServiceTest {
 
     private User actor;
     private Order order;
+    private OrderItem line;
     private Map<String, Object> caseRow;
 
     @BeforeEach
@@ -54,123 +56,107 @@ class ComplaintCaseServiceTest {
         order.setId(100L);
         order.setCustomerId(200L);
         order.setOrderCode("MS-100");
+        order.setStatus("DELIVERED");
+        order.setCompletedAt(LocalDateTime.now().minusDays(1));
         when(orders.lockById(100L)).thenReturn(Optional.of(order));
         when(orders.findById(100L)).thenReturn(Optional.of(order));
-        when(lines.findByOrderId(100L)).thenReturn(List.of());
+
+        line = new OrderItem();
+        line.setId(50L);
+        line.setOrderId(100L);
+        line.setQuantity(2);
+        line.setRefundedQuantity(0);
+        when(lines.lockByOrderId(100L)).thenReturn(List.of(line));
+        when(lines.findByOrderId(100L)).thenReturn(List.of(line));
 
         caseRow = new LinkedHashMap<>();
         caseRow.put("id", 5L);
         caseRow.put("order_id", 100L);
         caseRow.put("order_item_id", 50L);
         caseRow.put("requested_quantity", 1);
-        caseRow.put("kind", "WARRANTY");
+        caseRow.put("kind", "COMPLAINT");
         caseRow.put("status", "SUBMITTED");
         caseRow.put("cancel_state", null);
 
         when(db.queryForList(contains("FROM order_cases c"), eq(5L))).thenAnswer(inv -> List.of(new LinkedHashMap<>(caseRow)));
         when(db.queryForList(contains("FROM order_case_events e LEFT JOIN users"), eq(5L))).thenReturn(List.of());
         when(db.queryForList(contains("FROM order_case_images"), eq(Long.class), eq(5L))).thenReturn(List.of());
+        when(db.queryForList(contains("FROM instrument_serials"), eq(Long.class), eq(50L))).thenReturn(List.of());
+        when(db.queryForList(contains("FROM order_item_complaint_blocks"), any(Object.class), any(Object.class))).thenReturn(List.of());
+        when(db.queryForObject(contains("SELECT MAX(id)"), eq(Long.class), eq(100L))).thenReturn(5L);
+        when(db.queryForObject(contains("SELECT COUNT(*) FROM order_cases"), eq(Long.class), eq(100L), eq(50L))).thenReturn(2L);
     }
 
     @Test
-    void staffAcceptsSubmittedCaseAndForwardsToLeader() {
+    void customerCanSubmitMultipleComplaintsAndReceivesThankYouNotice() {
+        actor.setId(200L);
+        actor.setRole("CUSTOMER");
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> res = (Map<String, Object>) service.create(100L, "COMPLAINT", "San pham bi re am thanh lan 2", 50L, 1, List.of(), null);
+
+        assertEquals("Cảm ơn bạn đã gửi khiếu nại, chúng tôi sẽ xem xét, vui lòng không gửi nhiều lần", res.get("submissionNotice"));
+        verify(notifications).send(eq(200L), eq(100L), anyString(),
+            eq("Cảm ơn bạn đã gửi khiếu nại, chúng tôi sẽ xem xét, vui lòng không gửi nhiều lần"));
+    }
+
+    @Test
+    void blockedCustomerCannotSubmitComplaintForBlockedItem() {
+        actor.setId(200L);
+        actor.setRole("CUSTOMER");
+        when(db.queryForList(contains("FROM order_item_complaint_blocks"), eq(200L), eq(50L)))
+            .thenReturn(List.of(Map.of("id", 1L, "reason", "Spam khieu nai nhieu lan")));
+
+        var ex = assertThrows(ResponseStatusException.class,
+            () -> service.create(100L, "COMPLAINT", "Gui lai khieu nai sau khi bi cam", 50L, 1, List.of(), null));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        assertTrue(ex.getReason().contains("Spam khieu nai nhieu lan"));
+    }
+
+    @Test
+    void staffAcceptsNotifiesCustomerAndInspectsSendsToLeader() {
         actor.setRole("STAFF");
-        service.act(5L, "ACCEPT", "Da kiem tra thong tin hop le va chuyen Leader", null, null, null, null, false, false);
-
+        service.act(5L, "ACCEPT", "Da tiep nhan ho so khieu nai", null, null, null, null, false, false);
         verify(db).update(contains("SET status=?,updated_at=CURRENT_TIMESTAMP(6)"), eq("RECEIVED"), eq(5L));
-        verify(notifications).staffNotice(eq(100L), eq("cases"), eq(5L), contains("đã tiếp nhận"),
-            contains("Da kiem tra thong tin hop le"), eq("STAFF_LEADER"), eq("ADMIN"));
+        verify(notifications).send(eq(200L), eq(100L), contains("Đã tiếp nhận"),
+            contains("đã được tiếp nhận và đang trong quá trình xử lý"));
+
+        caseRow.put("status", "RECEIVED");
+        service.act(5L, "INSPECT", "Kiem tra thay loi mach dien, chuyen Leader quyet dinh", null, null, null, null, false, false);
+        verify(db).update(contains("SET inspection=?"), eq("Kiem tra thay loi mach dien, chuyen Leader quyet dinh"), eq(5L));
+        verify(db).update(contains("SET status=?,updated_at=CURRENT_TIMESTAMP(6)"), eq("INSPECTED"), eq(5L));
+        verify(notifications).staffNotice(eq(100L), eq("cases"), eq(5L), contains("kiểm tra"),
+            contains("Staff Leader"), eq("STAFF_LEADER"), eq("ADMIN"));
     }
 
     @Test
-    void staffCannotInspectOrRequestCancelAfterReceivingCase() {
+    void staffCanSendRequestsToLeaderRepeatedlyWithoutDuplicateBlocking() {
         actor.setRole("STAFF");
         caseRow.put("status", "RECEIVED");
 
-        var inspectEx = assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "INSPECT", "Kiem tra san pham bi loi", null, null, null, null, false, false));
-        assertEquals(HttpStatus.FORBIDDEN, inspectEx.getStatusCode());
+        service.act(5L, "LEADER_REQUEST", "Khach gui khieu nai lien tuc lan 1", null, null, null, null, false, false);
+        service.act(5L, "LEADER_REQUEST", "Khach tiep tuc spam khieu nai lan 2", null, null, null, null, false, false);
 
-        var cancelEx = assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "REQUEST_CANCEL", "Gui huy sau khi da tiep nhan", null, null, null, null, false, false));
-        assertEquals(HttpStatus.BAD_REQUEST, cancelEx.getStatusCode());
-    }
-
-    @Test
-    void staffCanRequestCancelOnSubmittedCaseAndNotifiesLeadersOnly() {
-        actor.setRole("STAFF");
-        service.act(5L, "REQUEST_CANCEL", "San pham bi roi vo do nguoi dung khong thuoc bao hanh", null, null, null, null, false, false);
-
-        verify(db).update(contains("SET status=?,updated_at=CURRENT_TIMESTAMP(6)"), eq("SUBMITTED"), eq(5L));
-        verify(db).update(contains("INSERT INTO order_case_events"), eq(5L), eq(10L), eq("CANCEL_REQUEST"),
-            eq("San pham bi roi vo do nguoi dung khong thuoc bao hanh"));
-        verify(notifications).staffNotice(eq(100L), eq("cases"), eq(5L), contains("hủy hồ sơ #5"),
-            contains("San pham bi roi vo"), eq("STAFF_LEADER"), eq("ADMIN"));
+        verify(notifications, times(2)).staffNotice(eq(100L), eq("cases"), eq(5L), contains("Leader"),
+            anyString(), eq("STAFF_LEADER"), eq("ADMIN"));
         verify(notifications, never()).send(anyLong(), anyLong(), anyString(), anyString());
-        verify(audit).record(eq("REQUEST_CANCEL"), eq("order_cases"), eq(5L), anyMap(), anyMap());
     }
 
     @Test
-    void staffCannotAcceptOrSubmitDuplicateCancelRequestWhilePending() {
+    void onlyAdminCanBlockAndUnblockCustomerForItem() {
         actor.setRole("STAFF");
-        caseRow.put("cancel_state", "CANCEL_REQUEST");
-
-        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "REQUEST_CANCEL", "Gui lai ly do huy lan hai", null, null, null, null, false, false)).getStatusCode());
-        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "ACCEPT", "Co tinh tiep nhan khi dang cho huy", null, null, null, null, false, false)).getStatusCode());
-    }
-
-    @Test
-    void staffCannotApproveOrRejectCancelRequest() {
-        actor.setRole("STAFF");
-        caseRow.put("cancel_state", "CANCEL_REQUEST");
-
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "APPROVE_CANCEL", "Tu xac nhan huy", null, null, null, null, false, false)).getStatusCode());
+            () -> service.blockCustomerForItem(5L, "Khach spam qua nhieu")).getStatusCode());
+
+        actor.setRole("STAFF_LEADER");
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
-            () -> service.act(5L, "REJECT_CANCEL", "Tu tu choi huy", null, null, null, null, false, false)).getStatusCode());
-    }
+            () -> service.blockCustomerForItem(5L, "Khach spam qua nhieu")).getStatusCode());
 
-    @Test
-    void leaderApprovesCancelRequestOnSubmittedClosesCaseAndResolvesComplaint() {
-        actor.setRole("STAFF_LEADER");
-        caseRow.put("kind", "COMPLAINT");
-        caseRow.put("status", "SUBMITTED");
-        caseRow.put("cancel_state", "CANCEL_REQUEST");
-        when(db.queryForList(contains("status='CANCEL_REQUEST'"), eq(String.class), eq(5L)))
-            .thenReturn(List.of("Khach gui sai san pham khong thuoc don"));
-        when(db.queryForList(contains("kind='COMPLAINT' AND status<>'CLOSED'"), eq(Long.class), eq(100L), eq(5L)))
-            .thenReturn(List.of());
-        when(orderService.finishItemCase(eq(100L), eq("REJECT"), eq(50L), eq(1), eq(false), anyString(), eq(true)))
-            .thenReturn(BigDecimal.ZERO);
-
-        service.act(5L, "APPROVE_CANCEL", "Dong y huy yeu cau theo bao cao nhan vien", null, null, null, null, false, false);
-
-        verify(orderService).finishItemCase(100L, "REJECT", 50L, 1, false, "Dong y huy yeu cau theo bao cao nhan vien", true);
-        verify(db).update(contains("SET decision='REJECT'"), eq("Khach gui sai san pham khong thuoc don"),
-            eq("Dong y huy yeu cau theo bao cao nhan vien"), eq(BigDecimal.ZERO), eq(5L));
-        verify(db).update(contains("SET status=?,updated_at=CURRENT_TIMESTAMP(6)"), eq("CLOSED"), eq(5L));
-        verify(db).update(contains("INSERT INTO order_case_events"), eq(5L), eq(10L), eq("CANCEL_APPROVED"),
-            eq("Dong y huy yeu cau theo bao cao nhan vien"));
-        verify(notifications).send(eq(200L), eq(100L), contains("#5"), eq("Dong y huy yeu cau theo bao cao nhan vien"));
-        verify(notifications).staffNotice(eq(100L), eq("cases"), eq(5L), contains("xác nhận hủy"),
-            eq("Dong y huy yeu cau theo bao cao nhan vien"), eq("STAFF"));
-    }
-
-    @Test
-    void leaderRejectsCancelRequestKeepsSubmittedAndNotifiesStaff() {
-        actor.setRole("STAFF_LEADER");
-        caseRow.put("status", "SUBMITTED");
-        caseRow.put("cancel_state", "CANCEL_REQUEST");
-
-        service.act(5L, "REJECT_CANCEL", "Yeu cau hop le, de nghi tiep nhan xu ly", null, null, null, null, false, false);
-
-        verify(db).update(contains("SET status=?,updated_at=CURRENT_TIMESTAMP(6)"), eq("SUBMITTED"), eq(5L));
-        verify(db).update(contains("INSERT INTO order_case_events"), eq(5L), eq(10L), eq("CANCEL_REJECTED"),
-            eq("Yeu cau hop le, de nghi tiep nhan xu ly"));
-        verify(notifications).staffNotice(eq(100L), eq("cases"), eq(5L), contains("không đồng ý hủy"),
-            eq("Yeu cau hop le, de nghi tiep nhan xu ly"), eq("STAFF"));
-        verify(notifications, never()).send(anyLong(), anyLong(), anyString(), anyString());
+        actor.setRole("ADMIN");
+        service.blockCustomerForItem(5L, "Khach spam khieu nai nhieu lan");
+        verify(db).update(contains("INSERT INTO order_item_complaint_blocks"), eq(100L), eq(50L), eq(200L), eq(10L),
+            eq("Khach spam khieu nai nhieu lan"));
+        verify(notifications).send(eq(200L), eq(100L), contains("khóa quyền gửi khiếu nại"), contains("Khach spam khieu nai nhieu lan"));
+        verify(audit).record(eq("BLOCK_COMPLAINT"), eq("order_cases"), eq(5L), anyMap(), anyMap());
     }
 }

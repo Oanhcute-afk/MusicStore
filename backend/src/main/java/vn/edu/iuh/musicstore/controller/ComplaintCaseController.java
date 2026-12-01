@@ -19,6 +19,11 @@ public class ComplaintCaseController {
         return cases.mine(id);
     }
 
+    @GetMapping("/orders/{id}/cases/blocked-items")
+    public Object blockedItems(@PathVariable Long id) {
+        return cases.blockedItemsForOrder(id);
+    }
+
     @PostMapping(value = "/orders/{id}/cases", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Object create(@PathVariable Long id, @RequestParam String kind, @RequestParam String reason, @RequestParam Long itemId,
     @RequestParam(defaultValue = "1") int quantity, @RequestParam(required = false) List<MultipartFile> image,
@@ -69,5 +74,17 @@ public class ComplaintCaseController {
     public Object action(@PathVariable Long id, @RequestBody Action request) {
         return cases.act(id, request.action(), request.note(), request.decision(), request.itemId(), request.quantity(),
             request.verifiedWarrantyMonths(), request.sellable(), request.physicalDone());
+    }
+
+    public record BlockRequest(String reason) {}
+
+    @PostMapping("/staff/cases/{id}/block-customer")
+    public Object blockCustomer(@PathVariable Long id, @RequestBody BlockRequest request) {
+        return cases.blockCustomerForItem(id, request == null ? null : request.reason());
+    }
+
+    @PostMapping("/staff/cases/{id}/unblock-customer")
+    public Object unblockCustomer(@PathVariable Long id, @RequestBody BlockRequest request) {
+        return cases.unblockCustomerForItem(id, request == null ? null : request.reason());
     }
 }

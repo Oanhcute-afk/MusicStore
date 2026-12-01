@@ -19,8 +19,8 @@ public record OrderUpdateMessage(String title, String message) {
         String type = "WARRANTY".equals(kind) ? "bảo hành" : "khiếu nại / đổi trả";
         String subject = "Hồ sơ " + type + " #" + id + " của đơn " + code;
         return switch (status) {
-            case "RECEIVED" -> new OrderUpdateMessage("Đã tiếp nhận " + type, subject + " đã được nhân viên tiếp nhận và sẽ được kiểm tra sản phẩm.");
-            case "INSPECTED" -> new OrderUpdateMessage("Đã kiểm tra sản phẩm", subject + " đã được kiểm tra và đang chờ phương án xử lý từ trưởng nhóm.");
+            case "RECEIVED" -> new OrderUpdateMessage("Đã tiếp nhận " + type, subject + " đã được tiếp nhận và đang trong quá trình xử lý.");
+            case "INSPECTED" -> new OrderUpdateMessage("Đã kiểm tra sản phẩm", subject + " đã được kiểm tra và chuyển lên trưởng nhóm để đưa ra phương án xử lý cuối cùng.");
             default -> null;
         };
     }

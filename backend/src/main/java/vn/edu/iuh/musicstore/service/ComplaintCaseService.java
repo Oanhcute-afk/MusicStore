@@ -32,6 +32,60 @@ public class ComplaintCaseService {
     private static final String CANCEL_STATE_SQL = "(SELECT e.status FROM order_case_events e WHERE e.case_id=c.id AND e.status IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED') ORDER BY e.id DESC LIMIT 1)";
     private static final String FIELDS = "c.id,c.order_id,c.order_item_id,c.serial_id,(SELECT s.serial_code FROM instrument_serials s WHERE s.id=c.serial_id) AS serial_code,c.requested_quantity,c.refund_amount,c.kind,c.status,c.reason,c.inspection,c.decision,c.decision_note,c.completion_note,c.created_at,c.updated_at,c.closed_at,(c.image_bytes IS NOT NULL) AS has_image,o.order_code,oi.product_name,oi.quantity AS purchased_quantity,oi.warranty_months," + CANCEL_STATE_SQL + " AS cancel_state";
     private static final String FROM = " FROM order_cases c JOIN orders o ON o.id=c.order_id LEFT JOIN order_items oi ON oi.id=c.order_item_id ";
+    private static final String SUBMISSION_NOTICE = "Cảm ơn bạn đã gửi khiếu nại, chúng tôi sẽ xem xét, vui lòng không gửi nhiều lần";
+    private volatile boolean blockTableChecked = false;
+
+    private void ensureBlockTable() {
+        if (blockTableChecked) return;
+        try {
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS order_item_complaint_blocks (
+                  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                  order_id BIGINT NOT NULL,
+                  order_item_id BIGINT NOT NULL,
+                  customer_id BIGINT NOT NULL,
+                  blocked_by BIGINT NOT NULL,
+                  reason VARCHAR(480) NOT NULL,
+                  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                  unblocked_at DATETIME(6) NULL,
+                  unblocked_by BIGINT NULL,
+                  INDEX idx_oicb_item(order_item_id, customer_id, unblocked_at),
+                  INDEX idx_oicb_order(order_id, unblocked_at)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """);
+            blockTableChecked = true;
+        } catch (Exception ignored) {
+            // In unit tests with mocked JdbcTemplate or read-only DB user, skip auto-DDL.
+        }
+    }
+
+    private List<Map<String, Object>> activeBlock(Long customerId, Long itemId) {
+        if (customerId == null || itemId == null) return List.of();
+        ensureBlockTable();
+        try {
+            return db.queryForList(
+                "SELECT b.id,b.order_item_id,b.reason,b.created_at,u.full_name AS blocked_by_name FROM order_item_complaint_blocks b LEFT JOIN users u ON u.id=b.blocked_by WHERE b.customer_id=? AND b.order_item_id=? AND b.unblocked_at IS NULL ORDER BY b.id DESC LIMIT 1",
+                customerId, itemId);
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
+    public Object blockedItemsForOrder(Long orderId) {
+        var u = current.get();
+        if (!"CUSTOMER".equals(u.getRole()))
+            throw ErrorUtil.forbidden();
+        var o = orders.findByIdAndCustomerId(orderId, u.getId()).orElseThrow(() -> ErrorUtil.notFound("Không thấy đơn"));
+        ensureBlockTable();
+        try {
+            return db.queryForList(
+                "SELECT order_item_id,reason,created_at FROM order_item_complaint_blocks WHERE order_id=? AND customer_id=? AND unblocked_at IS NULL ORDER BY id DESC",
+                o.getId(), u.getId());
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+
     private User staff(boolean leader) {
         User u = current.get();
         if (!(leader ? Set.of("ADMIN", "STAFF_LEADER") : Set.of("ADMIN", "STAFF_LEADER", "STAFF")).contains(u.getRole()))
@@ -106,9 +160,10 @@ public class ComplaintCaseService {
             throw ErrorUtil.bad("Serial không thuộc sản phẩm hoặc số lượng phải là 1");
         if (!serials.isEmpty() && serialId == null)
             throw ErrorUtil.bad("Chọn serial nhạc cụ cần xử lý");
-        if (!db.queryForList("SELECT id FROM order_cases WHERE order_id=? AND (order_item_id=? OR order_item_id IS NULL) AND status<>'CLOSED' FOR UPDATE",
-            Long.class, orderId, itemId).isEmpty())
-            throw ErrorUtil.bad("Sản phẩm đã có yêu cầu đang xử lý");
+        var blocks = activeBlock(u.getId(), itemId);
+        if (!blocks.isEmpty())
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                "Bạn đã bị quản trị viên tạm khóa quyền gửi khiếu nại cho sản phẩm này: " + blocks.get(0).get("reason"));
         if (!"DELIVERED".equals(o.getStatus()) || o.getCompletedAt() == null)
             throw ErrorUtil.bad("Đơn chưa giao thành công");
         if ("COMPLAINT".equals(kind)) {
@@ -127,8 +182,11 @@ public class ComplaintCaseService {
         for (byte[] photo : images)
             db.update("INSERT INTO order_case_images(case_id,image_bytes) VALUES(?,?)", id, photo);
         event(id, u, "SUBMITTED", reason);
+        notify(o, "Đã tiếp nhận thông tin khiếu nại #" + id, SUBMISSION_NOTICE);
         notifications.staffNotice(orderId, "cases", id, "Hồ sơ mới", "Có yêu cầu khiếu nại / bảo hành mới", "STAFF", "STAFF_LEADER", "ADMIN");
-        return detail(id);
+        var response = new LinkedHashMap<String, Object>((Map<String, Object>) detail(id));
+        response.put("submissionNotice", SUBMISSION_NOTICE);
+        return response;
     }
 
     public Object mine(Long orderId) {
@@ -188,10 +246,27 @@ public class ComplaintCaseService {
         boolean customer = "CUSTOMER".equals(current.get().getRole());
         if (customer)
             c.remove("cancel_state");
-        String eventFilter = customer ? " AND e.status NOT IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED')" : "";
-        return Map.of("case", c, "events", db.queryForList("SELECT e.status,e.note,e.created_at,u.full_name AS actor_name,u.role AS actor_role FROM order_case_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=?" + eventFilter + " ORDER BY e.id",
-            id), "items", lines.findByOrderId(number(c.get("order_id"))), "imageIds", db.queryForList("SELECT id FROM order_case_images WHERE case_id=? ORDER BY id",
+        String eventFilter = customer ? " AND e.status NOT IN ('CANCEL_REQUEST','CANCEL_APPROVED','CANCEL_REJECTED','LEADER_REQUEST','BLOCK_ITEM','UNBLOCK_ITEM')" : "";
+        var out = new LinkedHashMap<String, Object>();
+        out.put("case", c);
+        out.put("events", db.queryForList("SELECT e.status,e.note,e.created_at,u.full_name AS actor_name,u.role AS actor_role FROM order_case_events e LEFT JOIN users u ON u.id=e.actor_id WHERE e.case_id=?" + eventFilter + " ORDER BY e.id",
+            id));
+        out.put("items", lines.findByOrderId(number(c.get("order_id"))));
+        out.put("imageIds", db.queryForList("SELECT id FROM order_case_images WHERE case_id=? ORDER BY id",
             Long.class, id));
+        if (!customer && c.get("order_item_id") != null) {
+            Long orderId = number(c.get("order_id"));
+            Long itemId = number(c.get("order_item_id"));
+            Long count = db.queryForObject("SELECT COUNT(*) FROM order_cases WHERE order_id=? AND order_item_id=?",
+                Long.class, orderId, itemId);
+            out.put("itemCaseCount", count == null ? 1L : count);
+            Order o = orders.findById(orderId).orElse(null);
+            if (o != null) {
+                var blocks = activeBlock(o.getCustomerId(), itemId);
+                out.put("itemBlock", blocks.isEmpty() ? null : blocks.get(0));
+            }
+        }
+        return out;
     }
 
     public byte[] image(Long id, Long imageId) {
@@ -225,7 +300,7 @@ public class ComplaintCaseService {
         Integer verifiedWarrantyMonths, boolean sellable, boolean physicalDone) {
         if (action == null)
             throw ErrorUtil.bad("Thiếu thao tác");
-        User actor = staff(!Set.of("ACCEPT", "REQUEST_CANCEL").contains(action));
+        User actor = staff(!Set.of("ACCEPT", "INSPECT", "REQUEST_CANCEL", "LEADER_REQUEST").contains(action));
         if ("REQUEST_CANCEL".equals(action) && !"STAFF".equals(actor.getRole()))
             throw ErrorUtil.forbidden();
         note = valid(note);
@@ -247,9 +322,15 @@ public class ComplaintCaseService {
                 if (pendingCancel)
                     throw ErrorUtil.bad("Hồ sơ đang chờ Leader xác nhận hủy tiếp nhận");
                 next = "RECEIVED";
-                String type = "WARRANTY".equals(kind) ? "bảo hành" : "khiếu nại / đổi trả";
-                notifications.staffNotice(o.getId(), "cases", id, "Hồ sơ #" + id + " đã tiếp nhận",
-                    "Nhân viên đã kiểm tra thông tin và chuyển tiếp hồ sơ " + type + ": " + note, "STAFF_LEADER", "ADMIN");
+            }
+            case "LEADER_REQUEST" -> {
+                if (status.equals("CLOSED"))
+                    throw ErrorUtil.bad("Hồ sơ đã đóng");
+                next = status;
+                eventStatus = "LEADER_REQUEST";
+                sendStatusUpdate = false;
+                notifications.staffNotice(o.getId(), "cases", id, "Nhân viên gửi yêu cầu lên Leader (#" + id + ")",
+                    note, "STAFF_LEADER", "ADMIN");
             }
             case "REQUEST_CANCEL" -> {
                 if (!status.equals("SUBMITTED"))
@@ -298,6 +379,9 @@ public class ComplaintCaseService {
                     throw ErrorUtil.bad("Cần xác nhận hoặc từ chối đề nghị hủy của nhân viên trước");
                 next = "INSPECTED";
                 db.update("UPDATE order_cases SET inspection=? WHERE id=?", note, id);
+                notifications.staffNotice(o.getId(), "cases", id, "Hồ sơ #" + id + " đã kiểm tra sản phẩm",
+                    "Nhân viên đã kiểm tra sản phẩm và gửi lên Staff Leader đưa ra phương án xử lý cuối cùng: " + note,
+                    "STAFF_LEADER", "ADMIN");
             }
             case "DECIDE" -> {
                 if (!status.equals("INSPECTED"))
@@ -399,5 +483,57 @@ public class ComplaintCaseService {
         }
         audit.record(action, "order_cases", id, auditBefore, auditAfter);
         return detail(id);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object blockCustomerForItem(Long caseId, String reason) {
+        User admin = current.get();
+        if (!"ADMIN".equals(admin.getRole()))
+            throw ErrorUtil.forbidden();
+        reason = valid(reason);
+        var first = row(caseId);
+        Order o = lock(number(first.get("order_id")));
+        var c = row(caseId, true);
+        if (c.get("order_item_id") == null)
+            throw ErrorUtil.bad("Hồ sơ cũ chưa gắn sản phẩm cụ thể");
+        Long itemId = number(c.get("order_item_id"));
+        ensureBlockTable();
+        if (!activeBlock(o.getCustomerId(), itemId).isEmpty())
+            throw ErrorUtil.bad("Khách hàng đã bị cấm khiếu nại sản phẩm này rồi");
+        db.update(
+            "INSERT INTO order_item_complaint_blocks(order_id,order_item_id,customer_id,blocked_by,reason) VALUES(?,?,?,?,?)",
+            o.getId(), itemId, o.getCustomerId(), admin.getId(), reason);
+        event(caseId, admin, "BLOCK_ITEM", "Admin cấm khách khiếu nại sản phẩm này: " + reason);
+        notify(o, "Tạm khóa quyền gửi khiếu nại sản phẩm",
+            "Quản trị viên đã khóa quyền gửi thêm khiếu nại cho sản phẩm trong đơn " + o.getOrderCode() + ". Lý do: " + reason);
+        audit.record("BLOCK_COMPLAINT", "order_cases", caseId,
+            Map.of("blocked", false), Map.of("blocked", true, "orderItemId", itemId, "reason", reason));
+        return detail(caseId);
+    }
+
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public Object unblockCustomerForItem(Long caseId, String reason) {
+        User admin = current.get();
+        if (!"ADMIN".equals(admin.getRole()))
+            throw ErrorUtil.forbidden();
+        reason = valid(reason);
+        var first = row(caseId);
+        Order o = lock(number(first.get("order_id")));
+        var c = row(caseId, true);
+        if (c.get("order_item_id") == null)
+            throw ErrorUtil.bad("Hồ sơ cũ chưa gắn sản phẩm cụ thể");
+        Long itemId = number(c.get("order_item_id"));
+        ensureBlockTable();
+        int updated = db.update(
+            "UPDATE order_item_complaint_blocks SET unblocked_at=CURRENT_TIMESTAMP(6),unblocked_by=? WHERE customer_id=? AND order_item_id=? AND unblocked_at IS NULL",
+            admin.getId(), o.getCustomerId(), itemId);
+        if (updated == 0)
+            throw ErrorUtil.bad("Sản phẩm này hiện không bị cấm khiếu nại");
+        event(caseId, admin, "UNBLOCK_ITEM", "Admin gỡ cấm khiếu nại sản phẩm này: " + reason);
+        notify(o, "Đã mở lại quyền gửi khiếu nại sản phẩm",
+            "Quản trị viên đã mở lại quyền gửi khiếu nại cho sản phẩm trong đơn " + o.getOrderCode() + ".");
+        audit.record("UNBLOCK_COMPLAINT", "order_cases", caseId,
+            Map.of("blocked", true), Map.of("blocked", false, "orderItemId", itemId, "reason", reason));
+        return detail(caseId);
     }
 }

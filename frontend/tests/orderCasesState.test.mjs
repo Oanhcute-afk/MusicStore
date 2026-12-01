@@ -2,52 +2,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   getCaseNextAction,
-  canStaffRequestCancel,
+  canStaffEscalateToLeader,
+  canAdminManageComplaintBlock,
   canLeaderReviewCancel,
-  isPendingCancelRequest,
   latestCancelRequestEvent
 } from '../src/components/orderCasesState.mjs';
 
-test('STAFF on SUBMITTED case can either ACCEPT (forward to leader) or REQUEST_CANCEL', () => {
+test('STAFF can ACCEPT SUBMITTED, INSPECT RECEIVED, and escalate to leader repeatedly while open', () => {
   const submitted = { id: 1, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+  const received = { id: 1, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+  const inspected = { id: 1, status: 'INSPECTED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+  const closed = { id: 1, status: 'CLOSED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
 
   assert.equal(getCaseNextAction(submitted, 'STAFF'), 'ACCEPT');
-  assert.equal(canStaffRequestCancel(submitted, 'STAFF'), true);
-  assert.equal(canLeaderReviewCancel(submitted, 'STAFF'), false);
+  assert.equal(getCaseNextAction(received, 'STAFF'), 'INSPECT');
+  assert.equal(getCaseNextAction(inspected, 'STAFF'), null);
+  assert.equal(canStaffEscalateToLeader(submitted, 'STAFF'), true);
+  assert.equal(canStaffEscalateToLeader(received, 'STAFF'), true);
+  assert.equal(canStaffEscalateToLeader(inspected, 'STAFF'), true);
+  assert.equal(canStaffEscalateToLeader(closed, 'STAFF'), false);
+  assert.equal(canAdminManageComplaintBlock(received, 'STAFF'), false);
 });
 
-test('STAFF after RECEIVED can only view or supplement info (no INSPECT, no REQUEST_CANCEL)', () => {
-  const received = { id: 1, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+test('STAFF_LEADER and ADMIN can DECIDE and COMPLETE; only ADMIN can ban customer complaint per item', () => {
+  const inspected = { id: 2, status: 'INSPECTED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
+  const decided = { id: 2, status: 'DECIDED', order_item_id: 10, requested_quantity: 1, decision: 'REFUND' };
 
-  assert.equal(getCaseNextAction(received, 'STAFF'), null);
-  assert.equal(canStaffRequestCancel(received, 'STAFF'), false);
-  assert.equal(canLeaderReviewCancel(received, 'STAFF'), false);
-});
-
-test('STAFF with pending CANCEL_REQUEST on SUBMITTED cannot accept or submit duplicate cancel request', () => {
-  const pending = { id: 2, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
-
-  assert.equal(isPendingCancelRequest(pending), true);
-  assert.equal(getCaseNextAction(pending, 'STAFF'), null);
-  assert.equal(canStaffRequestCancel(pending, 'STAFF'), false);
-  assert.equal(canLeaderReviewCancel(pending, 'STAFF'), false);
-});
-
-test('STAFF_LEADER and ADMIN review pending cancel request on SUBMITTED or RECEIVED', () => {
-  const pendingSubmitted = { id: 3, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REQUEST' };
-  const afterRejectSubmitted = { id: 3, status: 'SUBMITTED', order_item_id: 10, requested_quantity: 1, cancel_state: 'CANCEL_REJECTED' };
-  const received = { id: 4, status: 'RECEIVED', order_item_id: 10, requested_quantity: 1, cancel_state: null };
-
-  for (const role of ['STAFF_LEADER', 'ADMIN']) {
-    assert.equal(getCaseNextAction(pendingSubmitted, role), null);
-    assert.equal(canLeaderReviewCancel(pendingSubmitted, role), true);
-    assert.equal(canStaffRequestCancel(pendingSubmitted, role), false);
-
-    assert.equal(getCaseNextAction(afterRejectSubmitted, role), 'ACCEPT');
-    assert.equal(canLeaderReviewCancel(afterRejectSubmitted, role), false);
-
-    assert.equal(getCaseNextAction(received, role), 'INSPECT');
-  }
+  assert.equal(getCaseNextAction(inspected, 'STAFF_LEADER'), 'DECIDE');
+  assert.equal(getCaseNextAction(decided, 'STAFF_LEADER'), 'COMPLETE');
+  assert.equal(canAdminManageComplaintBlock(inspected, 'STAFF_LEADER'), false);
+  assert.equal(canAdminManageComplaintBlock(inspected, 'ADMIN'), true);
+  assert.equal(canLeaderReviewCancel({ ...inspected, status: 'RECEIVED', cancel_state: 'CANCEL_REQUEST' }, 'ADMIN'), true);
 });
 
 test('latestCancelRequestEvent returns the newest CANCEL_REQUEST entry', () => {

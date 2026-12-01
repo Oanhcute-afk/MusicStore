@@ -2854,3 +2854,26 @@ ALTER TABLE wishlists
 
 -- Kiem tra sau khi chay:
 -- SHOW COLUMNS FROM wishlists LIKE 'saved_price';
+
+-- MusicStore - Chat ho tro: danh dau tin nhan co kem anh (ChatMessage.hasImage).
+-- Chay 1 lan trong HeidiSQL sau khi backup database; an toan khi chay lai.
+ALTER TABLE chat_messages
+    ADD COLUMN IF NOT EXISTS has_image BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- Kiem tra sau khi chay:
+-- SHOW COLUMNS FROM chat_messages LIKE 'has_image';
+
+-- MusicStore - Admin cam khach gui them khieu nai cho mot san pham trong don.
+CREATE TABLE IF NOT EXISTS order_item_complaint_blocks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id BIGINT NOT NULL,
+    order_item_id BIGINT NOT NULL,
+    customer_id BIGINT NOT NULL,
+    blocked_by BIGINT NOT NULL,
+    reason VARCHAR(480) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    unblocked_at DATETIME(6) NULL,
+    unblocked_by BIGINT NULL,
+    INDEX idx_oicb_item(order_item_id, customer_id, unblocked_at),
+    INDEX idx_oicb_order(order_id, unblocked_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
