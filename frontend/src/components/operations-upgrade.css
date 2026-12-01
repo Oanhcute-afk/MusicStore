@@ -39,47 +39,178 @@
   margin-bottom: 22px;
 }
 .ms-work-metric {
+  position: relative;
   cursor: pointer;
   font: inherit;
+  border-radius: 12px;
+  border: 1px solid #e5dace;
+  border-top-width: 3px;
+  border-top-color: #8b5737;
+  background: #fffdfa;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.ms-work-metric:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(44, 37, 31, 0.08);
+}
+.ms-work-metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.ms-work-metric-head svg {
+  opacity: 0.78;
+  flex-shrink: 0;
+}
+.ms-work-metric strong {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
 .ms-work-metric.selected {
-  border: 2px solid #98643e;
+  border-color: #8b5737;
+  box-shadow: 0 0 0 2px rgba(139, 87, 55, 0.18), 0 8px 18px rgba(44, 37, 31, 0.06);
+  background: #fcf7f0;
 }
-.ms-work-metric.soon,.ms-work-row .soon {
+.ms-work-metric.soon {
   color: #9a631b;
+  border-top-color: #c8872a;
 }
-.ms-work-metric.overdue,.ms-work-row .overdue {
+.ms-work-metric.soon.selected {
+  border-color: #c8872a;
+  box-shadow: 0 0 0 2px rgba(200, 135, 42, 0.18), 0 8px 18px rgba(44, 37, 31, 0.06);
+  background: #fffaf1;
+}
+.ms-work-metric.overdue {
   color: #b13e32;
+  border-top-color: #b33c2f;
 }
-.ms-work-row .on-time {
-  color: #247747;
+.ms-work-metric.overdue.selected {
+  border-color: #b33c2f;
+  box-shadow: 0 0 0 2px rgba(179, 60, 47, 0.16), 0 8px 18px rgba(44, 37, 31, 0.06);
+  background: #fff7f6;
+}
+.ms-work-hint {
+  margin: 4px 0 14px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #756e66;
 }
 .ms-work-list {
   display: grid;
+  gap: 6px;
 }
 .ms-work-row {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto 20px;
-  gap: 12px;
+  grid-template-columns: minmax(0,1fr) auto 18px;
+  gap: 14px;
   text-align: left;
   align-items: center;
-  padding: 14px 0;
-  border: 0;
-  border-top: 1px solid #e1d5c6;
-  background: transparent;
+  padding: 13px 15px;
+  border: 1px solid #ece2d6;
+  border-radius: 10px;
+  background: #fffdfa;
   color: inherit;
   cursor: pointer;
   font: inherit;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .ms-work-row:hover {
-  background: #f1e7d9;
+  background: #faf3e9;
+  border-color: #d9c5ae;
+  box-shadow: 0 4px 12px rgba(44, 37, 31, 0.05);
 }
-.ms-work-row div {
+.ms-work-row:hover .ms-work-chevron {
+  transform: translateX(2px);
+  color: #8b5737;
+}
+.ms-work-row-main {
   display: grid;
   gap: 4px;
+  min-width: 0;
+}
+.ms-work-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-work-row-title b {
+  color: #2c251f;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ms-work-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: #f2e8dc;
+  color: #7a4b2b;
+  border: 1px solid #e3d0ba;
+}
+.ms-work-tag.shipments {
+  background: #e9f1f7;
+  color: #264a66;
+  border-color: #cfe0ed;
+}
+.ms-work-tag.cases {
+  background: #faecea;
+  color: #9e352a;
+  border-color: #ecc9c4;
 }
 .ms-work-row small {
-  color: #776957;
+  color: #6f6255;
+  font-size: 13px;
+}
+.ms-work-deadline {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ms-work-deadline.on-time {
+  color: #1f6b3f;
+  background: #eaf6ee;
+  border: 1px solid #c6e6d1;
+}
+.ms-work-deadline.soon {
+  color: #945d14;
+  background: #fef4e2;
+  border: 1px solid #f0d5a4;
+}
+.ms-work-deadline.overdue {
+  color: #a9362a;
+  background: #fdeceb;
+  border: 1px solid #f2c4bf;
+}
+.ms-work-chevron {
+  color: #9d8d7d;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+.ms-work-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 16px;
+  border-radius: 10px;
+  border: 1px dashed #dfd2c4;
+  background: #faf6f0;
+  color: #6f6255;
+  font-size: 13.5px;
+}
+.ms-work-empty svg {
+  color: #247747;
+  flex-shrink: 0;
 }
 .ms-advanced-filter {
   border-top: 1px solid #e5d8c9;

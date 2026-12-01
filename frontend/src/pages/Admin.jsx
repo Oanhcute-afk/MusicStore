@@ -27,6 +27,7 @@ import { useAuth } from '../context/AuthContext';
 import { LayoutDashboard, ShoppingBag, Truck, ShieldAlert, MessageSquare, Star, MessageCircle, PackagePlus, TrendingUp, History, BarChart3, Award, ArrowLeft } from 'lucide-react';
 import './shipment-create.css';
 import './order-transition-layout.css';
+import '../components/staff-ui.css';
 const catalogSchemas = {
     products: {
         label: 'Nhạc cụ',
@@ -1933,22 +1934,47 @@ export function Staff() {
   const {
     data: alerts
   } = useDashboard('month', leader);
-  const tabs = [
-    ['overview', 'Dashboard'],
-    ['orders', 'Đơn hàng'],
-    ['shipments', 'Giao hàng'],
-    ['cases', 'Khiếu nại & bảo hành'],
-    ['chat', 'Chat'],
-    ['reviews', 'Đánh giá'],
-    ['comments-replies', 'Bình luận'],
-    ...(leader ? [
-      ['stock', 'Nhập kho'],
-      ['reorder', 'Dự báo nhập kho'],
-      ['audit', 'Nhật ký hoạt động'],
-      ['reports', 'Báo cáo'],
-      ['support-ratings', 'Chất lượng hỗ trợ']
-    ] : [])
+  const staffGroups = [
+    {
+      id: 'ops',
+      label: 'Vận hành',
+      items: [
+        ['overview', 'Dashboard', LayoutDashboard, 'Tổng quan công việc ưu tiên và hiệu suất vận hành'],
+        ['orders', 'Đơn hàng', ShoppingBag, 'Theo dõi, phân công và xử lý đơn đặt hàng'],
+        ['shipments', 'Giao hàng', Truck, 'Tạo vận đơn và cập nhật tiến độ giao hàng'],
+        ['cases', 'Khiếu nại & bảo hành', ShieldAlert, 'Tiếp nhận và giải quyết yêu cầu sau bán hàng']
+      ]
+    },
+    {
+      id: 'care',
+      label: 'Chăm sóc khách hàng',
+      items: [
+        ['chat', 'Chat', MessageSquare, 'Hỗ trợ tư vấn và giải đáp khách hàng trực tuyến'],
+        ['reviews', 'Đánh giá', Star, 'Kiểm duyệt và phản hồi đánh giá sản phẩm'],
+        ['comments-replies', 'Bình luận', MessageCircle, 'Quản lý hỏi đáp và bình luận trên sản phẩm']
+      ]
+    },
+    ...(leader ? [{
+      id: 'leader',
+      label: 'Quản lý & báo cáo',
+      items: [
+        ['stock', 'Nhập kho', PackagePlus, 'Ghi nhận phiếu nhập và cập nhật tồn kho'],
+        ['reorder', 'Dự báo nhập kho', TrendingUp, 'Theo dõi SKU sắp hết hàng và đề xuất nhập thêm'],
+        ['audit', 'Nhật ký hoạt động', History, 'Tra cứu lịch sử thao tác nghiệp vụ trong hệ thống'],
+        ['reports', 'Báo cáo', BarChart3, 'Thống kê doanh thu và chỉ số kinh doanh'],
+        ['support-ratings', 'Chất lượng hỗ trợ', Award, 'Đánh giá mức độ hài lòng của khách hàng khi hỗ trợ']
+      ]
+    }] : [])
   ];
+  const tabs = staffGroups.flatMap(g => g.items);
+  const currentTab = tabs.find(t => t[0] === tab);
+  const roleLabel = user.role === 'ADMIN' ? 'Quản trị viên' : user.role === 'STAFF_LEADER' ? 'Trưởng nhóm' : 'Nhân viên';
+  const initials = (user.fullName || user.email || 'NV')
+    .trim()
+    .split(/\s+/)
+    .slice(-2)
+    .map(w => w[0]?.toUpperCase() || '')
+    .join('') || 'NV';
   useEffect(() => {
     const next = params.get('tab');
     if (tabs.some(([key]) => key === next)) {
@@ -1987,32 +2013,71 @@ export function Staff() {
     initialQuery={task?.code}
     initialReadyCode={task?.tab === 'ready' ? task.code : undefined}
   /> : tab === 'chat' ? <StaffChat /> : tab === 'reviews' ? <ReviewsManager /> : tab === 'comments-replies' ? <ProductCommentsManager /> : <StockManager />;
-  return <div className="admin-layout">
-    <aside className="admin-sidebar">
-      <h2>MusicStore <small>
-        {leader ? 'STAFF LEADER' : 'STAFF'}
-      </small></h2>
-      {tabs.map(([k, n]) => <button key={k} className={tab === k ? 'active' : ''} onClick={() => navigate(k)}>
-        {n}
-        {k === 'orders' && alerts?.pending > 0 && <span className="ms-admin-count">
-          {alerts.pending}
-        </span>}
-        {k === 'cases' && alerts?.newComplaints > 0 && <span className="ms-admin-count">
-          {alerts.newComplaints}
-        </span>}
-      </button>)}
-      <Link to="/">← Trở về website</Link>
+  return <div className="admin-layout ms-staff-layout">
+    <aside className="admin-sidebar ms-staff-sidebar">
+      <div className="ms-staff-brand">
+        <h2>MusicStore <small>
+          {leader ? 'STAFF LEADER' : 'STAFF'}
+        </small></h2>
+      </div>
+      <nav className="ms-staff-nav" aria-label="Điều hướng nhân viên">
+        {staffGroups.map(group => <div className="ms-staff-group" key={group.id}>
+          <span className="ms-staff-group-title">{group.label}</span>
+          {group.items.map(([k, n, Icon]) => <button
+            type="button"
+            key={k}
+            className={tab === k ? 'active' : ''}
+            aria-current={tab === k ? 'page' : undefined}
+            onClick={() => navigate(k)}
+          >
+            <Icon size={17} aria-hidden="true" />
+            <span className="ms-staff-nav-label">{n}</span>
+            {k === 'orders' && alerts?.pending > 0 && <span className="ms-admin-count">
+              {alerts.pending}
+            </span>}
+            {k === 'cases' && alerts?.newComplaints > 0 && <span className="ms-admin-count">
+              {alerts.newComplaints}
+            </span>}
+          </button>)}
+        </div>)}
+      </nav>
+      <div className="ms-staff-sidebar-footer">
+        <div className="ms-staff-user">
+          <span className="ms-staff-avatar" aria-hidden="true">{initials}</span>
+          <div className="ms-staff-user-meta">
+            <strong>{user.fullName}</strong>
+            <span>{roleLabel}</span>
+          </div>
+        </div>
+        <Link to="/" className="ms-staff-back-link">
+          <ArrowLeft size={15} aria-hidden="true" />
+          <span>Trở về website</span>
+        </Link>
+      </div>
     </aside>
     <div className="admin-main">
-      <div className="admin-title">
-        <div>
+      <header className="admin-title ms-staff-header">
+        <div className="ms-staff-header-copy">
           <span className="eyebrow dark">ĐIỀU HÀNH CỬA HÀNG</span>
           <h1>
-            {tabs.find(t => t[0] === tab)?.[1]}
+            {currentTab?.[1]}
           </h1>
-          <p>Xin chào, {user.fullName}</p>
+          {currentTab?.[3] && <p className="ms-staff-header-sub">{currentTab[3]}</p>}
         </div>
-    </div>;
+        <div className="ms-staff-header-right">
+          <div className="ms-staff-greeting">
+            <span>Xin chào,</span>
+            <strong>{user.fullName}</strong>
+          </div>
+          <span className="ms-staff-role-pill">
+            <span className="ms-staff-role-dot" aria-hidden="true" />
+            {roleLabel}
+          </span>
+        </div>
+      </header>
+      {content}
+    </div>
+  </div>;
 }
 export function ProductCommentsManager() {
     const [productId, setProductId] = useState(''),

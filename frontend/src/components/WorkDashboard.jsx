@@ -2,9 +2,10 @@ import { duration, filterWorkTasks, workDeadlineClass } from './workDashboardSta
 import { LoadingSkeleton } from './Feedback';
 import { loadError } from './LoadState.jsx';
 import { useEffect, useState } from 'react';
-import { Clock, RefreshCw, ChevronRight } from 'lucide-react';
+import { Clock, RefreshCw, ChevronRight, ClipboardList, AlertTriangle, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api } from '../api';
 import './operations-upgrade.css';
+const taskCategoryLabel = tab => tab === 'cases' ? 'Khiếu nại' : tab === 'shipments' || tab === 'ready' ? 'Giao hàng' : tab === 'orders' ? 'Đơn hàng' : 'Công việc';
 export default function WorkDashboard({
   onOpen
 }) {
@@ -67,25 +68,28 @@ export default function WorkDashboard({
     {!data ? loading ? <LoadingSkeleton /> : <p className="muted">Chưa tải được danh sách. Hãy bấm Làm mới để thử lại.</p> : <>
       <div className="ms-ops-metrics">
         {[
-          ['all', 'Chờ xử lý', data.summary.pending],
-          ['soon', 'Sắp quá hạn', data.summary.soon],
-          ['overdue', 'Đã quá hạn', data.summary.overdue]
-        ].map(([k, l, v]) => <button
+          ['all', 'Chờ xử lý', data.summary.pending, ClipboardList],
+          ['soon', 'Sắp quá hạn', data.summary.soon, AlertTriangle],
+          ['overdue', 'Đã quá hạn', data.summary.overdue, AlertCircle]
+        ].map(([k, l, v, Icon]) => <button
           type="button"
           aria-pressed={filter === k}
           className={'panel ms-work-metric ' + k + (filter === k ? ' selected' : '')}
           key={k}
           onClick={() => F(k)}
         >
-          <small>
-            {l}
-          </small>
+          <span className="ms-work-metric-head">
+            <small>
+              {l}
+            </small>
+            <Icon size={17} aria-hidden="true" />
+          </span>
           <strong>
             {v}
           </strong>
         </button>)}
       </div>
-      <small className="muted">Sắp quá hạn: còn tối đa 2 giờ. Tổng chờ xử lý bao gồm cả các việc sắp/quá hạn. Các mốc tính theo giờ liên tục, không tự động đổi trạng thái đơn.</small>
+      <p className="ms-work-hint">Sắp quá hạn: còn tối đa 2 giờ. Tổng chờ xử lý bao gồm cả các việc sắp/quá hạn. Các mốc tính theo giờ liên tục, không tự động đổi trạng thái đơn.</p>
       <div className="ms-work-list">
         {tasks.length ? tasks.map(t => <button
           type="button"
@@ -93,23 +97,31 @@ export default function WorkDashboard({
           className="ms-work-row"
           onClick={() => onOpen(t)}
         >
-          <div>
-            <b>
-              {t.tab === 'cases' ? `Hồ sơ #${t.id} · ` : ''}
-              {t.code}
-            </b>
+          <div className="ms-work-row-main">
+            <div className="ms-work-row-title">
+              <span className={'ms-work-tag ' + (t.tab === 'cases' ? 'cases' : t.tab === 'shipments' || t.tab === 'ready' ? 'shipments' : 'orders')}>
+                {taskCategoryLabel(t.tab)}
+              </span>
+              <b>
+                {t.tab === 'cases' ? `Hồ sơ #${t.id} · ` : ''}
+                {t.code}
+              </b>
+            </div>
             <small>
               {t.task}
             </small>
           </div>
           <span
-            className={workDeadlineClass(t.remaining_minutes)}
+            className={'ms-work-deadline ' + workDeadlineClass(t.remaining_minutes)}
           >
             {t.remaining_minutes < 0 ? 'Quá hạn ' : 'Còn '}
             {duration(t.remaining_minutes)}
           </span>
-          <ChevronRight size={16} />
-        </button>) : <p className="muted">Không có công việc phù hợp trong danh sách.</p>}
+          <ChevronRight size={16} className="ms-work-chevron" aria-hidden="true" />
+        </button>) : <div className="ms-work-empty">
+          <CheckCircle2 size={20} aria-hidden="true" />
+          <span>Không có công việc phù hợp trong danh sách.</span>
+        </div>}
       </div>
       {data.summary.pending > data.limit && <p className="muted small">Đang hiển thị tối đa {data.limit} việc ưu tiên. Xem thêm ở các mục nghiệp vụ.</p>}
     </>}
