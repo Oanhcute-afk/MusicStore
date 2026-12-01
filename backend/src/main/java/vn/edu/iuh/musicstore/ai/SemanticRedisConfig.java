@@ -18,9 +18,20 @@ import redis.clients.jedis.JedisPooled;
 @Profile("semantic")
 public class SemanticRedisConfig {
     @Bean(destroyMethod = "close")
-    public JedisPooled semanticJedis(@Value("${app.ai.redis.host:localhost}") String host,
-    @Value("${app.ai.redis.port:6379}") int port) {
-        return new JedisPooled(host, port);
+    public JedisPooled semanticJedis(
+            @Value("${app.ai.redis.url:}") String url,
+            @Value("${app.ai.redis.host:localhost}") String host,
+            @Value("${app.ai.redis.port:6379}") int port,
+            @Value("${app.ai.redis.username:}") String username,
+            @Value("${app.ai.redis.password:}") String password) {
+        if (url != null && !url.isBlank()) {
+            return new JedisPooled(url.trim());
+        }
+        if (password != null && !password.isBlank()) {
+            String user = (username == null || username.isBlank()) ? "default" : username.trim();
+            return new JedisPooled(host.trim(), port, user, password);
+        }
+        return new JedisPooled(host.trim(), port);
     }
 
     @Bean
