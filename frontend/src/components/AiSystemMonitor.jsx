@@ -222,7 +222,7 @@ export default function AiSystemMonitor() {
         <div className="ms-ai-monitor-header">
           <div>
             <h3>Đồng bộ Redis Vector Store</h3>
-            <p>Tự động kiểm tra thay đổi mỗi 30 giây, tối đa 20 sản phẩm/lượt tự động.</p>
+            <p>Tự động đồng bộ 1 lần khi khởi động hệ thống; có thể bấm đồng bộ thủ công khi cần.</p>
           </div>
           <span className={'ms-ai-monitor-chip ' + (syncError ? 'error' : busy ? 'working' : '')}>
             {!syncReady ? 'Chưa cấu hình' : busy ? 'Đang đồng bộ' : syncError ? 'Lần gần nhất thất bại' : sync?.status === 'SUCCESS' ? 'Đã kiểm tra danh mục' : 'Chưa có kết quả'}

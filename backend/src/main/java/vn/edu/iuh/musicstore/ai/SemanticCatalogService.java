@@ -13,8 +13,9 @@ import vn.edu.iuh.musicstore.model.*;
 import vn.edu.iuh.musicstore.repository.*;
 import vn.edu.iuh.musicstore.service.CatalogService;
 import java.util.*;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.LoggerFactory;
 import java.util.concurrent.*;
@@ -35,6 +36,7 @@ public class SemanticCatalogService {
     private final String prefix;
     private final ReentrantLock syncLock = new ReentrantLock();
     private final AtomicBoolean queued = new AtomicBoolean();
+    private final AtomicBoolean initialSyncTriggered = new AtomicBoolean();
     private final VectorSyncTelemetry telemetry = new VectorSyncTelemetry();
     private long lastManualRequest;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -108,10 +110,10 @@ public class SemanticCatalogService {
         }
         return Map.of("mode", "redis-vector", "semanticEnabled", true, "results", results);
     }
-    /** Dedicated worker: slow embeddings must not block order lifecycle scheduling. */
-    @Scheduled(initialDelay = 15000, fixedDelay = 30000)
+    /** Dedicated worker: sync once on startup instead of polling every 30s; manual sync stays available for Admin. */
+    @EventListener(ApplicationReadyEvent.class)
     public void scheduleSync() {
-        if (enabled())
+        if (enabled() && initialSyncTriggered.compareAndSet(false, true))
             enqueue(false, "AUTO");
     }
 
