@@ -1720,6 +1720,7 @@ export function ReviewsManager() {
     const canReply = ['STAFF', 'STAFF_LEADER', 'ADMIN'].includes(user?.role);
     const [items, setItems] = useState([]);
     const [replyText, setReplyText] = useState({});
+    const [editingIds, setEditingIds] = useState({});
     const [savingId, setSavingId] = useState(null);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
@@ -1744,6 +1745,29 @@ export function ReviewsManager() {
             setError(errorText(err));
         }
     }
+    function startEdit(review) {
+        setError('');
+        setSuccess('');
+        setReplyText(previous => ({
+            ...previous,
+            [review.id]: review.staffReply ?? ''
+        }));
+        setEditingIds(previous => ({
+            ...previous,
+            [review.id]: true
+        }));
+    }
+    function cancelEdit(review) {
+        setReplyText(previous => ({
+            ...previous,
+            [review.id]: review.staffReply ?? ''
+        }));
+        setEditingIds(previous => {
+            const next = { ...previous };
+            delete next[review.id];
+            return next;
+        });
+    }
     async function reply(review) {
         const content = (replyText[review.id] ?? review.staffReply ?? '').trim();
         if (!content || savingId !== null) return;
@@ -1758,6 +1782,11 @@ export function ReviewsManager() {
                 ...previous,
                 [review.id]: content
             }));
+            setEditingIds(previous => {
+                const next = { ...previous };
+                delete next[review.id];
+                return next;
+            });
             await load();
             setSuccess(`Đã phản hồi đánh giá #${review.id}. Phản hồi xuất hiện trong trang sản phẩm.`);
         } catch (err) {
@@ -1823,27 +1852,65 @@ export function ReviewsManager() {
                         {i.content || 'Khách hàng đã chấm điểm sản phẩm.'}
                     </td>
                     <td className="ms-staff-review-cell">
-                        {canReply && i.isVisible ? <>
-                <textarea
-                    rows={3}
-                    maxLength={2000}
-                    aria-label={`Trả lời đánh giá #${i.id}`}
-                    placeholder="Nhập phản hồi của cửa hàng..."
-                    value={replyText[i.id] ?? i.staffReply ?? ''}
-                    onChange={e => setReplyText(previous => ({
-                        ...previous,
-                        [i.id]: e.target.value
-                    }))}
-                />
-                            <button
-                                className="btn primary small"
-                                type="button"
-                                disabled={savingId !== null || !(replyText[i.id] ?? i.staffReply ?? '').trim()}
-                                onClick={() => reply(i)}
-                            >
-                                {savingId === i.id ? 'Đang lưu...' : i.staffReply ? 'Cập nhật trả lời' : 'Trả lời'}
-                            </button>
-                        </> : i.staffReply ? <div className="ms-existing-reply">
+                        {canReply && i.isVisible ? (() => {
+                            const hasReply = Boolean(i.staffReply && i.staffReply.trim());
+                            const isEditing = Boolean(editingIds[i.id]);
+                            const locked = hasReply && !isEditing;
+                            const value = locked ? i.staffReply : (replyText[i.id] ?? i.staffReply ?? '');
+                            return <>
+                                <textarea
+                                    rows={3}
+                                    maxLength={2000}
+                                    aria-label={`Trả lời đánh giá #${i.id}`}
+                                    placeholder="Nhập phản hồi của cửa hàng..."
+                                    value={value}
+                                    disabled={locked || savingId === i.id}
+                                    readOnly={locked}
+                                    onChange={e => setReplyText(previous => ({
+                                        ...previous,
+                                        [i.id]: e.target.value
+                                    }))}
+                                />
+                                {locked ? (
+                                    <button
+                                        className="btn primary small"
+                                        type="button"
+                                        disabled={savingId !== null}
+                                        onClick={() => startEdit(i)}
+                                    >
+                                        Cập nhật trả lời
+                                    </button>
+                                ) : isEditing ? (
+                                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                        <button
+                                            className="btn primary small"
+                                            type="button"
+                                            disabled={savingId !== null || !value.trim()}
+                                            onClick={() => reply(i)}
+                                        >
+                                            {savingId === i.id ? 'Đang lưu...' : 'Xác nhận'}
+                                        </button>
+                                        <button
+                                            className="btn outline small"
+                                            type="button"
+                                            disabled={savingId === i.id}
+                                            onClick={() => cancelEdit(i)}
+                                        >
+                                            Hủy
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <button
+                                        className="btn primary small"
+                                        type="button"
+                                        disabled={savingId !== null || !value.trim()}
+                                        onClick={() => reply(i)}
+                                    >
+                                        {savingId === i.id ? 'Đang lưu...' : 'Trả lời'}
+                                    </button>
+                                )}
+                            </>;
+                        })() : i.staffReply ? <div className="ms-existing-reply">
                             {i.staffReply}
                         </div> : <span className="muted">Chưa có phản hồi</span>}
                     </td>
