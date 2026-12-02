@@ -2267,7 +2267,7 @@ export function ProductCommentsManager() {
         <div className="ms-comments-header">
             <div>
                 <h2>Phản hồi bình luận sản phẩm</h2>
-                <p className="muted">Mặc định hiển thị tất cả bình luận gốc kèm phản hồi con (10 bình luận/trang). Nhập ID sản phẩm nếu muốn lọc riêng.</p>
+                <p className="muted">Mặc định hiển thị tất cả bình luận kèm phản hồi (10 bình luận/trang). Nhập ID sản phẩm nếu muốn lọc riêng.</p>
             </div>
         </div>
         <form className="compact-form ms-comments-toolbar" onSubmit={applyFilter}>
@@ -2284,7 +2284,7 @@ export function ProductCommentsManager() {
         <Notice error={error} success={success} />
         <div className="ms-manage-paging ms-comments-paging">
             <span>
-                {loading ? 'Đang tải bình luận…' : `Trang ${pageData.pages > 0 ? pageData.page + 1 : 0}/${pageData.pages || 0} · Tổng ${pageData.total || 0} bình luận gốc`}
+                {loading ? 'Đang tải bình luận…' : `Trang ${pageData.pages > 0 ? pageData.page + 1 : 0}/${pageData.pages || 0} · Tổng ${pageData.total || 0} bình luận`}
             </span>
             <button
                 type="button"
@@ -2306,7 +2306,7 @@ export function ProductCommentsManager() {
                 return <article key={c.id} className="panel ms-comment-thread">
                     <header className="ms-comment-thread-head">
                         <div className="ms-comment-thread-tags">
-                            <span className="ms-comment-badge parent">Bình luận cha #{c.id}</span>
+                            <span className="ms-comment-badge parent">Bình luận #{c.id}</span>
                             <span className="ms-comment-product-tag">
                                 Sản phẩm #{c.productId}{c.productName ? ` · ${c.productName}` : ''}
                             </span>
@@ -2334,7 +2334,7 @@ export function ProductCommentsManager() {
 
                     <div className="ms-comment-replies">
                         <div className="ms-comment-replies-label">
-                            Bình luận con / Phản hồi ({replies.length})
+                            Phản hồi ({replies.length})
                         </div>
                         {replies.length > 0 ? replies.map(r => (
                             <div key={r.id} className={`ms-comment-child ${isStaffRole(r.authorRole) ? 'is-staff' : ''}`}>
