@@ -149,12 +149,40 @@ public class AiSystemMonitorService {
             detail = "Kiểm tra bị gián đoạn";
         } catch (ExecutionException ex) {
             status = "ERROR";
-            detail = ex.getCause() == null ? "Không thể kết nối" : ex.getCause().getClass().getSimpleName();
+            Throwable cause = ex.getCause();
+            org.slf4j.LoggerFactory.getLogger(AiSystemMonitorService.class)
+                .warn("AI monitor probe failed", cause == null ? ex : cause);
+            detail = describeError(cause);
         } finally {
             if (future != null && !future.isDone())
                 future.cancel(true);
         }
         return new Probe(status, Instant.now(), TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start), detail);
+    }
+
+    private static String describeError(Throwable cause) {
+        if (cause == null) return "Không thể kết nối";
+        Throwable leaf = cause;
+        while (leaf.getCause() != null && leaf.getCause() != leaf) {
+            leaf = leaf.getCause();
+        }
+        String name = leaf.getClass().getSimpleName();
+        String msg = leaf.getMessage();
+        if (msg == null || msg.isBlank()) {
+            msg = cause.getMessage();
+        }
+        if (msg == null || msg.isBlank()) {
+            return name;
+        }
+        String safe = msg
+            .replaceAll("AIza[0-9A-Za-z_\\-]{20,}", "[REDACTED]")
+            .replaceAll("(?i)(api[_-]?key|key|token)=[^&\\s]+", "$1=[REDACTED]")
+            .replaceAll("\\s+", " ")
+            .trim();
+        if (safe.length() > 160) {
+            safe = safe.substring(0, 160) + "…";
+        }
+        return name + ": " + safe;
     }
 
     @PreDestroy
