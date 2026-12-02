@@ -231,6 +231,18 @@ public class ChatController {
         events.changed(customerId);
     }
 
+    private boolean canViewHistory(User actor, Long customerId, Long roundNo) {
+        if (customerId == null || roundNo == null) {
+            return false;
+        }
+        Long count = "STAFF_LEADER".equals(actor.getRole())
+            ? db.queryForObject("SELECT COUNT(*) FROM support_round_resolutions WHERE customer_id=? AND round_no=?",
+                Long.class, customerId, roundNo)
+            : db.queryForObject("SELECT COUNT(*) FROM support_round_resolutions WHERE customer_id=? AND round_no=? AND staff_id=?",
+                Long.class, customerId, roundNo, actor.getId());
+        return count != null && count > 0;
+    }
+
     @GetMapping("/messages/{id}/image")
     @Transactional(readOnly = true)
     public org.springframework.http.ResponseEntity<byte[]> image(@PathVariable Long id) {
@@ -238,7 +250,12 @@ public class ChatController {
         ChatMessage message = messages.findById(id).orElseThrow(() -> ErrorUtil.notFound("Không có ảnh"));
         if (support(actor)) {
             ThreadState thread = state(message.getCustomerId(), false);
-            requireOwner(thread, actor.getId()); requireRound(thread, message.getRoundNo());
+            boolean activeOwner = thread != null && "ACTIVE".equals(thread.status())
+                && Objects.equals(actor.getId(), thread.staffId())
+                && Objects.equals(thread.round(), message.getRoundNo());
+            if (!activeOwner && !canViewHistory(actor, message.getCustomerId(), message.getRoundNo())) {
+                throw ErrorUtil.forbidden();
+            }
         } else {
             requireCustomer(actor);
             if (!Objects.equals(actor.getId(), message.getCustomerId())) throw ErrorUtil.forbidden();
@@ -388,7 +405,7 @@ public class ChatController {
         if (!"ACTIVE".equals(thread.status())) {
             throw ErrorUtil.bad("Chỉ xác nhận đã giải quyết khi có nhân viên tiếp nhận");
         }
-        db.update("INSERT INTO support_round_resolutions(customer_id,round_no,staff_id) VALUES(?,?,?)",
+        db.update("INSERT IGNORE INTO support_round_resolutions(customer_id,round_no,staff_id) VALUES(?,?,?)",
             actor.getId(), thread.round(), thread.staffId());
         db.update("""
             UPDATE support_conversations SET status='RESOLVED', assigned_staff_id=NULL,
@@ -432,6 +449,70 @@ public class ChatController {
             ORDER BY CASE c.status WHEN 'ACTIVE' THEN 0 WHEN 'WAITING' THEN 1 ELSE 2 END,
                 c.updated_at DESC, c.customer_id DESC
             """, current.get().getId());
+    }
+
+    @GetMapping("/staff/history")
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> staffHistory() {
+        User actor = current.get();
+        requireSupport(actor);
+        int isLeader = "STAFF_LEADER".equals(actor.getRole()) ? 1 : 0;
+        return db.queryForList("""
+            SELECT r.customer_id AS customerId,
+                   c.full_name AS customerName,
+                   r.round_no AS round,
+                   r.staff_id AS staffId,
+                   s.full_name AS staffName,
+                   r.resolved_at AS resolvedAt,
+                   r.stars AS stars,
+                   (SELECT COUNT(*) FROM chat_messages m
+                    WHERE m.customer_id = r.customer_id AND m.round_no = r.round_no) AS messageCount,
+                   (SELECT CASE WHEN m.has_image=1 AND m.content='' THEN '[Ảnh]' ELSE LEFT(m.content,120) END
+                    FROM chat_messages m
+                    WHERE m.customer_id = r.customer_id AND m.round_no = r.round_no
+                    ORDER BY m.id DESC LIMIT 1) AS lastMessage,
+                   (SELECT m.sent_at FROM chat_messages m
+                    WHERE m.customer_id = r.customer_id AND m.round_no = r.round_no
+                    ORDER BY m.id DESC LIMIT 1) AS lastMessageAt
+            FROM support_round_resolutions r
+            JOIN users c ON c.id = r.customer_id
+            JOIN users s ON s.id = r.staff_id
+            WHERE (? = 1 OR r.staff_id = ?)
+            ORDER BY r.resolved_at DESC, r.round_no DESC
+            LIMIT 100
+            """, isLeader, actor.getId());
+    }
+
+    @GetMapping("/staff/history/{customerId}/{roundNo}")
+    @Transactional(readOnly = true)
+    public Map<String, Object> staffHistoryDetail(@PathVariable Long customerId, @PathVariable Long roundNo) {
+        User actor = current.get();
+        requireSupport(actor);
+        List<Map<String, Object>> rows = db.queryForList("""
+            SELECT r.customer_id AS customerId,
+                   c.full_name AS customerName,
+                   r.round_no AS round,
+                   r.staff_id AS staffId,
+                   s.full_name AS staffName,
+                   r.resolved_at AS resolvedAt,
+                   r.stars AS stars
+            FROM support_round_resolutions r
+            JOIN users c ON c.id = r.customer_id
+            JOIN users s ON s.id = r.staff_id
+            WHERE r.customer_id = ? AND r.round_no = ?
+            """, customerId, roundNo);
+        if (rows.isEmpty()) {
+            throw ErrorUtil.notFound("Không tìm thấy lịch sử phiên trò chuyện");
+        }
+        Map<String, Object> row = rows.get(0);
+        Long staffId = row.get("staffId") instanceof Number n ? n.longValue() : null;
+        if (!"STAFF_LEADER".equals(actor.getRole()) && !Objects.equals(actor.getId(), staffId)) {
+            throw ErrorUtil.forbidden();
+        }
+        Map<String, Object> result = new LinkedHashMap<>(row);
+        result.put("status", "RESOLVED");
+        result.put("messages", messages.findByCustomerIdAndRoundNoOrderBySentAtAscIdAsc(customerId, roundNo));
+        return result;
     }
 
     @PutMapping("/staff/customers/{customerId}/read")

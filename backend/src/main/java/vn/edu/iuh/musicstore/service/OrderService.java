@@ -510,7 +510,7 @@ public class OrderService {
     }
 
     private static final Map<String, Set<String>> FLOW = Map.ofEntries(Map.entry("PENDING", Set.of("CONFIRMED", "INFO_INVALID")),
-            Map.entry("CONFIRMED", Set.of("PREPARING", "INFO_INVALID")),
+            Map.entry("CONFIRMED", Set.of("PREPARING")),
             Map.entry("INFO_INVALID", Set.of("PENDING", "CONFIRMED")),
             Map.entry("CANCEL_REQUESTED", Set.of()),
             Map.entry("PREPARING", Set.of("READY_TO_SHIP")),

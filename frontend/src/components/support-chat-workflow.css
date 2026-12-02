@@ -64,3 +64,22 @@
 .ms-cancellation-summary p {
   margin: 6px 0;
 }
+
+.ms-support-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ms-support-tabs button {
+  flex: 1 1 0;
+}
+
+.ms-support-timeout-notice {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: #8a5314;
+  background: #fdf6ea;
+  border-bottom: 1px solid #ecdcc3;
+}

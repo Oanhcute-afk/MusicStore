@@ -804,7 +804,7 @@ function UsersManager() {
 // Luong trang thai don hang chung. Giao hang duoc xu ly rieng trong ShipmentsManager.
 const ORDER_FLOW = {
     PENDING: ['CONFIRMED', 'INFO_INVALID'],
-    CONFIRMED: ['PREPARING', 'INFO_INVALID'],
+    CONFIRMED: ['PREPARING'],
     INFO_INVALID: [],
     CANCEL_REQUESTED: [],
     PREPARING: ['READY_TO_SHIP'],
@@ -2112,59 +2112,204 @@ export function Staff() {
 }
 export function ProductCommentsManager() {
     const [productId, setProductId] = useState(''),
-        [comments, setComments] = useState([]),
+        [appliedProductId, setAppliedProductId] = useState(''),
+        [page, setPage] = useState(0),
+        [pageData, setPageData] = useState({ items: [], total: 0, page: 0, size: 10, pages: 0 }),
+        [loading, setLoading] = useState(false),
+        [busyId, setBusyId] = useState(null),
         [text, setText] = useState({}),
         [error, setError] = useState(''),
         [success, setSuccess] = useState('');
-    const load = () => productId ? api.get(`/comments/product/${productId}`).then(r => setComments(r.data)).catch(e => setError(errorText(e))) : Promise.resolve();
+
+    async function load(targetPage = page, targetProductId = appliedProductId) {
+        setLoading(true);
+        setError('');
+        try {
+            const params = { page: targetPage, size: 10 };
+            if (targetProductId && Number(targetProductId) > 0) {
+                params.productId = Number(targetProductId);
+            }
+            const r = await api.get('/comments/staff', { params });
+            setPageData(r.data);
+            setPage(r.data.page ?? targetPage);
+        } catch (e) {
+            setError(errorText(e));
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    useEffect(() => {
+        load(page, appliedProductId);
+    }, [page, appliedProductId]);
+
+    function applyFilter(e) {
+        e?.preventDefault();
+        const trimmed = String(productId || '').trim();
+        setSuccess('');
+        if (trimmed === appliedProductId && page === 0) {
+            load(0, trimmed);
+        } else {
+            setPage(0);
+            setAppliedProductId(trimmed);
+        }
+    }
+
+    function clearFilter() {
+        setProductId('');
+        setSuccess('');
+        if (appliedProductId === '' && page === 0) {
+            load(0, '');
+        } else {
+            setPage(0);
+            setAppliedProductId('');
+        }
+    }
+
     async function reply(parent) {
+        const content = (text[parent.id] || '').trim();
+        if (!content || busyId === parent.id) return;
+        setBusyId(parent.id);
+        setError('');
+        setSuccess('');
         try {
             await api.post('/comments', {
-                productId: Number(productId),
+                productId: Number(parent.productId),
                 parentId: parent.id,
-                content: text[parent.id]
+                content
             });
             setText(x => ({
                 ...x,
                 [parent.id]: ''
             }));
-            await load();
+            await load(page, appliedProductId);
             setSuccess('Đã phản hồi bình luận');
         } catch (e) {
             setError(errorText(e));
+        } finally {
+            setBusyId(null);
         }
     }
-    return <div>
-        <h2>Phản hồi bình luận sản phẩm</h2>
-        <p className="muted">Nhập ID sản phẩm (xem trong trang Quản lý nhạc cụ) để tải danh sách trao đổi.</p>
-        <div className="compact-form">
+
+    const comments = pageData.items || [];
+    const roleLabel = r => ({ ADMIN: 'Quản trị', STAFF_LEADER: 'Trưởng nhóm', STAFF: 'Nhân viên', CUSTOMER: 'Khách hàng' }[r] || 'Thành viên');
+    const isStaffRole = r => ['ADMIN', 'STAFF', 'STAFF_LEADER'].includes(r);
+    const initialOf = (name, id) => String(name || `#${id}`).trim().charAt(0).toUpperCase() || '?';
+
+    return <div className="ms-comments-manager">
+        <div className="ms-comments-header">
+            <div>
+                <h2>Phản hồi bình luận sản phẩm</h2>
+                <p className="muted">Mặc định hiển thị tất cả bình luận gốc kèm phản hồi con (10 bình luận/trang). Nhập ID sản phẩm nếu muốn lọc riêng.</p>
+            </div>
+        </div>
+        <form className="compact-form ms-comments-toolbar" onSubmit={applyFilter}>
             <input
                 type="number"
-                placeholder="ID sản phẩm"
+                min="1"
+                placeholder="Lọc theo ID sản phẩm (để trống để xem tất cả)"
                 value={productId}
                 onChange={e => setProductId(e.target.value)}
             />
-            <button className="btn primary" onClick={load}>Tải bình luận</button>
-        </div>
+            <button type="submit" className="btn primary" disabled={loading}>Tải bình luận</button>
+            {(appliedProductId || productId) && <button type="button" className="btn outline" onClick={clearFilter} disabled={loading}>Xem tất cả</button>}
+        </form>
         <Notice error={error} success={success} />
-        {comments.map(c => <div key={c.id} className="panel form-panel">
-            <b>{c.parentId ? '↳ Phản hồi' : 'Bình luận'} #{c.id}</b>
-            <p>
-                {c.content}
-            </p>
-            <small>Người gửi #{c.authorId}</small>
-            {!c.parentId && <div className="chat-form">
-                <input
-                    placeholder="Nội dung trả lời..."
-                    value={text[c.id] || ''}
-                    onChange={e => setText({
-                        ...text,
-                        [c.id]: e.target.value
-                    })}
-                />
-                <button disabled={!text[c.id]?.trim()} className="btn small primary" onClick={() => reply(c)}>Trả lời</button>
-            </div>}
-        </div>)}
+        <div className="ms-manage-paging ms-comments-paging">
+            <span>
+                {loading ? 'Đang tải bình luận…' : `Trang ${pageData.pages > 0 ? pageData.page + 1 : 0}/${pageData.pages || 0} · Tổng ${pageData.total || 0} bình luận gốc`}
+            </span>
+            <button
+                type="button"
+                className="btn outline small"
+                disabled={loading || page <= 0}
+                onClick={() => setPage(p => Math.max(0, p - 1))}
+            >Trang trước</button>
+            <button
+                type="button"
+                className="btn outline small"
+                disabled={loading || pageData.pages <= 0 || page + 1 >= pageData.pages}
+                onClick={() => setPage(p => p + 1)}
+            >Trang sau</button>
+        </div>
+        {!loading && !comments.length && <div className="panel form-panel"><p className="muted" style={{ margin: 0 }}>Chưa có bình luận nào.</p></div>}
+        <div className="ms-comment-thread-list">
+            {comments.map(c => {
+                const replies = Array.isArray(c.replies) ? c.replies : [];
+                return <article key={c.id} className="panel ms-comment-thread">
+                    <header className="ms-comment-thread-head">
+                        <div className="ms-comment-thread-tags">
+                            <span className="ms-comment-badge parent">Bình luận cha #{c.id}</span>
+                            <span className="ms-comment-product-tag">
+                                Sản phẩm #{c.productId}{c.productName ? ` · ${c.productName}` : ''}
+                            </span>
+                        </div>
+                        <span className={`ms-comment-status ${replies.length ? 'replied' : 'pending'}`}>
+                            {replies.length ? `Đã phản hồi (${replies.length})` : 'Chưa phản hồi'}
+                        </span>
+                    </header>
+
+                    <div className="ms-comment-parent">
+                        <div className="ms-comment-meta">
+                            <span className={`ms-comment-avatar ${isStaffRole(c.authorRole) ? 'staff' : 'customer'}`}>
+                                {initialOf(c.authorName, c.authorId)}
+                            </span>
+                            <div className="ms-comment-author">
+                                <strong>{c.authorName || `Người dùng #${c.authorId}`}</strong>
+                                <span className={`ms-comment-role ${isStaffRole(c.authorRole) ? 'staff' : 'customer'}`}>
+                                    {roleLabel(c.authorRole)}
+                                </span>
+                                <small className="muted">#{c.authorId}{c.createdAt ? ` · ${dateText(c.createdAt)}` : ''}</small>
+                            </div>
+                        </div>
+                        <p className="ms-comment-body">{c.content}</p>
+                    </div>
+
+                    <div className="ms-comment-replies">
+                        <div className="ms-comment-replies-label">
+                            Bình luận con / Phản hồi ({replies.length})
+                        </div>
+                        {replies.length > 0 ? replies.map(r => (
+                            <div key={r.id} className={`ms-comment-child ${isStaffRole(r.authorRole) ? 'is-staff' : ''}`}>
+                                <div className="ms-comment-meta">
+                                    <span className={`ms-comment-avatar small ${isStaffRole(r.authorRole) ? 'staff' : 'customer'}`}>
+                                        {initialOf(r.authorName, r.authorId)}
+                                    </span>
+                                    <div className="ms-comment-author">
+                                        <span className="ms-comment-badge child">↳ Phản hồi #{r.id}</span>
+                                        <strong>{r.authorName || `Người dùng #${r.authorId}`}</strong>
+                                        <span className={`ms-comment-role ${isStaffRole(r.authorRole) ? 'staff' : 'customer'}`}>
+                                            {roleLabel(r.authorRole)}
+                                        </span>
+                                        <small className="muted">{r.createdAt ? dateText(r.createdAt) : ''}</small>
+                                    </div>
+                                </div>
+                                <p className="ms-comment-body">{r.content}</p>
+                            </div>
+                        )) : (
+                            <p className="muted ms-comment-no-reply">Chưa có phản hồi nào cho bình luận này.</p>
+                        )}
+
+                        <form className="chat-form ms-comment-reply-box" onSubmit={e => { e.preventDefault(); reply(c); }}>
+                            <input
+                                placeholder={`Nhập phản hồi cho bình luận #${c.id}...`}
+                                value={text[c.id] || ''}
+                                disabled={busyId === c.id}
+                                onChange={e => setText(old => ({
+                                    ...old,
+                                    [c.id]: e.target.value
+                                }))}
+                            />
+                            <button
+                                type="submit"
+                                disabled={busyId === c.id || !text[c.id]?.trim()}
+                                className="btn small primary"
+                            >{busyId === c.id ? 'Đang gửi…' : 'Gửi phản hồi'}</button>
+                        </form>
+                    </div>
+                </article>;
+            })}
+        </div>
     </div>;
 }
 export function ConnectionsManager({
