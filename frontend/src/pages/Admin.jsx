@@ -1437,24 +1437,34 @@ export function ShipmentsManager({
     </div>;
 }
 export function StockManager() {
+    const emptyLine = () => ({
+        variantSku: '',
+        quantity: '',
+        unitCost: ''
+    });
     const [items, setItems] = useState([]),
         [variants, setVariants] = useState([]),
         [openRow, setOpenRow] = useState(null),
-        [lines, setLines] = useState([{
-            variantSku: '',
-            quantity: '',
-            unitCost: ''
-        }]),
+        [lines, setLines] = useState([emptyLine()]),
         [note, setNote] = useState(''),
+        [editing, setEditing] = useState(null),
+        [detail, setDetail] = useState(null),
+        [detailLoading, setDetailLoading] = useState(false),
         [error, setError] = useState(''),
         [success, setSuccess] = useState('');
     const load = () => Promise.all([
-        api.get('/leader/stock').then(r => setItems(r.data)),
+        api.get('/leader/stock').then(r => setItems(r.data || [])),
         api.get('/leader/stock/variants').then(r => setVariants(r.data || []))
     ]).catch(e => setError(errorText(e)));
     useEffect(() => {
         load();
     }, []);
+    function resetForm() {
+        setEditing(null);
+        setNote('');
+        setLines([emptyLine()]);
+        setOpenRow(null);
+    }
     function filterVariants(query) {
         const q = (query || '').trim().toLowerCase();
         if (!q) return variants.slice(0, 30);
@@ -1475,28 +1485,89 @@ export function StockManager() {
             ...patch
         } : v));
     }
-    async function create(e) {
-        e.preventDefault();
+    async function viewDetail(id) {
+        setError('');
+        setDetailLoading(true);
+        try {
+            const r = await api.get(`/leader/stock/${id}`);
+            setDetail(r.data);
+        } catch (e) {
+            setError(errorText(e));
+        } finally {
+            setDetailLoading(false);
+        }
+    }
+    async function startEdit(id) {
         setError('');
         setSuccess('');
         try {
-            await api.post('/leader/stock', {
-                note,
-                items: lines.map(x => ({
-                    variantSku: (x.variantSku || '').trim(),
-                    quantity: Number(x.quantity),
-                    unitCost: Number(x.unitCost)
-                }))
+            const r = await api.get(`/leader/stock/${id}`);
+            const data = r.data;
+            if (data.receipt?.status !== 'DRAFT') {
+                setError('Chỉ được sửa phiếu nhập ở trạng thái DRAFT');
+                return;
+            }
+            setEditing({
+                id: data.receipt.id,
+                receiptCode: data.receipt.receiptCode
             });
-            setNote('');
-            setLines([{
-                variantSku: '',
-                quantity: '',
-                unitCost: ''
-            }]);
+            setNote(data.receipt.note || '');
+            const nextLines = (data.items || []).map(x => ({
+                variantSku: x.variantSku || '',
+                quantity: x.quantity != null ? String(x.quantity) : '',
+                unitCost: x.unitCost != null ? String(Number(x.unitCost)) : ''
+            }));
+            setLines(nextLines.length ? nextLines : [emptyLine()]);
             setOpenRow(null);
+            setDetail(data);
+            const formEl = document.getElementById('stock-receipt-form');
+            if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function submit(e) {
+        e.preventDefault();
+        setError('');
+        setSuccess('');
+        const payload = {
+            note,
+            items: lines.map(x => ({
+                variantSku: (x.variantSku || '').trim(),
+                quantity: Number(x.quantity),
+                unitCost: Number(x.unitCost)
+            }))
+        };
+        try {
+            if (editing) {
+                const r = await api.put(`/leader/stock/${editing.id}`, payload);
+                const code = editing.receiptCode;
+                const editedId = editing.id;
+                resetForm();
+                await load();
+                if (detail?.receipt?.id === editedId) setDetail(r.data);
+                setSuccess(`Đã cập nhật phiếu nhập ${code}`);
+            } else {
+                const r = await api.post('/leader/stock', payload);
+                resetForm();
+                await load();
+                setDetail(r.data);
+                setSuccess('Đã tạo phiếu nhập DRAFT');
+            }
+        } catch (e) {
+            setError(errorText(e));
+        }
+    }
+    async function removeReceipt(item) {
+        if (!(await confirmAction(`Xóa phiếu nhập ${item.receiptCode}? Thao tác này không thể hoàn tác.`))) return;
+        setError('');
+        setSuccess('');
+        try {
+            await api.delete(`/leader/stock/${item.id}`);
+            if (editing?.id === item.id) resetForm();
+            if (detail?.receipt?.id === item.id) setDetail(null);
             await load();
-            setSuccess('Đã tạo phiếu nhập DRAFT');
+            setSuccess(`Đã xóa phiếu nhập ${item.receiptCode}`);
         } catch (e) {
             setError(errorText(e));
         }
@@ -1506,18 +1577,25 @@ export function StockManager() {
         setError('');
         setSuccess('');
         try {
-            await api.post(`/leader/stock/${id}/complete`);
+            const r = await api.post(`/leader/stock/${id}/complete`);
+            if (editing?.id === id) resetForm();
+            if (detail?.receipt?.id === id) setDetail(r.data);
             await load();
             setSuccess('Đã cộng kho thành công');
         } catch (e) {
             setError(errorText(e));
         }
     }
+    const receiptStatusLabel = s => s === 'COMPLETED' ? 'Đã nhập kho' : s === 'DRAFT' ? 'Nháp (DRAFT)' : s === 'CANCELLED' ? 'Đã hủy' : s;
     return <div>
         <h2>Phiếu nhập hàng & quản lý kho</h2>
-        <p className="muted">Không có nhà cung cấp. Nhập kho hoàn tất sẽ cộng tồn kho của biến thể.</p>
+        <p className="muted">Không có nhà cung cấp. Phiếu DRAFT có thể xem chi tiết, sửa hoặc xóa trước khi hoàn tất nhập kho.</p>
         <Notice error={error} success={success} />
-        <form className="panel form-panel" onSubmit={create}>
+        <form id="stock-receipt-form" className={`panel form-panel${editing ? ' stock-form-editing' : ''}`} onSubmit={submit}>
+            {editing && <div className="stock-edit-banner">
+                <strong>Đang chỉnh sửa phiếu nhập: {editing.receiptCode}</strong>
+                <button type="button" className="btn outline small" onClick={resetForm}>Hủy sửa</button>
+            </div>}
             <label>Ghi chú<input value={note} onChange={e => setNote(e.target.value)} /></label>
             {lines.map((l, i) => {
                 const suggestions = openRow === i ? filterVariants(l.variantSku) : [];
@@ -1596,16 +1674,15 @@ export function StockManager() {
                     </label>
                 </div>;
             })}
-            <button
-                type="button"
-                className="btn outline small"
-                onClick={() => setLines([...lines, {
-                    variantSku: '',
-                    quantity: '',
-                    unitCost: ''
-                }])}
-            >+ Thêm dòng</button>
-            <button className="btn primary">Tạo phiếu nhập</button>
+            <div className="stock-form-actions">
+                <button
+                    type="button"
+                    className="btn outline small"
+                    onClick={() => setLines([...lines, emptyLine()])}
+                >+ Thêm dòng</button>
+                <button className="btn primary">{editing ? 'Lưu thay đổi' : 'Tạo phiếu nhập'}</button>
+                {editing && <button type="button" className="btn outline" onClick={resetForm}>Hủy</button>}
+            </div>
         </form>
         <div className="panel table-scroll">
             <table>
@@ -1615,30 +1692,101 @@ export function StockManager() {
                     <th>Ngày tạo</th>
                     <th>Trạng thái</th>
                     <th>Ghi chú</th>
-                    <th></th>
+                    <th>Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
-                {items.map(i => <tr key={i.id}>
+                {items.map(i => <tr key={i.id} className={detail?.receipt?.id === i.id ? 'stock-row-selected' : ''}>
                     <td>
-                        {i.receiptCode}
+                        <strong>{i.receiptCode}</strong>
                     </td>
                     <td>
                         {dateText(i.createdAt)}
                     </td>
                     <td>
-                        {i.status}
+                        <span className={`badge ${i.status === 'COMPLETED' ? 'delivered' : 'pending'}`}>{receiptStatusLabel(i.status)}</span>
                     </td>
                     <td>
-                        {i.note}
+                        {i.note || '—'}
                     </td>
                     <td>
-                        {i.status === 'COMPLETED' && <DocumentButton type="stock" id={i.id} />} {i.status === 'DRAFT' && <button onClick={() => complete(i.id)} className="btn primary small">Hoàn tất nhập kho</button>}
+                        <div className="stock-table-actions">
+                            <button type="button" onClick={() => viewDetail(i.id)} className="btn outline small">Xem chi tiết</button>
+                            {i.status === 'DRAFT' && <>
+                                <button type="button" onClick={() => startEdit(i.id)} className="btn outline small">Sửa</button>
+                                <button type="button" onClick={() => removeReceipt(i)} className="btn outline small danger">Xóa</button>
+                                <button type="button" onClick={() => complete(i.id)} className="btn primary small">Hoàn tất nhập kho</button>
+                            </>}
+                            {i.status === 'COMPLETED' && <DocumentButton type="stock" id={i.id} />}
+                        </div>
                     </td>
                 </tr>)}
+                {!items.length && <tr><td colSpan={5} className="muted">Chưa có phiếu nhập kho nào.</td></tr>}
                 </tbody>
             </table>
         </div>
+        {detailLoading && <div className="panel"><p>Đang tải chi tiết phiếu nhập…</p></div>}
+        {!detailLoading && detail?.receipt && <div className="panel stock-detail-panel">
+            <div className="stock-detail-header">
+                <div>
+                    <h3>Chi tiết phiếu nhập {detail.receipt.receiptCode}</h3>
+                    <div className="stock-detail-meta">
+                        <span>Trạng thái: <b>{receiptStatusLabel(detail.receipt.status)}</b></span>
+                        <span>Ngày tạo: <b>{dateText(detail.receipt.createdAt)}</b></span>
+                        {detail.receipt.completedAt && <span>Hoàn tất: <b>{dateText(detail.receipt.completedAt)}</b></span>}
+                        {detail.summary?.createdByName && <span>Người tạo: <b>{detail.summary.createdByName}</b></span>}
+                    </div>
+                    {detail.receipt.note && <p className="stock-detail-note"><b>Ghi chú:</b> {detail.receipt.note}</p>}
+                </div>
+                <button type="button" className="btn outline small" onClick={() => setDetail(null)}>Đóng</button>
+            </div>
+            <div className="table-scroll">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>SKU</th>
+                        <th>Sản phẩm / Biến thể</th>
+                        <th>Tồn hiện tại</th>
+                        <th>Số lượng nhập</th>
+                        <th>Giá nhập</th>
+                        <th>Thành tiền</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {(detail.items || []).map((item, idx) => <tr key={item.id || idx}>
+                        <td>{idx + 1}</td>
+                        <td><strong>{item.variantSku || `#${item.variantId}`}</strong></td>
+                        <td>
+                            {item.productName || 'Sản phẩm'}
+                            {item.variantName ? ` — ${item.variantName}` : ''}
+                            {item.color ? ` (${item.color})` : ''}
+                        </td>
+                        <td>{item.currentStock ?? 0}</td>
+                        <td><strong>{item.quantity}</strong></td>
+                        <td>{money(item.unitCost)}</td>
+                        <td><strong>{money(item.lineTotal)}</strong></td>
+                    </tr>)}
+                    </tbody>
+                    <tfoot>
+                    <tr className="stock-detail-total-row">
+                        <td colSpan={4}><strong>Tổng cộng ({detail.summary?.totalLines ?? (detail.items || []).length} dòng)</strong></td>
+                        <td><strong>{detail.summary?.totalQuantity ?? 0}</strong></td>
+                        <td></td>
+                        <td><strong>{money(detail.summary?.totalAmount ?? 0)}</strong></td>
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <div className="stock-detail-footer">
+                {detail.receipt.status === 'DRAFT' && <>
+                    <button type="button" onClick={() => startEdit(detail.receipt.id)} className="btn outline small">Sửa phiếu</button>
+                    <button type="button" onClick={() => removeReceipt(detail.receipt)} className="btn outline small danger">Xóa phiếu</button>
+                    <button type="button" onClick={() => complete(detail.receipt.id)} className="btn primary small">Hoàn tất nhập kho</button>
+                </>}
+                {detail.receipt.status === 'COMPLETED' && <DocumentButton type="stock" id={detail.receipt.id} />}
+            </div>
+        </div>}
     </div>;
 }
 export function ReportsManager({

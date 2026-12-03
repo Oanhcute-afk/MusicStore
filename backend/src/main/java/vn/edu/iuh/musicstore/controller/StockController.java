@@ -32,6 +32,16 @@ public class StockController {
         return service.create(f);
     }
 
+    @PutMapping("/{id}")
+    public Object update(@PathVariable Long id, @RequestBody StockReceiptRequest f) {
+        return service.update(id, f);
+    }
+
+    @DeleteMapping("/{id}")
+    public Object delete(@PathVariable Long id) {
+        return service.delete(id);
+    }
+
     @PostMapping("/{id}/complete")
     public Object complete(@PathVariable Long id) {
         return service.complete(id);

@@ -1,5 +1,6 @@
 package vn.edu.iuh.musicstore.service;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.iuh.musicstore.model.*;
@@ -12,8 +13,10 @@ import java.util.*;
 
 @Service
 public class StockService {
-    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
     private AuditLog auditTrail;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private UserRepository users;
     private final StockReceiptRepository receipts;
     private final StockReceiptItemRepository lines;
     private final ProductVariantRepository variants;
@@ -30,14 +33,20 @@ public class StockService {
         this.ledger = ledger;
     }
 
-    public Object all() {
-        return receipts.findAll();
-    }
-
-    public List<Map<String, Object>> variants(String query) {
+    private User requireLeader() {
         User u = current.get();
         if (!Set.of("ADMIN", "STAFF_LEADER").contains(u.getRole()))
             throw ErrorUtil.forbidden();
+        return u;
+    }
+
+    public Object all() {
+        requireLeader();
+        return receipts.findAll(Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    public List<Map<String, Object>> variants(String query) {
+        requireLeader();
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
         Map<Long, String> productNames = new HashMap<>();
         for (Product p : products.findAll()) {
@@ -70,27 +79,84 @@ public class StockService {
             .toList();
     }
 
-    public Object detail(Long id) {
-        return Map.of("receipt", receipts.findById(id).orElseThrow(() -> ErrorUtil.notFound("Phiếu không tồn tại")),
-            "items", lines.findByReceiptId(id));
+    public Map<String, Object> detail(Long id) {
+        requireLeader();
+        StockReceipt receipt = receipts.findById(id).orElseThrow(() -> ErrorUtil.notFound("Phiếu không tồn tại"));
+        List<StockReceiptItem> receiptItems = lines.findByReceiptId(id);
+        Map<Long, ProductVariant> variantMap = new HashMap<>();
+        Set<Long> productIds = new HashSet<>();
+        for (StockReceiptItem item : receiptItems) {
+            if (item.getVariantId() != null && !variantMap.containsKey(item.getVariantId())) {
+                variants.findById(item.getVariantId()).ifPresent(v -> {
+                    variantMap.put(v.getId(), v);
+                    if (v.getProductId() != null) productIds.add(v.getProductId());
+                });
+            }
+        }
+        Map<Long, String> productNames = new HashMap<>();
+        if (!productIds.isEmpty()) {
+            for (Product p : products.findAllById(productIds)) {
+                productNames.put(p.getId(), p.getName() == null ? "" : p.getName());
+            }
+        }
+
+        int totalQuantity = 0;
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        List<Map<String, Object>> enrichedItems = new ArrayList<>();
+        for (StockReceiptItem item : receiptItems) {
+            ProductVariant v = variantMap.get(item.getVariantId());
+            int qty = item.getQuantity() == null ? 0 : item.getQuantity();
+            BigDecimal cost = item.getUnitCost() == null ? BigDecimal.ZERO : item.getUnitCost();
+            BigDecimal lineTotal = cost.multiply(BigDecimal.valueOf(qty));
+            totalQuantity += qty;
+            totalAmount = totalAmount.add(lineTotal);
+
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", item.getId());
+            row.put("receiptId", item.getReceiptId());
+            row.put("variantId", item.getVariantId());
+            row.put("variantSku", v != null && v.getSku() != null ? v.getSku() : "");
+            row.put("productId", v != null ? v.getProductId() : null);
+            row.put("productName", v != null ? productNames.getOrDefault(v.getProductId(), "") : "");
+            row.put("variantName", v != null && v.getVariantName() != null ? v.getVariantName() : "");
+            row.put("color", v != null && v.getColor() != null ? v.getColor() : "");
+            row.put("currentStock", v != null && v.getStockQuantity() != null ? v.getStockQuantity() : 0);
+            row.put("quantity", qty);
+            row.put("unitCost", cost);
+            row.put("lineTotal", lineTotal);
+            enrichedItems.add(row);
+        }
+
+        String createdByName = "";
+        if (users != null && receipt.getCreatedBy() != null) {
+            createdByName = users.findById(receipt.getCreatedBy())
+                .map(u -> u.getFullName() != null && !u.getFullName().isBlank() ? u.getFullName() : u.getUsername())
+                .orElse("");
+        }
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalLines", enrichedItems.size());
+        summary.put("totalQuantity", totalQuantity);
+        summary.put("totalAmount", totalAmount);
+        summary.put("createdByName", createdByName);
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("receipt", receipt);
+        res.put("items", enrichedItems);
+        res.put("summary", summary);
+        return res;
     }
 
-    @Transactional
-    public Object create(StockReceiptRequest f) {
-        User u = current.get();
-        if (!Set.of("ADMIN", "STAFF_LEADER").contains(u.getRole()))
-            throw ErrorUtil.forbidden();
-        if (f.items() == null || f.items().isEmpty())
+    private record ValidatedLine(ProductVariant variant, int quantity, BigDecimal unitCost) {}
+
+    private List<ValidatedLine> resolveAndValidateLines(StockReceiptRequest f) {
+        if (f == null || f.items() == null || f.items().isEmpty())
             throw ErrorUtil.bad("Phiếu nhập phải có sản phẩm");
-        StockReceipt r = new StockReceipt();
-        r.setReceiptCode("NK-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
-        r.setCreatedBy(u.getId());
-        r.setStatus("DRAFT");
-        r.setNote(f.note());
-        r.setCreatedAt(LocalDateTime.now());
-        receipts.save(r);
+        List<ValidatedLine> resolved = new ArrayList<>();
         Set<Long> seen = new HashSet<>();
         for (ReceiptLine l : f.items()) {
+            if (l == null)
+                throw ErrorUtil.bad("Dòng nhập kho không hợp lệ");
             ProductVariant variant;
             if (l.variantSku() != null && !l.variantSku().isBlank()) {
                 String sku = l.variantSku().trim();
@@ -105,17 +171,89 @@ public class StockService {
             if (l.quantity() == null || l.quantity() <= 0 || l.unitCost() == null || l.unitCost().signum() < 0
                 || !seen.add(variant.getId()))
                 throw ErrorUtil.bad("Dòng nhập kho không hợp lệ hoặc trùng biến thể");
+            resolved.add(new ValidatedLine(variant, l.quantity(), l.unitCost()));
+        }
+        return resolved;
+    }
+
+    @Transactional
+    public Object create(StockReceiptRequest f) {
+        User u = requireLeader();
+        List<ValidatedLine> resolved = resolveAndValidateLines(f);
+        StockReceipt r = new StockReceipt();
+        r.setReceiptCode("NK-" + UUID.randomUUID().toString().substring(0, 10).toUpperCase());
+        r.setCreatedBy(u.getId());
+        r.setStatus("DRAFT");
+        r.setNote(f.note());
+        r.setCreatedAt(LocalDateTime.now());
+        receipts.save(r);
+        for (ValidatedLine line : resolved) {
             StockReceiptItem i = new StockReceiptItem();
             i.setReceiptId(r.getId());
-            i.setVariantId(variant.getId());
-            i.setQuantity(l.quantity());
-            i.setUnitCost(l.unitCost());
+            i.setVariantId(line.variant().getId());
+            i.setQuantity(line.quantity());
+            i.setUnitCost(line.unitCost());
             lines.save(i);
         }
         if (auditTrail != null)
             auditTrail.record("CREATE", "stock_receipts", r.getId(), Map.of(), Map.of("status", "DRAFT", "receiptCode",
                 r.getReceiptCode()));
         return detail(r.getId());
+    }
+
+    @Transactional
+    public Object update(Long id, StockReceiptRequest f) {
+        requireLeader();
+        StockReceipt r = receipts.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Phiếu không tồn tại"));
+        if (!"DRAFT".equals(r.getStatus()))
+            throw ErrorUtil.bad("Chỉ được sửa phiếu nhập ở trạng thái DRAFT");
+        List<ValidatedLine> resolved = resolveAndValidateLines(f);
+
+        List<StockReceiptItem> existing = lines.findByReceiptId(id);
+        Map<String, Object> before = new LinkedHashMap<>();
+        before.put("receiptCode", r.getReceiptCode());
+        before.put("note", r.getNote() == null ? "" : r.getNote());
+        before.put("itemCount", existing.size());
+
+        lines.deleteAll(existing);
+        lines.flush();
+
+        for (ValidatedLine line : resolved) {
+            StockReceiptItem i = new StockReceiptItem();
+            i.setReceiptId(r.getId());
+            i.setVariantId(line.variant().getId());
+            i.setQuantity(line.quantity());
+            i.setUnitCost(line.unitCost());
+            lines.save(i);
+        }
+        r.setNote(f.note());
+        receipts.save(r);
+
+        if (auditTrail != null) {
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("receiptCode", r.getReceiptCode());
+            after.put("note", r.getNote() == null ? "" : r.getNote());
+            after.put("itemCount", resolved.size());
+            auditTrail.record("UPDATE", "stock_receipts", r.getId(), before, after);
+        }
+        return detail(r.getId());
+    }
+
+    @Transactional
+    public Map<String, Object> delete(Long id) {
+        requireLeader();
+        StockReceipt r = receipts.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Phiếu không tồn tại"));
+        if (!"DRAFT".equals(r.getStatus()))
+            throw ErrorUtil.bad("Chỉ được xóa phiếu nhập ở trạng thái DRAFT");
+        List<StockReceiptItem> existing = lines.findByReceiptId(id);
+        lines.deleteAll(existing);
+        receipts.delete(r);
+        if (auditTrail != null) {
+            auditTrail.record("DELETE_OR_HIDE", "stock_receipts", id,
+                Map.of("receiptCode", r.getReceiptCode(), "status", r.getStatus()),
+                Map.of());
+        }
+        return Map.of("deleted", true, "id", id, "receiptCode", r.getReceiptCode());
     }
 
     static BigDecimal calculateWeightedAverageUnitCost(
@@ -132,9 +270,7 @@ public class StockService {
 
     @Transactional
     public Object complete(Long id) {
-        User u = current.get();
-        if (!Set.of("ADMIN", "STAFF_LEADER").contains(u.getRole()))
-            throw ErrorUtil.forbidden();
+        User u = requireLeader();
         StockReceipt r = receipts.lockById(id).orElseThrow(() -> ErrorUtil.notFound("Phiếu không tồn tại"));
         if (!"DRAFT".equals(r.getStatus()))
             throw ErrorUtil.bad("Phiếu đã xử lý");
