@@ -747,6 +747,32 @@ input:focus,textarea:focus,select:focus {
   width: 100%;
   margin-top: 7px;
 }
+.password-field {
+  position: relative;
+  margin-top: 7px;
+}
+.auth-card label .password-field input {
+  margin-top: 0;
+  padding-right: 42px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: #6c625a;
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+.password-toggle:hover {
+  color: #241e19;
+}
 .auth-card a {
   color: #19877e;
   font-weight: 700;

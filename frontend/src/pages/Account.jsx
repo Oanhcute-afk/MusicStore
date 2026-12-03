@@ -9,7 +9,7 @@ import { InvoiceButton } from '../components/Invoice';
 import { CustomerCases } from '../components/OrderCases';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ShoppingBag, Trash2, Plus, Minus, MapPin, Package, CheckCircle2, Heart, Star, UserRound } from 'lucide-react';
+import { ShoppingBag, Trash2, Plus, Minus, MapPin, Package, CheckCircle2, Heart, Star, UserRound, Eye, EyeOff } from 'lucide-react';
 import { api, errorText, money, dateText, statusLabel, orderDisplay } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -29,7 +29,8 @@ export function Login() {
       password: ''
     }),
     [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [showPassword, setShowPassword] = useState(false);
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
@@ -62,15 +63,29 @@ export function Login() {
             username: e.target.value
           })}
         /></label>
-        <label>Mật khẩu<input
-          type="password"
-          required
-          value={form.password}
-          onChange={e => setForm({
-            ...form,
-            password: e.target.value
-          })}
-        /></label>
+        <label>Mật khẩu
+          <div className="password-field">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              required
+              value={form.password}
+              onChange={e => setForm({
+                ...form,
+                password: e.target.value
+              })}
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-pressed={showPassword}
+              onClick={() => setShowPassword(value => !value)}
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+        </label>
         <button className="btn primary full" disabled={busy}>
           {busy ? 'Đang đăng nhập...' : 'Đăng nhập'}
         </button>
